@@ -148,9 +148,11 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 
 		SpellStart = 0
 
-	# setup our variables
+	# setup our variables - make sure to reset globals for when another pc hits this code
 	GemRB.SetVar ("SpellTopIndex", 0)
 	Memorization = 0
+	BonusPoints = [0] * 9
+	MemoBook = [0] * ButtonCount
 	Class = GemRB.GetPlayerStat (pc, IE_CLASS)
 	if IWD2 and not chargen:
 		LUClass = GemRB.GetVar ("LUClass") or 0
