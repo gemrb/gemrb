@@ -1686,6 +1686,11 @@ bool GameControl::OnGlobalMouseMove(const Event& e)
 	Point mp = View::ConvertPointFromScreen(e.mouse.Pos());
 	int mousescrollspd = core->GetMouseScrollSpeed();
 	mousescrollspd = (mousescrollspd * GetScalePercent()) / 100;
+	// a touch screen has no hovering pointer: it rests where the last finger lifted, often by an edge,
+	// so edge scrolling would never stop; panning is done with the two finger gesture instead
+	if (EventMgr::TouchInputEnabled) {
+		mousescrollspd = 0;
+	}
 
 	if (mp.x < mask.x) {
 		vpVector.x = -mousescrollspd;
