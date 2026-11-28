@@ -1571,11 +1571,14 @@ bool GameControl::OnTouchDown(const TouchEvent& te, unsigned short mod)
 		DebugFlags |= DEBUG_SHOW_CONTAINERS | DEBUG_SHOW_DOORS;
 	}
 
+	if (te.numFingers == 1) {
+		HoverAtTouch(te);
+		touchDownPos = te.Pos();
+	}
+
 	// TODO: check pressure to distinguish between tooltip and HP modes
 	if (View::OnTouchDown(te, mod)) {
 		if (te.numFingers == 1) {
-			screenMousePos = te.Pos();
-
 			// if an actor is being touched show HP
 			Actor* actor = GetLastActor();
 			if (actor) {
@@ -1593,7 +1596,19 @@ bool GameControl::OnTouchUp(const TouchEvent& te, unsigned short mod)
 		DebugFlags &= ~(DEBUG_SHOW_CONTAINERS | DEBUG_SHOW_DOORS);
 	}
 
+	if (te.numFingers == 1) {
+		HoverAtTouch(te);
+	}
 	return View::OnTouchUp(te, mod);
+}
+
+// A touch has no hover, and the cursor is only refreshed when a frame is drawn, so a quick tap would
+// otherwise be judged by whatever the pointer was last over (often "blocked" by a screen edge).
+void GameControl::HoverAtTouch(const TouchEvent& te)
+{
+	screenMousePos = te.Pos();
+	OnMouseOver(MouseEventFromTouch(te, false));
+	UpdateCursor();
 }
 
 bool GameControl::OnTouchGesture(const GestureEvent& gesture)
@@ -1601,6 +1616,12 @@ bool GameControl::OnTouchGesture(const GestureEvent& gesture)
 	if (gesture.numFingers == 1) {
 		if (targetMode != TargetMode::None) {
 			// we are in a target mode; nothing here applies
+			return true;
+		}
+
+		// a finger always wobbles a little during a tap; like the mouse, only a real drag selects
+		Point moved = gesture.Pos() - touchDownPos;
+		if (!isSelectionRect && std::abs(moved.x) <= EventMgr::mouseDragRadius && std::abs(moved.y) <= EventMgr::mouseDragRadius) {
 			return true;
 		}
 
