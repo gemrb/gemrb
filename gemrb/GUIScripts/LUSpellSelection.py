@@ -182,6 +182,13 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 			# specialists get an extra spell per level
 			SpellsSelectPointsLeft[i] += 1
 			BonusPoints[i] += 1
+		# iwd2 mages also learn extra spells via mxsplbon (but only them)
+		if IWD2 and chargen and SpellBookType == IE_IWD2_SPELL_WIZARD:
+			BonusSpellTable = GemRB.LoadTable ("mxsplbon", False, True)
+			intelligence =  GemRB.GetPlayerStat (pc, IE_INT)
+			bonus = BonusSpellTable.GetValue (str(intelligence), str(i + 1), GTV_INT)
+			SpellsSelectPointsLeft[i] += bonus
+			BonusPoints[i] += bonus
 
 		# get all the spells of the given level
 		Spells[i] = Spellbook.GetMageSpells (KitMask, GemRB.GetPlayerStat (pc, IE_ALIGNMENT), i+1, Class)
