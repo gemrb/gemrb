@@ -398,7 +398,7 @@ def MemorizePress (btn):
 
 	# make sure we can learn the spell
 	if MemoBook[i]: # already picked -- unselecting
-		SpellsSelectPointsLeft[SpellLevel] = SpellsSelectPointsLeft[SpellLevel] + 1
+		SpellsSelectPointsLeft[SpellLevel] += 1
 		MemoBook[i] = 0
 		DoneButton.SetDisabled (True)
 	else: # selecting
@@ -408,7 +408,7 @@ def MemorizePress (btn):
 			return
 
 		# select the spell and change the done state if need be
-		SpellsSelectPointsLeft[SpellLevel] = SpellsSelectPointsLeft[SpellLevel] - 1
+		SpellsSelectPointsLeft[SpellLevel] -= 1
 		MemoBook[i] = Spellbook.HasSpell(pc, SpellBookType, SpellLevel, Spells[SpellLevel][i][0]) + 1 # so all values are above 0
 		if SpellsSelectPointsLeft[SpellLevel] == 0:
 			DoneButton.SetDisabled (False)
@@ -494,7 +494,7 @@ def SpellsSelectPress (btn):
 	# make sure we can learn the spell
 	if Spells[SpellLevel][i][1]:
 		if SpellBook[i]: # already picked -- unselecting
-			SpellsSelectPointsLeft[SpellLevel] = SpellsSelectPointsLeft[SpellLevel] + 1
+			SpellsSelectPointsLeft[SpellLevel] += 1
 			SpellBook[i] = 0
 			DoneButton.SetDisabled (True)
 		else: # selecting
@@ -512,7 +512,7 @@ def SpellsSelectPress (btn):
 				return
 
 			# select the spell and change the done state if need be
-			SpellsSelectPointsLeft[SpellLevel] = SpellsSelectPointsLeft[SpellLevel] - 1
+			SpellsSelectPointsLeft[SpellLevel] -= 1
 			SpellBook[i] = 1
 			if SpellsSelectPointsLeft[SpellLevel] == 0:
 				DoneButton.SetDisabled (False)
