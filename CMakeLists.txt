@@ -36,9 +36,12 @@ IF(APPLE)
 	enable_language(OBJC OBJCXX)
 ENDIF()
 
+OPTION(USE_LTO "Enable link-time optimization" ON)
+
 # check_ipo_supported() needs a working compiler for the language it tests, which only exists once
 # PROJECT() has run
-if(CMAKE_BUILD_TYPE MATCHES "Rel.*")
+# Note: causes linking errors in some toolchains, so use -DUSE_LTO=OFF
+if(CMAKE_BUILD_TYPE MATCHES "Rel.*" AND USE_LTO)
 	ENABLE_LINK_TIME_OPTIMIZATIONS()
 endif()
 
