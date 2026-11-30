@@ -116,28 +116,28 @@ def GetActorPaperDollIWD2 (pc):
 
 def GetActorPaperDoll0 (pc):
 	# calculate the paperdoll animation id from the race, class and gender
-	anim_id = GemRB.GetPlayerStat (pc, IE_ANIMATION_ID)
-	if anim_id == 0x2000: # still in chargen
-		anim_id = 0x6000
+	AnimID = GemRB.GetPlayerStat (pc, IE_ANIMATION_ID)
+	if AnimID == 0x2000 or (GameCheck.IsIWD() and AnimID == 0x5101): # still in chargen
+		AnimID = 0x6000
 		table = GemRB.LoadTable ("avprefr")
 		Race = GemRB.GetPlayerStat (pc, IE_RACE)
-		anim_id = anim_id + table.GetValue (Race, 0)
+		AnimID = AnimID + table.GetValue (Race, 0)
 		table = GemRB.LoadTable ("avprefc")
 		ClassName = GUICommon.GetClassRowName (pc)
-		anim_id = anim_id + table.GetValue (ClassName, "CLASS", GTV_INT)
+		AnimID = AnimID + table.GetValue (ClassName, "PREFIX", GTV_INT)
 		table = GemRB.LoadTable ("avprefg")
 		Gender = GemRB.GetPlayerStat (pc, IE_SEX)
-		anim_id = anim_id + table.GetValue (Gender, 0)
+		AnimID = AnimID + table.GetValue (Gender, 0)
 
 	level = GemRB.GetPlayerStat (pc, IE_ARMOR_TYPE) or 0
 	which = "LEVEL%d" % (level + 1)
-	anim_id = hex(anim_id)
-	doll = CommonTables.Pdolls.GetValue (anim_id, which)
+	AnimID = hex(AnimID)
+	doll = CommonTables.Pdolls.GetValue (AnimID, which)
 	if doll == "*":
 		# guess a name
 		doll = GemRB.GetAvatarsValue (pc, level) + "INV"
 		if not GemRB.HasResource (doll, RES_BAM):
-			print("GetActorPaperDoll: Missing paper doll for animation {} and {}".format(anim_id, which))
+			print("GetActorPaperDoll: Missing paper doll for animation {} and {}".format(AnimID, which))
 	return doll
 
 def OpenPaperDollWindow(pc, pack, stats):
