@@ -222,6 +222,9 @@ private:
 	float brightness = 1.0;
 	float contrast = 1.0;
 	Size customFullscreenSize;
+#ifdef _WIN32
+	Size windowedSize;
+#endif
 
 public:
 	SDL20VideoDriver() noexcept;
