@@ -6,6 +6,8 @@
 
 #include "Interface.h"
 
+#include <cmath>
+
 #ifdef USE_TRACY
 	#include <tracy/TracyOpenGL.hpp>
 #endif
@@ -977,7 +979,21 @@ int SDL20VideoDriver::ProcessEvent(const SDL_Event& event)
 				case SDL_WINDOWEVENT_RESTORED: //SDL 1.3
 					core->GetMusicLoop().Resume(); //this is for ANDROID mostly
 					break;
-				// SDL_WINDOWEVENT_RESIZED and SDL_WINDOWEVENT_SIZE_CHANGED are handled automatically
+				case SDL_WINDOWEVENT_SIZE_CHANGED:
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+					// a switch can resize in several steps, so follow each of them for a while
+					if (!mouseWarpPos.IsInvalid() && SDL_TICKS_PASSED(event.window.timestamp, mouseWarpDeadline)) {
+						mouseWarpPos.Invalidate();
+					}
+					if (!mouseWarpPos.IsInvalid()) {
+						int x = 0;
+						int y = 0;
+						SDL_RenderLogicalToWindow(renderer, mouseWarpPos.x, mouseWarpPos.y, &x, &y);
+						SDL_WarpMouseInWindow(window, x, y);
+					}
+#endif
+					break;
+				// SDL_WINDOWEVENT_RESIZED is handled automatically
 				default:
 					break;
 			}
@@ -1077,6 +1093,30 @@ void SDL20VideoDriver::SetGamma(int newBrightness, int newContrast)
 
 bool SDL20VideoDriver::SetFullscreenMode(bool set)
 {
+	// the new window size changes the scaling and letterboxing, so the pointer
+	// would end up over a different part of the game (or outside of it)
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+	// SDL's mouse focus is not reliable here (it can be unset while the
+	// pointer is over the window), so compare positions instead
+	Point mouse;
+	Region winRgn;
+	SDL_GetGlobalMouseState(&mouse.x, &mouse.y);
+	SDL_GetWindowPosition(window, &winRgn.x, &winRgn.y);
+	SDL_GetWindowSize(window, &winRgn.w, &winRgn.h);
+	mouseWarpPos.Invalidate();
+	if (renderer && set != fullscreen && winRgn.PointInside(mouse)) {
+		mouseWarpDeadline = SDL_GetTicks() + 500;
+		float logicalX = 0;
+		float logicalY = 0;
+		SDL_RenderWindowToLogical(renderer, mouse.x - winRgn.x, mouse.y - winRgn.y, &logicalX, &logicalY);
+		mouseWarpPos = Point(std::lround(logicalX), std::lround(logicalY));
+		// a pointer in a letterbox bar goes to the centre: on the edge it would scroll
+		if (!screenSize.PointInside(mouseWarpPos)) {
+			mouseWarpPos = screenSize.Center();
+		}
+	}
+#endif
+
 	Uint32 flags = 0;
 	if (customFullscreenSize.IsInvalid()) {
 		if (set) {
@@ -1111,6 +1151,9 @@ bool SDL20VideoDriver::SetFullscreenMode(bool set)
 		return true;
 	}
 
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+	mouseWarpPos.Invalidate();
+#endif
 	return false;
 }
 
