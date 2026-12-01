@@ -81,15 +81,7 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 	# make sure there is an entry at the given level (bard)
 	SpellsToMemoTable = GemRB.LoadTable (table)
 	if not SpellsToMemoTable.GetValue (str(level), str(1), GTV_INT):
-		if chargen:
-			if GameCheck.IsBG2OrEE ():
-				GemRB.SetNextScript("GUICG6")
-			elif GameCheck.IsBG1():
-				# HACK
-				from CharGenCommon import next
-				next()
-			elif IWD2:
-				GemRB.SetNextScript ("CharGen7")
+		CloseAndContinue ()
 		return
 
 	# load our window
