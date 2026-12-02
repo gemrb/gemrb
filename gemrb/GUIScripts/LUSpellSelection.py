@@ -381,7 +381,8 @@ def CloseAndContinue ():
 		if GameCheck.IsBG2 () or GameCheck.IsAnyEE ():
 			GemRB.SetNextScript("GUICG6")
 		elif GameCheck.IsBG1():
-			SpellsWindow.Close ()
+			if SpellsWindow:
+				SpellsWindow.Close ()
 			# HACK
 			from CharGenCommon import next
 			next()
