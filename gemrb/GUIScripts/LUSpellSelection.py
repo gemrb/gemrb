@@ -186,10 +186,16 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 			SpellsSelectPointsLeft[i] += 1
 			BonusPoints[i] += 1
 		# iwd2 mages also learn extra spells via mxsplbon (but only them)
-		if IWD2 and chargen and SpellBookType == IE_IWD2_SPELL_WIZARD:
+		if IWD2 and chargen:
 			BonusSpellTable = GemRB.LoadTable ("mxsplbon", False, True)
-			intelligence =  GemRB.GetPlayerStat (pc, IE_INT)
-			bonus = BonusSpellTable.GetValue (str(intelligence), str(i + 1), GTV_INT)
+			if SpellBookType == IE_IWD2_SPELL_WIZARD:
+				stat = GemRB.GetPlayerStat (pc, IE_INT)
+				bonus = BonusSpellTable.GetValue (str(stat), str(i + 1), GTV_INT)
+			elif MemoOnlyMode: # if just memorizing in chargen, also use bonus
+				stat = GemRB.GetPlayerStat (pc, IE_WIS)
+				bonus = BonusSpellTable.GetValue (str(stat), str(i + 1), GTV_INT)
+			else:
+				bonus = 0
 			SpellsSelectPointsLeft[i] += bonus
 			BonusPoints[i] += bonus
 
