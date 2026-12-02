@@ -340,8 +340,12 @@ void PlaySequenceCore(Scriptable* Sender, const Holder<Action>parameters, Animat
 	// give some time for 1 cycle of the new stance animation to play out
 	// interestingly 16==our sleep crashes; seq.ids has sleep at our IE_ANI_GET_UP though
 	CharAnimations* ca = actor->GetAnims();
+	if (!ca) return;
 	orient_t face = actor->GetOrientation();
-	const Animation* stanceAnim = ca->GetAnimation(value, face)->at(0).get();
+	// nullptr if the stance's BAM is missing (already logged), so don't wait
+	const auto* stanceAnims = ca->GetAnimation(value, face);
+	if (!stanceAnims) return;
+	const Animation* stanceAnim = stanceAnims->at(0).get();
 
 	int duration = stanceAnim->GetFrameCount() * core->Time.defaultTicksPerSec / stanceAnim->fps;
 	// 0x7F06 djinnis don't have any twitch frames, but it doesn't matter for the (only?) use in 61cefsum
