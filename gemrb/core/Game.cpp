@@ -1740,6 +1740,13 @@ void Game::TextDream()
 	}
 }
 
+// drmtxt2.2da is missing in some game data (the demo, total conversions)
+static bool HasTextDreams()
+{
+	std::unique_ptr<DataStream> textDreams { gamedata->GetResourceStream("drmtxt2", IE_2DA_CLASS_ID, true) };
+	return textDreams && textDreams->Size() > 0;
+}
+
 static EffectRef fx_disable_rest_ref = { "DisableRest", -1 };
 bool Game::CanPartyRest(RestChecks checks, ieStrRef* err) const
 {
@@ -1974,7 +1981,7 @@ bool Game::RestParty(RestChecks checks, int dream, int hp)
 			cutscene = true;
 			PlayerDream();
 			// all games have these bg1 leftovers, but only bg2 replaced the content
-		} else if (gamedata->GetResourceStream("drmtxt2", IE_2DA_CLASS_ID, true)->Size() > 0) {
+		} else if (HasTextDreams()) {
 			cutscene = true;
 			TextDream();
 		}
