@@ -33,8 +33,6 @@ def SetupSpellsWindow(chargen=0):
 		# this is only used for detecting specialists!
 		KitValue = GemRB.GetVar ("LUKit") or 0
 
-	SpellTableName = CommonTables.ClassSkills.GetValue (ClassName, "MAGESPELL")
-
 	# charbase has domain slots reserved, so nuke them
 	if chargen:
 		Spellbook.UnsetupSpellLevels (MyChar, "MXSPLCLR", IE_IWD2_SPELL_DOMAIN, 1)
@@ -50,16 +48,9 @@ def SetupSpellsWindow(chargen=0):
 		Spellbook.RemoveKnownSpells (MyChar, IE_IWD2_SPELL_DOMAIN, 1,9, 0)
 	IDLUCommon.LearnAnySpells (MyChar, ClassName, chargen)
 
-	# make sure we have a correct table and that we're eligible
-	BookType = CommonTables.ClassSkills.GetValue (ClassName, "BOOKTYPE")
-	canLearn = chargen or Spellbook.IsSorcererBook (BookType) # bard / sorcerer
-	if SpellTableName == "*" or not canLearn:
-		if chargen:
-			GemRB.SetNextScript ("CharGen7")
-		else:
-			import GUIREC
-			GUIREC.FinishLevelUp ()
-		return
+	# route everyone to mage spell selection and skip it or change to priest
+	# memorization inside when needed
+	SpellTableName = CommonTables.ClassSkills.GetValue (ClassName, "MAGESPELL")
 
 	# make sure to pass the effective caster level
 	# for example, leveling up from paladin 1 to sorcerer 1 should consider
