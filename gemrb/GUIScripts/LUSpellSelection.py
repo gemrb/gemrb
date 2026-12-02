@@ -247,7 +247,7 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 
 # divine classes of appropriate level (level handled by table data)
 # arcane ones are already handled, since they had a learning step
-# TODO: iwd2 clerics need it twice, for domain spells too
+# iwd2 clerics need it twice, for domain spells too
 def NeedsOnlyMemoStep (pc, spellType, chargen):
 	if not chargen:
 		return False
@@ -296,6 +296,7 @@ def SpellsDonePress ():
 	close the window."""
 
 	global SpellBook, SpellLevel, SpellsWindow, MemoBook, Memorization
+	global SpellBookType, SpellsSelectPointsLeft
 
 	# oops, we were here before, just memorise the spells and exit
 	if sum(MemoBook) > 0:
@@ -304,6 +305,17 @@ def SpellsDonePress ():
 				GemRB.MemorizeSpell(pc, SpellBookType, SpellLevel, i-1, 1)
 		SpellBook = []
 		MemoBook = [0]*ButtonCount
+
+		# do we need another memorization step for domain spells?
+		if IWD2 and MemoOnlyMode and SpellBookType == IE_IWD2_SPELL_CLERIC:
+			SpellBookType = IE_IWD2_SPELL_DOMAIN
+			SpellLevel = 0
+			SpellsSelectPointsLeft[SpellLevel] = 1
+			Spells[SpellLevel] = Spellbook.GetKnownPriestSpells (pc, SpellLevel, SpellBookType)
+			SpellBook = Spells[SpellLevel] # just to simplify later checks
+			DoneButton.SetDisabled (True)
+			ShowKnownSpells ()
+			return
 
 	# save all the spells
 	if not Memorization:
