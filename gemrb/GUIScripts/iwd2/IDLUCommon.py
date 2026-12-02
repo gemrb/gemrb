@@ -116,11 +116,6 @@ def LearnAnySpells (pc, BaseClassName, chargen=1):
 				Spellbook.LearnPriestSpells (pc, slevel, booktype)
 				break
 
-		# FIXME: healing spell hack until we have a separate memo window/phase
-		idx = Spellbook.HasSpell (pc, booktype, 0, "sppr103")
-		if idx != -1:
-			GemRB.MemorizeSpell (pc, booktype, 0, idx, 1)
-
 		# set up shapes for druids
 		if not chargen and booktype == IE_IWD2_SPELL_DRUID:
 			ShapeTable = GemRB.LoadTable ("mxdrdshp")

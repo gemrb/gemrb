@@ -31,6 +31,7 @@ SpellStart = 0			# << starting id of the spell list
 SpellPointsLeftLabel = 0	# << label indicating the number of points left
 EnhanceGUI = 0			# << scrollbars and extra spell slot for sorcs on LU
 BonusPoints = [0]*9		# bonus learning/memo points
+MemoOnlyMode = False # skip learning step — used for priest types that get all spells
 
 # chargen only
 SpellsPickButton = None	# << button to select random spells
@@ -43,8 +44,12 @@ if GameCheck.IsIWD2():
 
 NewScrollBarID = 1000
 
+# sorcerer types always need just the learning step
+# arcane types need learning and memorization, but only during chargen
+# divine types need just the memorization step, but only during chargen
 def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, booktype=0):
-	"""Opens the spells selection window.
+	"""Opens the spells selection window. It handles spell learning,
+	memorization or both, depending on class and game specifics.
 
 	table should refer to the name of the classes MXSPLxxx.2da.
 	level contains the current level of the actor.
@@ -56,7 +61,7 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 	global SpellsWindow, DoneButton, SpellsSelectPointsLeft, Spells, chargen, SpellPointsLeftLabel
 	global SpellsTextArea, SpellBook, SpellLevel, pc, SpellStart, BonusPoints
 	global KitMask, EnhanceGUI, Memorization, SpellBookType, SpellsPickButton, ButtonCount, Class
-	global NewScrollBarID
+	global NewScrollBarID, MemoOnlyMode
 
 	#enhance GUI?
 	if not IWD2 and not GameCheck.IsAnyEE ():
@@ -77,6 +82,12 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 		SpellBookType = booktype
 		if not chargen:
 			ButtonCount = 30
+
+	MemoOnlyMode = NeedsOnlyMemoStep (pc, SpellBookType, chargen)
+	if MemoOnlyMode:
+		# force priests
+		className = GUICommon.GetClassRowName (pc)
+		table = CommonTables.ClassSkills.GetValue (className, "CLERICSPELL")
 
 	# make sure there is an entry at the given level (bard)
 	SpellsToMemoTable = GemRB.LoadTable (table, True, True)
@@ -183,33 +194,42 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 			BonusPoints[i] += bonus
 
 		# get all the spells of the given level
-		Spells[i] = Spellbook.GetMageSpells (KitMask, GemRB.GetPlayerStat (pc, IE_ALIGNMENT), i+1, Class)
+		if MemoOnlyMode:
+			Spells[i] = Spellbook.GetKnownPriestSpells (pc, i, SpellBookType)
+			SpellBook = Spells[i] # just to simplify later checks
+		else:
+			Spells[i] = Spellbook.GetMageSpells (KitMask, GemRB.GetPlayerStat (pc, IE_ALIGNMENT), i+1, Class)
 
-		# dump all the spells we already know
-		NumDeleted = 0
-		for j in range (len (Spells[i])):
-			CurrentIndex = j - NumDeleted # this ensure we don't go out of range
-			if Spellbook.HasSpell (pc, SpellBookType, i, Spells[i][CurrentIndex][0]) >= 0:
-				del Spells[i][CurrentIndex]
-				NumDeleted += 1
-
-		# display these spells if it's the first non-zero level
-		if AlreadyShown == 0:
-			# save the level and spellbook data
-			SpellLevel = i
-			SpellBook = [0]*len(Spells[i])
-
-			ScrollBar = SpellsWindow.GetControl (NewScrollBarID)
-			UpdateScrollBar (ScrollBar, len (Spells[i]))
-
-			# show our spells
-			ShowSpells ()
+		if MemoOnlyMode:
+			SpellLevel = 0
+			# bump it for iwd2 casters with high stats
+			SpellsSelectPointsLeft[SpellLevel] = 1 + BonusPoints[SpellLevel]
+			# see other GemRB.SetMemorizableSpellsCount comment
+			DoneButton.SetDisabled (True)
+			Memorization = 1
+			ShowKnownSpells ()
 			AlreadyShown = 1
+		else:
+			# dump all the spells we already know
+			NumDeleted = 0
+			for j in range (len (Spells[i])):
+				CurrentIndex = j - NumDeleted # this ensure we don't go out of range
+				if Spellbook.HasSpell (pc, SpellBookType, i, Spells[i][CurrentIndex][0]) >= 0:
+					del Spells[i][CurrentIndex]
+					NumDeleted += 1
 
-	# no new spells?
-	if AlreadyShown == 0:
-		CloseAndContinue ()
-		return
+			# display these spells if it's the first non-zero level
+			if AlreadyShown == 0:
+				# save the level and spellbook data
+				SpellLevel = i
+				SpellBook = [0]*len(Spells[i])
+
+				ScrollBar = SpellsWindow.GetControl (NewScrollBarID)
+				UpdateScrollBar (ScrollBar, len (Spells[i]))
+
+				# show our spells
+				ShowSpells ()
+				AlreadyShown = 1
 
 	# show the selection window
 	if chargen:
@@ -220,7 +240,33 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 	else:
 		SpellsWindow.ShowModal (MODAL_SHADOW_GRAY)
 
+	# no new spells?
+	if AlreadyShown == 0:
+		CloseAndContinue ()
 	return
+
+# divine classes of appropriate level (level handled by table data)
+# arcane ones are already handled, since they had a learning step
+# TODO: iwd2 clerics need it twice, for domain spells too
+def NeedsOnlyMemoStep (pc, spellType, chargen):
+	if not chargen:
+		return False
+
+	if IWD2:
+		# rangers and paladins don't get spellcasting at level 1
+		return spellType in [IE_IWD2_SPELL_CLERIC, IE_IWD2_SPELL_DRUID, IE_IWD2_SPELL_DOMAIN]
+
+	ClassName = GUICommon.GetClassRowName (pc)
+	ClericTable = CommonTables.ClassSkills.GetValue (ClassName, "CLERICSPELL")
+	DruidTable = CommonTables.ClassSkills.GetValue (ClassName, "DRUIDSPELL")
+	if GameCheck.IsBG1 ():
+		return "MXSPLPRS" in [ClericTable, DruidTable]
+	elif GameCheck.IsBGEE ():
+		return "MXSPLPRS" == ClericTable or "MXSPLDRU" == DruidTable
+	# iwd1 handles it in its own code for now
+	# soa and pst don't need it
+	# tob could get it
+	return False
 
 def UpdateScrollBar (ScrollBar, SpellCount):
 	if not ScrollBar:
@@ -332,12 +378,13 @@ def ShowKnownSpells ():
 	"""Shows the viewable 24 spells."""
 
 	j = RowIndex()
-	Spells[SpellLevel] = Spellbook.GetMageSpells (KitMask, GemRB.GetPlayerStat (pc, IE_ALIGNMENT), SpellLevel+1, Class)
+	# FIXME: does this really need to reset the values?
+	if not MemoOnlyMode:
+		Spells[SpellLevel] = Spellbook.GetMageSpells (KitMask, GemRB.GetPlayerStat (pc, IE_ALIGNMENT), SpellLevel+1, Class)
 
 	# reset the title
-	#17224 for priest spells
 	Title = SpellsWindow.GetControl (0x10000000)
-	Title.SetText(17189)
+	Title.SetText (17224 if MemoOnlyMode else 17189)
 
 	# we have a grid of 24 (usually) spells
 	for i in range (ButtonCount):

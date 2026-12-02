@@ -559,6 +559,16 @@ def GetLearnableMageSpells (Kit, Alignment, Level):
 			Learnable.append (Spell[0])
 	return Learnable
 
+def GetKnownPriestSpells (pc, level, bookType):
+	spells = GetKnownSpellsLevel(pc, bookType, level)
+	outSpells = []
+
+	# maintain output compatibility with GetMageSpells
+	for spell in spells:
+		outSpells.append ([spell["SpellResRef"], 0])
+
+	return outSpells
+
 def GetLearnableDomainSpells (pc, Level, baseClassName = -1):
 	import GUICommon
 	import GUICommonWindows
@@ -916,6 +926,8 @@ def GetSpellLearningTable (tableName):
 	# ... which is also important for mages during chargen and then never again
 	elif tableName == "MXSPLWIZ":
 		tableName = "SPLWIZKN"
+	elif tableName == "MXSPLCLR" or tableName == "MXSPLDRD" or tableName == "MXSPLDRU":
+		return tableName
 	else:
 		print("GetSpellLearningTable: unhandled spell learning type encountered, falling back to memo table:", tableName)
 	return tableName
