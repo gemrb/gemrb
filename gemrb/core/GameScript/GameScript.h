@@ -151,6 +151,8 @@ public:
 	int int2Parameter = 0;
 	Point pointParameter;
 	Holder<Object> objectParameter;
+	// set by a preceding NextTriggerObject(), replaces the Sender
+	Holder<Object> senderObject;
 
 	union {
 		StringParam string0Parameter;

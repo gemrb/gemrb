@@ -2094,6 +2094,12 @@ int Trigger::Evaluate(Scriptable* Sender) const
 		    triggerID, tmpstr);
 		return 0;
 	}
+	if (senderObject) {
+		Sender = GetScriptableFromObject(Sender, senderObject.get());
+		if (!Sender) {
+			return 0;
+		}
+	}
 	ScriptDebugLog(DebugMode::TRIGGERS, "Executing trigger code: {:#x} {} (Sender: {} / {})", triggerID, tmpstr, Sender->GetScriptName(), fmt::WideToChar { Sender->GetName() });
 
 	int ret = func(Sender, this);
