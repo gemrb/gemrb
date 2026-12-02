@@ -79,8 +79,8 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 			ButtonCount = 30
 
 	# make sure there is an entry at the given level (bard)
-	SpellsToMemoTable = GemRB.LoadTable (table)
-	if not SpellsToMemoTable.GetValue (str(level), str(1), GTV_INT):
+	SpellsToMemoTable = GemRB.LoadTable (table, True, True)
+	if not SpellsToMemoTable or not SpellsToMemoTable.GetValue (str(level), str(1), GTV_INT):
 		CloseAndContinue ()
 		return
 
