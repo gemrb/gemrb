@@ -37,6 +37,10 @@
 #include "GUI/GameControl.h"
 #include "GameScript/GSUtils.h"
 #include "GameScript/Matching.h"
+#include "Streams/FileStream.h"
+#if defined(SUPPORTS_MEMSTREAM)
+	#include "Streams/MappedFileMemoryStream.h"
+#endif
 
 namespace GemRB {
 
@@ -1822,29 +1826,38 @@ Script* GameScript::CacheScript(const ResRef& resRef, bool AIScript)
 		return cachedScript;
 	}
 
-	DataStream* stream = gamedata->GetResourceStream(resRef, type);
+	std::unique_ptr<DataStream> stream { gamedata->GetResourceStream(resRef, type) };
 	if (!stream) {
 		return NULL;
 	}
+
+#if defined(SUPPORTS_MEMSTREAM)
+	// scripts are parsed line by line and ReadLine reads byte by byte,
+	// which is expensive file I/O for loose files, so map them instead
+	if (dynamic_cast<FileStream*>(stream.get())) {
+		auto mapped = std::make_unique<MappedFileMemoryStream>(stream->originalfile);
+		if (mapped->isOk()) {
+			stream = std::move(mapped);
+		}
+	}
+#endif
 
 	std::string line;
 	stream->ReadLine(line, 10);
 	if (line.compare(0, 2, "SC") != 0) {
 		Log(WARNING, "GameScript", "Not a Compiled Script file");
-		delete stream;
 		return nullptr;
 	}
 
 	auto newScript = BcsCache.SetAt(resRef).first;
 
 	while (true) {
-		Holder<ResponseBlock> rB = ReadResponseBlock(stream);
+		Holder<ResponseBlock> rB = ReadResponseBlock(stream.get());
 		if (!rB)
 			break;
 		newScript->responseBlocks.push_back(std::move(rB));
 		stream->ReadLine(line, 10);
 	}
-	delete stream;
 	return newScript;
 }
 
