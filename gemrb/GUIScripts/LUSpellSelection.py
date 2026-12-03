@@ -415,9 +415,6 @@ def ShowKnownSpells ():
 	"""Shows the viewable 24 spells."""
 
 	j = RowIndex()
-	# FIXME: does this really need to reset the values?
-	if not MemoOnlyMode:
-		Spells[SpellLevel] = Spellbook.GetMageSpells (KitMask, GemRB.GetPlayerStat (pc, IE_ALIGNMENT), SpellLevel+1, Class)
 
 	# reset the title
 	Title = SpellsWindow.GetControl (0x10000000)
