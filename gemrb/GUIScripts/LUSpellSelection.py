@@ -188,30 +188,7 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 
 		if SpellsSelectPointsLeft[i] <= 0:
 			continue
-		elif chargen and KitMask != 0x4000 and (not IWD2 or SpellBookType == IE_IWD2_SPELL_WIZARD):
-			# specialists get an extra spell per level
-			SpellsSelectPointsLeft[i] += 1
-			BonusPoints[i] += 1
-		# iwd2 mages also learn extra spells via mxsplbon (but only them)
-		if IWD2 and chargen:
-			BonusSpellTable = GemRB.LoadTable ("mxsplbon", False, True)
-			if SpellBookType == IE_IWD2_SPELL_WIZARD:
-				stat = GemRB.GetPlayerStat (pc, IE_INT)
-				bonus = BonusSpellTable.GetValue (str(stat), str(i + 1), GTV_INT)
-			elif MemoOnlyMode: # if just memorizing in chargen, also use bonus
-				stat = GemRB.GetPlayerStat (pc, IE_WIS)
-				bonus = BonusSpellTable.GetValue (str(stat), str(i + 1), GTV_INT)
-			else:
-				bonus = 0
-			SpellsSelectPointsLeft[i] += bonus
-			BonusPoints[i] += bonus
-		elif not IWD2 and MemoOnlyMode and ("CLERIC" in className or "DRUID" in className):
-			# true priests get a wisdom bonus
-			BonusSpellTable = GemRB.LoadTable ("mxsplwis", False, True)
-			stat = GemRB.GetPlayerStat (pc, IE_WIS)
-			bonus = BonusSpellTable.GetValue (str(stat), str(i + 1), GTV_INT)
-			SpellsSelectPointsLeft[i] += bonus
-			BonusPoints[i] += bonus
+		SpellsSelectPointsLeft[i] += GetBonusSlots (KitMask, SpellBookType, i, className)
 
 		# get all the spells of the given level
 		if MemoOnlyMode:
@@ -264,6 +241,36 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 	if AlreadyShown == 0:
 		CloseAndContinue ()
 	return
+
+def GetBonusSlots (KitMask, SpellBookType, level, className):
+	global BonusPoints
+
+	if not chargen:
+		return 0
+
+	bonus = 0
+	if KitMask != 0x4000 and (not IWD2 or SpellBookType == IE_IWD2_SPELL_WIZARD):
+		# specialists get an extra spell per level
+		bonus = 1
+
+	# iwd2 mages also learn extra spells via mxsplbon (but only them)
+	# if just memorizing in chargen, also use bonus
+	stat = None
+	if IWD2:
+		BonusSpellTable = GemRB.LoadTable ("mxsplbon", False, True)
+		if SpellBookType == IE_IWD2_SPELL_WIZARD:
+			stat = GemRB.GetPlayerStat (pc, IE_INT)
+		elif MemoOnlyMode:
+			stat = GemRB.GetPlayerStat (pc, IE_WIS)
+	elif MemoOnlyMode and ("CLERIC" in className or "DRUID" in className):
+		# true priests get a wisdom bonus
+		BonusSpellTable = GemRB.LoadTable ("mxsplwis", False, True)
+		stat = GemRB.GetPlayerStat (pc, IE_WIS)
+	if stat is not None:
+		bonus += BonusSpellTable.GetValue (str(stat), str(level + 1), GTV_INT)
+
+	BonusPoints[level] = bonus
+	return bonus
 
 # divine classes of appropriate level (level handled by table data)
 # arcane ones are already handled, since they had a learning step
