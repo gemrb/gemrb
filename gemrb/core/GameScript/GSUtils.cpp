@@ -982,19 +982,21 @@ void CreateVisualEffectCore(const Scriptable* Sender, const Point& position, con
 void ChangeAnimationCore(Actor* src, const ResRef& replacement, bool effect)
 {
 	Actor* tar = gamedata->GetCreature(replacement);
-	if (tar) {
-		Map* map = src->GetCurrentArea();
-		Point pos = src->Pos;
-		// make sure to copy the HP, to avoid things like magically-healing trolls
-		tar->BaseStats[IE_HITPOINTS] = src->BaseStats[IE_HITPOINTS];
-		tar->SetOrientation(src->GetOrientation(), false);
-		src->DestroySelf();
-		// can't SetPosition while the old actor is taking the spot
-		map->AddActor(tar, true);
-		tar->SetPosition(pos, true, Size(8 * effect, 8 * effect));
-		if (effect) {
-			CreateVisualEffectCore(tar, tar->Pos, "spsmpuff", 1);
-		}
+	if (!tar) {
+		return;
+	}
+
+	Map* map = src->GetCurrentArea();
+	Point pos = src->Pos;
+	// make sure to copy the HP, to avoid things like magically-healing trolls
+	tar->BaseStats[IE_HITPOINTS] = src->BaseStats[IE_HITPOINTS];
+	tar->SetOrientation(src->GetOrientation(), false);
+	src->DestroySelf();
+	// can't SetPosition while the old actor is taking the spot
+	map->AddActor(tar, true);
+	tar->SetPosition(pos, true, Size(8 * effect, 8 * effect));
+	if (effect) {
+		CreateVisualEffectCore(tar, tar->Pos, "spsmpuff", 1);
 	}
 }
 
