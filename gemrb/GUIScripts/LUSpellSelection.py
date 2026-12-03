@@ -82,12 +82,19 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 		SpellBookType = booktype
 		if not chargen:
 			ButtonCount = 30
+	else:
+		SpellBookType = IE_SPELL_TYPE_WIZARD
 
 	MemoOnlyMode = NeedsOnlyMemoStep (pc, SpellBookType, chargen)
 	if MemoOnlyMode:
 		# force priests
 		className = GUICommon.GetClassRowName (pc)
 		table = CommonTables.ClassSkills.GetValue (className, "CLERICSPELL")
+		if table == "*":
+			table = CommonTables.ClassSkills.GetValue (className, "DRUIDSPELL")
+		table = Spellbook.GetPriestSpellTable (table)
+		if not IWD2:
+			SpellBookType = IE_SPELL_TYPE_PRIEST
 
 	# make sure there is an entry at the given level (bard)
 	SpellsToMemoTable = GemRB.LoadTable (table, True, True)
@@ -198,6 +205,13 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 				bonus = 0
 			SpellsSelectPointsLeft[i] += bonus
 			BonusPoints[i] += bonus
+		elif not IWD2 and MemoOnlyMode and ("CLERIC" in className or "DRUID" in className):
+			# true priests get a wisdom bonus
+			BonusSpellTable = GemRB.LoadTable ("mxsplwis", False, True)
+			stat = GemRB.GetPlayerStat (pc, IE_WIS)
+			bonus = BonusSpellTable.GetValue (str(stat), str(i + 1), GTV_INT)
+			SpellsSelectPointsLeft[i] += bonus
+			BonusPoints[i] += bonus
 
 		# get all the spells of the given level
 		if MemoOnlyMode:
@@ -265,6 +279,10 @@ def NeedsOnlyMemoStep (pc, spellType, chargen):
 	ClassName = GUICommon.GetClassRowName (pc)
 	ClericTable = CommonTables.ClassSkills.GetValue (ClassName, "CLERICSPELL")
 	DruidTable = CommonTables.ClassSkills.GetValue (ClassName, "DRUIDSPELL")
+	# cleric/mages complicate matters, since we need to return true only once
+	knowSpells = Spellbook.GetMemorizedSpells (pc, IE_SPELL_TYPE_PRIEST, SpellLevel)
+	if knowSpells:
+		return False
 	if GameCheck.IsBG1 ():
 		return "MXSPLPRS" in [ClericTable, DruidTable]
 	elif GameCheck.IsBGEE ():

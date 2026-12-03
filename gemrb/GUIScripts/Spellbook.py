@@ -926,7 +926,7 @@ def GetSpellLearningTable (tableName):
 	# ... which is also important for mages during chargen and then never again
 	elif tableName == "MXSPLWIZ":
 		tableName = "SPLWIZKN"
-	elif tableName == "MXSPLCLR" or tableName == "MXSPLDRD" or tableName == "MXSPLDRU":
+	elif tableName == "MXSPLCLR" or tableName == "MXSPLDRD" or tableName == "MXSPLDRU" or tableName == "MXSPLPRS":
 		return tableName
 	else:
 		print("GetSpellLearningTable: unhandled spell learning type encountered, falling back to memo table:", tableName)

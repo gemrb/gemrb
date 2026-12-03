@@ -5,8 +5,10 @@
 # character generation, mage spells (GUICG7)
 
 import GemRB
-import GUICommon
+
+import CharGenCommon
 import CommonTables
+import GUICommon
 import LUSpellSelection
 import Spellbook
 from GUIDefines import *
@@ -20,6 +22,16 @@ def OnLoad():
 
 	# get our kit
 	KitValue = GemRB.GetPlayerStat (Slot, IE_KIT)
+
+	# for a divine caster we need to run the memorization picker
+	# but this file needs to work for cleric/mages as well, so only run once
+	if ("CLERIC" in ClassName or "DRUID" in ClassName) and CharGenCommon.CharGenMaster.step == 15:
+		TableName = CommonTables.ClassSkills.GetValue (ClassName, "CLERICSPELL")
+		if TableName == "*":
+			TableName = CommonTables.ClassSkills.GetValue (ClassName, "DRUIDSPELL")
+		TableName = Spellbook.GetPriestSpellTable (TableName)
+		LUSpellSelection.OpenSpellsWindow (Slot, TableName, 1, 1, KitValue, 1, False)
+		return
 
 	# open up the spell selection window
 	# remember, it is pc, table, level, diff, kit, chargen
