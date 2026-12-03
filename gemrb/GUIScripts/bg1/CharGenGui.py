@@ -287,6 +287,7 @@ def setDivineSpells():
 	if maxSlots[0] == 0: # rangers and paladins don't get spells right away
 		return False
 
+	learned = False
 	for tableName in (ClericTable, DruidTable):
 		if tableName == "*":
 			continue
@@ -294,8 +295,9 @@ def setDivineSpells():
 
 		Spellbook.SetupSpellLevels (MyChar, maxSlots[1], IE_SPELL_TYPE_PRIEST, 1)
 		Spellbook.LearnPriestSpells (MyChar, 1, classFlag)
+		learned = True
 
-	return False
+	return learned
 
 def unsetDivineSpells():
 	print("unsetDivineSpells")
