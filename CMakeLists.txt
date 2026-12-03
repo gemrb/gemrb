@@ -107,7 +107,6 @@ INCLUDE_DIRECTORIES(
 	platforms/${CMAKE_SYSTEM_NAME}
 )
 
-INCLUDE(config)
 CONFIGURE_LINKING()
 CONFIGURE_COMPILER()
 CONFIGURE_PYTHON()
@@ -117,6 +116,8 @@ INCLUDE(FindDependencies)
 CONFIGURE_FOR_SANITIZE(${SANITIZE})
 CONFIGURE_TARGET_PLATFORM_SPECIFICS()
 CONFIGURE_FMT()
+# last, since config.h also holds results of the steps above
+INCLUDE(config)
 
 # The engine does not work without threads, enable them globally.
 FIND_PACKAGE(Threads REQUIRED)
