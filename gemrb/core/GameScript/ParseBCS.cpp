@@ -161,7 +161,7 @@ static Holder<Condition> ReadCondition(DataStream* stream)
 		 * the Eval() trigger when finding the next trigger to evaluate the object for. If the object
 		 * cannot be found, the next trigger will evaluate to false.
 		 */
-		if (tR->triggerID == NextTriggerObjectID) {
+		if (triggerflags[tR->triggerID] & TF_NEXT_OBJECT) {
 			triggerer = tR->objectParameter;
 			continue;
 		}

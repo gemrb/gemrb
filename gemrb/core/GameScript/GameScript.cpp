@@ -306,7 +306,7 @@ static const TriggerLink triggernames[] = {
 	{ "nearbydialogue", GameScript::NearbyDialog, 0 },
 	{ "nearlocation", GameScript::NearLocation, 0 },
 	{ "nearsavedlocation", GameScript::NearSavedLocation, 0 },
-	{ "nexttriggerobject", NULL, 0 }, // handled inline
+	{ "nexttriggerobject", nullptr, TF_NEXT_OBJECT }, // handled inline
 	{ "nightmaremodeon", GameScript::NightmareModeOn, 0 },
 	{ "notstatecheck", GameScript::NotStateCheck, 0 },
 	{ "nulldialog", GameScript::NullDialog, 0 },
@@ -1593,7 +1593,6 @@ static void SetupOverrideActions()
 
 static void SetupOverrideTriggers()
 {
-	NextTriggerObjectID = 0;
 	size_t max = overrideTriggersTable->GetSize();
 	for (size_t j = 0; j < max; j++) {
 		int i = overrideTriggersTable->GetValueIndex(j);
@@ -1604,9 +1603,6 @@ static void SetupOverrideTriggers()
 		if (i >= MAX_TRIGGERS) {
 			Log(ERROR, "GameScript", "Trigger {} ({}) is too high, ignoring", i, trName);
 			continue;
-		}
-		if (!NextTriggerObjectID && !stricmp(trName.c_str(), "NextTriggerObject(O:Object*)")) {
-			NextTriggerObjectID = i;
 		}
 		const TriggerLink* poi = FindLink<TriggerLink>(trName, triggernames);
 		if (!poi) {
