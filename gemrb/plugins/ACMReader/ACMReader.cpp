@@ -19,7 +19,8 @@ bool ACMReader::Import(DataStream* str)
 	str->Read(Signature, 4);
 	str->Seek(0, GEM_STREAM_START);
 	str->ReadDword(SignatureDword);
-	if (!memcmp(Signature, "WAVC", 4)) {
+	bool isWAVC = !memcmp(Signature, "WAVC", 4);
+	if (isWAVC) {
 		str->Seek(28, GEM_STREAM_START);
 	} else if (SignatureDword == IP_ACM_SIG) {
 		str->Seek(0, GEM_STREAM_START);
@@ -40,7 +41,8 @@ bool ACMReader::Import(DataStream* str)
 		return false;
 	}
 	samples_left = (samples = hdr.samples);
-	channels = hdr.channels;
+	// plain ACM (music) headers often claim mono for stereo data, WAVC ones are reliable
+	channels = isWAVC ? hdr.channels : 2;
 	sampleRate = hdr.rate;
 	//levels = hdr.levels;
 	//subblocks = hdr.subblocks;

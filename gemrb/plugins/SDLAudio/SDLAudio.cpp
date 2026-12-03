@@ -210,7 +210,7 @@ SDLSoundStreamSourceHandle::~SDLSoundStreamSourceHandle()
 	SDLSoundStreamSourceHandle::Stop();
 }
 
-bool SDLSoundStreamSourceHandle::Feed(const AudioBufferFormat&, const char* memory, size_t length)
+bool SDLSoundStreamSourceHandle::Feed(const AudioBufferFormat& format, const char* memory, size_t length)
 {
 	std::vector<char> convertBuffer(length, 0);
 
@@ -228,15 +228,18 @@ bool SDLSoundStreamSourceHandle::Feed(const AudioBufferFormat&, const char* memo
 	}
 
 	SDL_AudioCVT cvt;
-	SDL_BuildAudioCVT(&cvt,
-			  AUDIO_S16SYS, 2, 22050,
-			  SDLAudioBackend::audioFormat, SDLAudioBackend::audioChannels, SDLAudioBackend::audioRate);
+	if (SDL_BuildAudioCVT(&cvt,
+			      AUDIO_S16SYS, format.channels, format.sampleRate,
+			      SDLAudioBackend::audioFormat, SDLAudioBackend::audioChannels, SDLAudioBackend::audioRate) < 0) {
+		Log(ERROR, "SDLAudio", "Cannot convert stream with {} channels at {} Hz: {}", format.channels, format.sampleRate, SDL_GetError());
+		return false;
+	}
 
 	convertBuffer.resize(convertBuffer.size() * cvt.len_mult);
 	cvt.buf = reinterpret_cast<Uint8*>(convertBuffer.data());
 	cvt.len = length;
 	SDL_ConvertAudio(&cvt);
-	convertBuffer.resize(length * cvt.len_ratio);
+	convertBuffer.resize(cvt.len_cvt);
 
 	size_t offset = 0;
 	do {
