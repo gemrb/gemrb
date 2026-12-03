@@ -179,7 +179,7 @@ TEST(VFSTest, MakeDirectories)
 	auto umlautPath = PathJoin(tempPath, "test_Ö", "ü");
 	EXPECT_TRUE(MakeDirectories(umlautPath));
 	EXPECT_TRUE(DirExists(umlautPath));
-	RemoveDirectory(newDirectoryPath);
+	RemoveDirectory(umlautPath);
 	RemoveDirectory(PathJoin(tempPath, "test_Ö"));
 }
 
