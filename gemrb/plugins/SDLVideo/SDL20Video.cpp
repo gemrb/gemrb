@@ -1081,8 +1081,20 @@ bool SDL20VideoDriver::SetFullscreenMode(bool set)
 	if (customFullscreenSize.IsInvalid()) {
 		if (set) {
 			flags = SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_BORDERLESS;
+#ifdef _WIN32
+			if (!fullscreen) {
+				SDL_GetWindowSize(window, &windowedSize.w, &windowedSize.h);
+			}
+#endif
 		}
 		if (SDL_SetWindowFullscreen(window, flags) == GEM_OK) {
+#ifdef _WIN32
+			// SDL sizes the restored window by the frame Windows reports, so with
+			// a larger real frame (window skinners) it would shrink on every round trip
+			if (!set && fullscreen && !(SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED)) {
+				SDL_SetWindowSize(window, windowedSize.w, windowedSize.h);
+			}
+#endif
 			fullscreen = set;
 			return true;
 		}
