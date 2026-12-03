@@ -986,15 +986,29 @@ void ChangeAnimationCore(Actor* src, const ResRef& replacement, bool effect)
 		return;
 	}
 
+	// bg1 copied just the position, hp and non-equipping effects
+	// iwds added more fields, but we copy them over in bg1 too
+	// those are: removal time, destination, orientation, appearance schedule
+	// and two movement restriction fields (one skipped in AREImporter)
 	Map* map = src->GetCurrentArea();
 	Point pos = src->Pos;
 	// make sure to copy the HP, to avoid things like magically-healing trolls
 	tar->BaseStats[IE_HITPOINTS] = src->BaseStats[IE_HITPOINTS];
+	tar->Destination = src->Destination;
 	tar->SetOrientation(src->GetOrientation(), false);
+	tar->Timers.removalTime = src->Timers.removalTime;
+	tar->appearance = src->appearance;
+	tar->maxWalkDistance = src->maxWalkDistance;
+	// equipping effects don't expire on their own here, so do it manually
+	tar->fxqueue = src->fxqueue;
+	tar->fxqueue.RemoveEquippingEffects(0xffffffff);
+
 	src->DestroySelf();
+
 	// can't SetPosition while the old actor is taking the spot
 	map->AddActor(tar, true);
 	tar->SetPosition(pos, true, Size(8 * effect, 8 * effect));
+
 	if (effect) {
 		CreateVisualEffectCore(tar, tar->Pos, "spsmpuff", 1);
 	}
