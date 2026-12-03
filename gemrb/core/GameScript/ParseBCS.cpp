@@ -156,21 +156,10 @@ static Holder<Condition> ReadCondition(DataStream* stream)
 			break;
 		}
 
-		// handle NextTriggerObject
-		/* Defines the object that the next trigger will be evaluated in reference to. This trigger
-		 * does not evaluate and does not count as a trigger in an OR() block. This trigger ignores
-		 * the Eval() trigger when finding the next trigger to evaluate the object for. If the object
-		 * cannot be found, the next trigger will evaluate to false.
-		 */
-		if (triggerflags[tR->triggerID] & TF_NEXT_OBJECT) {
-			triggerer = tR->objectParameter;
-			continue;
-		}
-		if (triggerer) {
-			tR->senderObject = std::move(triggerer);
-		}
-
-		cO.triggers.push_back(std::move(tR));
+		cO.AddTrigger(std::move(tR), triggerer);
+	}
+	if (triggerer) {
+		Log(WARNING, "GameScript", "Condition ends with NextTriggerObject, ignoring it.");
 	}
 	return MakeHolder<Condition>(std::move(cO));
 }
