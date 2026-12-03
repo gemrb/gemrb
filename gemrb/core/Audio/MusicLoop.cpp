@@ -42,7 +42,7 @@ void MusicLoop::Load(ResourceHolder<SoundMgr> music)
 	}
 
 	currentFormat.bits = 16;
-	currentFormat.channels = 2; // GetChannels may report garbage
+	currentFormat.channels = music->GetChannels();
 	currentFormat.sampleRate = music->GetSampleRate();
 
 	auto loadBufferSize = currentFormat.GetNumBytesForMs(CHUNK_BUFFER_SIZE_MS) / 2;
