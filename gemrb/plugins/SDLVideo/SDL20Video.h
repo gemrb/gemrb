@@ -225,6 +225,10 @@ private:
 #ifdef _WIN32
 	Size windowedSize;
 #endif
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+	Uint32 mouseWarpDeadline = 0;
+	Point mouseWarpPos = Point(-1, -1);
+#endif
 
 public:
 	SDL20VideoDriver() noexcept;
