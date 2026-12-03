@@ -19,7 +19,7 @@ jobs:
         fetch-depth: 50
 
     - name: Setup Python
-      uses: actions/setup-python@v1
+      uses: actions/setup-python@v7
   
     - name: python-lint whitespace check
       run: |
