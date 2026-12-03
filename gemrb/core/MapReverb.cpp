@@ -66,7 +66,8 @@ Map::MapReverb::profile_t Map::MapReverb::loadProperties(const AutoTable& reverb
 	}
 
 	float decay = strtof(reverbs->QueryField(reverbIdx, 2).c_str(), nullptr);
-	if (decay >= 0.0f && decay <= 20.0f) {
+	// EFX accepts 0.1 to 20 seconds; anything else (like the 0.0 of outdoor rows) keeps the profile's decay
+	if (decay >= 0.1f && decay <= 20.0f) {
 		properties.reverbData.flDecayTime = decay;
 	}
 

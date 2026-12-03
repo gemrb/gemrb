@@ -681,6 +681,7 @@ void OpenALBackend::SetReverbProperties(const MapReverbProperties& props)
 	}
 
 	alAuxiliaryEffectSloti(efxEffectSlot, AL_EFFECTSLOT_EFFECT, efxEffect);
+	CheckALError("Unable to set reverb properties", WARNING);
 #else
 	(void) props;
 #endif
