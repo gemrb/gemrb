@@ -478,6 +478,11 @@ Holder<Trigger> GenerateTrigger(std::string string)
 		Log(ERROR, "GameScript", "Invalid scripting trigger: '{}'", string);
 		return nullptr;
 	}
+	// InitializeIEScript skipped too high ids, but they are still in the table
+	if ((triggersTable->GetValueIndex(i) & 0x3fff) >= MAX_TRIGGERS) {
+		Log(ERROR, "GameScript", "Unsupported (too high) scripting trigger: '{}'", string);
+		return nullptr;
+	}
 	const char* src = string.c_str() + start + len;
 	const char* str = triggersTable->GetStringIndex(i).c_str() + len;
 	Holder<Trigger> trigger = GenerateTriggerCore(src, str, i, negate);
