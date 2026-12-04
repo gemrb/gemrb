@@ -155,6 +155,23 @@ inline bool IsParamDelimiter(const char* src)
 	return *(src - 1) == '(' || *(src - 1) == ',' || *(src + 1) == ')';
 }
 
+// end of an action parameter: a top-level ',' or ')', or the end of the string
+static const char* FindActionParamEnd(const char* src)
+{
+	int openParenthesisCount = 0;
+	for (; *src; src++) {
+		if (*src == '(') {
+			openParenthesisCount++;
+		} else if (*src == ')') {
+			if (!openParenthesisCount) break;
+			openParenthesisCount--;
+		} else if (*src == ',' && !openParenthesisCount) {
+			break;
+		}
+	}
+	return src;
+}
+
 // this function was lifted from GenerateAction, to make it clearer
 Holder<Action> GenerateActionCore(const char* src, const char* str, unsigned short actionID)
 {
@@ -209,29 +226,9 @@ Holder<Action> GenerateActionCore(const char* src, const char* str, unsigned sho
 					// Action - only ActionOverride takes such a parameter
 					{
 						SKIP_ARGUMENT();
-						std::string action(257, '\0');
-						int i = 0;
-						int openParenthesisCount = 0;
-						while (true) {
-							if (*src == ')') {
-								if (!openParenthesisCount) {
-									break;
-								}
-								openParenthesisCount--;
-							} else {
-								if (*src == '(') {
-									openParenthesisCount++;
-								} else {
-									if ((*src == ',') && !openParenthesisCount) {
-										break;
-									}
-								}
-							}
-							action[i] = *src;
-							i++;
-							src++;
-						}
-						Holder<Action> act = GenerateAction(std::move(action));
+						const char* actionStart = src;
+						src = FindActionParamEnd(src);
+						Holder<Action> act = GenerateAction(std::string(actionStart, src));
 						if (!act) {
 							return nullptr;
 						}
