@@ -472,8 +472,9 @@ Holder<Trigger> GenerateTrigger(std::string string)
 		++start;
 		negate = TF_NEGATE;
 	}
-	strpos_t len = string.find_first_of('(', start) + 1 - start; // including (
-	int i = triggersTable->FindString(StringView(string.c_str() + start, len));
+	strpos_t paren = string.find_first_of('(', start);
+	strpos_t len = paren + 1 - start; // including (
+	int i = paren == std::string::npos ? -1 : triggersTable->FindString(StringView(string.c_str() + start, len));
 	if (i < 0) {
 		Log(ERROR, "GameScript", "Invalid scripting trigger: '{}'", string);
 		return nullptr;
