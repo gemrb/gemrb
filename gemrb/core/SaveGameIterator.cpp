@@ -534,7 +534,12 @@ static int CanSave()
 		}
 	}
 
-	Point pc1 = game->GetPC(0, true)->Pos;
+	const Actor* leader = game->GetPC(0, true);
+	if (!leader) {
+		displaymsg->DisplayMsgCentered(HCStrings::CantSave, FT_ANY, GUIColors::XPCHANGE);
+		return -1;
+	}
+	Point pc1 = leader->Pos;
 	std::vector<Actor*> nearActors = map->GetAllActorsInRadius(pc1, GA_NO_DEAD | GA_NO_UNSCHEDULED, 15);
 	for (const auto& neighbour : nearActors) {
 		auto action = neighbour->GetCurrentAction();
