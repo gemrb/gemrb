@@ -173,9 +173,12 @@ static float TileDistanceToSegment(const Point& p, const Point& a, const Point& 
 {
 	constexpr float tileW = SEARCHMAP_TILE_WIDTH;
 	constexpr float tileH = SEARCHMAP_TILE_HEIGHT;
-	const float px = p.x / tileW, py = p.y / tileH;
-	const float ax = a.x / tileW, ay = a.y / tileH;
-	const float abx = b.x / tileW - ax, aby = b.y / tileH - ay;
+	const float px = p.x / tileW;
+	const float py = p.y / tileH;
+	const float ax = a.x / tileW;
+	const float ay = a.y / tileH;
+	const float abx = b.x / tileW - ax;
+	const float aby = b.y / tileH - ay;
 	const float len2 = abx * abx + aby * aby;
 	float t = 0;
 	if (len2 > 0) {
@@ -205,13 +208,15 @@ bool Movable::FindBumpSpot(const Movable& bumper, float_t dirX, float_t dirY, Na
 	// heading in tile space
 	constexpr float tileW = SEARCHMAP_TILE_WIDTH;
 	constexpr float tileH = SEARCHMAP_TILE_HEIGHT;
-	float_t hx = dirX / tileW, hy = dirY / tileH;
+	float_t hx = dirX / tileW;
+	float_t hy = dirY / tileH;
 	const float_t hlen = std::hypotf(hx, hy);
 	if (hlen == 0) return false;
 	hx /= hlen;
 	hy /= hlen;
 	// prefer the side we already stand on
-	const float_t bx = float_t(Pos.x - bumper.Pos.x) / tileW, by = float_t(Pos.y - bumper.Pos.y) / tileH;
+	const float_t bx = float_t(Pos.x - bumper.Pos.x) / tileW;
+	const float_t by = float_t(Pos.y - bumper.Pos.y) / tileH;
 	const float_t mySide = hx * by - hy * bx;
 
 	constexpr int reach = 2;

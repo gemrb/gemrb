@@ -61,7 +61,7 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 	global SpellsWindow, DoneButton, SpellsSelectPointsLeft, Spells, chargen, SpellPointsLeftLabel
 	global SpellsTextArea, SpellBook, SpellLevel, pc, SpellStart, BonusPoints
 	global KitMask, EnhanceGUI, Memorization, SpellBookType, SpellsPickButton, ButtonCount, Class
-	global NewScrollBarID, MemoOnlyMode
+	global NewScrollBarID, MemoOnlyMode, MemoBook
 
 	#enhance GUI?
 	if not IWD2 and not GameCheck.IsAnyEE ():
