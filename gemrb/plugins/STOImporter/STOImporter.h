@@ -13,7 +13,7 @@ namespace GemRB {
 class STOImporter : public StoreMgr {
 private:
 	DataStream* str = nullptr;
-	int version = 0;
+	STOVersion version = STOVersion::V1_0;
 
 public:
 	STOImporter() noexcept = default;

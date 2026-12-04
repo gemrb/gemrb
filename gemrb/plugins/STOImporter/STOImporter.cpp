@@ -29,14 +29,14 @@ bool STOImporter::Open(DataStream* stream)
 	char Signature[8];
 	str->Read(Signature, 8);
 	if (strncmp(Signature, "STORV1.0", 8) == 0) {
-		version = 10;
+		version = STOVersion::V1_0;
 	} else if (strncmp(Signature, "STORV1.1", 8) == 0) {
-		version = 11;
+		version = STOVersion::V1_1;
 	} else if (strncmp(Signature, "STORV9.0", 8) == 0) {
-		version = 90;
+		version = STOVersion::V9_0;
 	} else if (strncmp(Signature, "STORV0.0", 8) == 0) {
 		//GemRB's internal version with all known fields supported
-		version = 0;
+		version = STOVersion::V0_0;
 	} else {
 		Log(WARNING, "STOImporter", "This file is not a valid STO file! Actual signature: {}", Signature);
 		return false;
@@ -85,7 +85,7 @@ Store* STOImporter::GetStore(Store* s)
 	str->ReadDword(s->CuresCount);
 	str->Read(s->unknown2, 36);
 
-	if (version == 90) { //iwd stores
+	if (version == STOVersion::V9_0) { // iwd stores
 		ieDword tmp;
 
 		str->ReadDword(tmp);
@@ -173,7 +173,7 @@ void STOImporter::GetItem(STOItem* it, const Store* s)
 	ieDwordSigned tmp;
 
 	switch (version) {
-		case 11: //pst
+		case STOVersion::V1_1: // pst
 			if (it->InfiniteSupply) {
 				it->InfiniteSupply = -1;
 			}
@@ -183,7 +183,7 @@ void STOImporter::GetItem(STOItem* it, const Store* s)
 			}
 			str->Read(it->unknown2, 56);
 			break;
-		case 0: //gemrb version stores trigger ref in infinitesupply
+		case STOVersion::V0_0: // gemrb version stores trigger ref in infinitesupply
 			memset(it->unknown2, 0, 56);
 			break;
 		default:
@@ -222,12 +222,12 @@ void STOImporter::CalculateStoredFileSize(Store* s) const
 
 	//header
 	switch (s->version) {
-		case 90:
+		case STOVersion::V9_0:
 			//capacity on a dword and 80 bytes of crap
 			headersize = 156 + 84;
 			//itemsize = 28;
 			break;
-		case 11:
+		case STOVersion::V1_1:
 			headersize = 156;
 			//trigger ref on a dword and 56 bytes of crap
 			//itemsize = 28 + 60;
@@ -266,8 +266,9 @@ void STOImporter::PutHeader(DataStream* stream, const Store* s)
 	ResRef signature = "STORV0.0";
 
 	version = s->version;
-	signature[5] += version / 10;
-	signature[7] += version % 10;
+	int verNum = static_cast<int>(version);
+	signature[5] += verNum / 10;
+	signature[7] += verNum % 10;
 	stream->WriteResRef(signature);
 	stream->WriteDword(static_cast<ieDword>(s->Type));
 	stream->WriteStrRef(s->StoreName);
@@ -278,8 +279,8 @@ void STOImporter::PutHeader(DataStream* stream, const Store* s)
 	stream->WriteWord(s->StealFailureChance);
 
 	switch (version) {
-		case 10:
-		case 0: // bg2, gemrb
+		case STOVersion::V0_0:
+		case STOVersion::V1_0: // bg2, gemrb
 			stream->WriteWord(s->Capacity);
 			break;
 		default:
@@ -306,7 +307,7 @@ void STOImporter::PutHeader(DataStream* stream, const Store* s)
 	stream->WriteDword(s->CuresOffset);
 	stream->WriteDword(s->CuresCount);
 	stream->Write(s->unknown3, 36); //use these as padding
-	if (version == 90) {
+	if (version == STOVersion::V9_0) {
 		ieDword tmpDword = s->Capacity;
 		stream->WriteDword(tmpDword);
 		stream->Write(s->unknown3, 80); //writing out original fillers
@@ -323,7 +324,7 @@ void STOImporter::PutItems(DataStream* stream, const Store* store) const
 		}
 		stream->WriteDword(it->Flags);
 		stream->WriteDword(it->AmountInStock);
-		if (version == 11) {
+		if (version == STOVersion::V1_1) {
 			stream->WriteScalar<ieDwordSigned>(it->InfiniteSupply);
 			stream->WriteScalar<ieDwordSigned>(it->InfiniteSupply);
 			stream->Write(it->unknown2, 56);

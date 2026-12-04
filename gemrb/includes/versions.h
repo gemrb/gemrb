@@ -30,4 +30,11 @@ enum class AREVersion {
 	V9_1 = 16 // iwd2
 };
 
+enum class STOVersion {
+	V0_0 = 0, // GemRB
+	V1_0 = 10, // everyone else
+	V1_1 = 11, // pst
+	V9_0 = 90 // how, iwd2
+};
+
 #endif

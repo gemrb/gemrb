@@ -15,6 +15,7 @@
 #include "exports.h"
 #include "globals.h"
 #include "ie_types.h"
+#include "versions.h"
 
 #include "Holder.h"
 
@@ -163,7 +164,7 @@ public:
 	// IWD2 only
 	char unknown3[80];
 
-	int version = 0;
+	STOVersion version = STOVersion::V0_0;
 	// the scripting name of the owner
 	ieDword StoreOwnerID = 0;
 
