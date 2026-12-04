@@ -496,8 +496,12 @@ Holder<Action> GenerateAction(std::string actionString)
 	StringToLower(actionString);
 	ScriptDebugLog(DebugMode::ACTIONS, "Compiling: '{}'", actionString);
 
-	auto len = actionString.find_first_of('(') + 1; //including (
-	assert(len != std::string::npos);
+	auto paren = actionString.find_first_of('(');
+	if (paren == std::string::npos) {
+		Log(ERROR, "GameScript", "Invalid scripting action: '{}'; actions require parentheses after the name", actionString);
+		return action;
+	}
+	auto len = paren + 1; //including (
 	const char* src = &actionString[len];
 	int i = -1;
 	const char* str;
