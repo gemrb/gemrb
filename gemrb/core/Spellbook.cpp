@@ -277,7 +277,6 @@ bool Spellbook::KnowSpell(const ResRef& resref, int type, int level) const
 	return false;
 }
 
-//if resref=="" then it is a haveanyspell
 bool Spellbook::HaveSpell(const ResRef& resref, ieDword flags)
 {
 	for (int i = 0; i < NUM_BOOK_TYPES; i++) {
