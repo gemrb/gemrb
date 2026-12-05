@@ -183,9 +183,22 @@ Holder<ResponseBlock> GameScript::ReadResponseBlock(DataStream* stream)
 		return nullptr;
 	}
 
+	// a missing section leaves the rest of the stream out of step,
+	// so returning null also stops reading the script
+	Holder<Condition> condition = ReadCondition(stream);
+	if (!condition) {
+		Log(ERROR, "GameScript", "Script block without a condition, ignoring it and the rest of the script!");
+		return nullptr;
+	}
+	Holder<ResponseSet> responseSet = ReadResponseSet(stream);
+	if (!responseSet) {
+		Log(ERROR, "GameScript", "Script block without a response set, ignoring it and the rest of the script!");
+		return nullptr;
+	}
+
 	auto rB = MakeHolder<ResponseBlock>();
-	rB->condition = ReadCondition(stream);
-	rB->responseSet = ReadResponseSet(stream);
+	rB->condition = std::move(condition);
+	rB->responseSet = std::move(responseSet);
 	return rB;
 }
 
