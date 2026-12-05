@@ -1852,7 +1852,6 @@ Script* GameScript::CacheScript(const ResRef& resRef, bool AIScript)
 		if (!rB)
 			break;
 		newScript->responseBlocks.push_back(std::move(rB));
-		stream->ReadLine(line, 10);
 	}
 	return newScript;
 }

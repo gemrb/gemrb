@@ -195,6 +195,10 @@ Holder<ResponseBlock> GameScript::ReadResponseBlock(DataStream* stream)
 		Log(ERROR, "GameScript", "Script block without a response set, ignoring it and the rest of the script!");
 		return nullptr;
 	}
+	if (stream->ReadLine(line, 10) == DataStream::Error || line.compare(0, 2, "CR") != 0) {
+		Log(ERROR, "GameScript", "Script block truncated or not closed, ignoring it and the rest of the script!");
+		return nullptr;
+	}
 
 	auto rB = MakeHolder<ResponseBlock>();
 	rB->condition = std::move(condition);
@@ -277,8 +281,7 @@ Holder<Response> GameScript::ReadResponse(DataStream* stream)
 
 		rE->actions.push_back(std::move(aC));
 
-		stream->ReadLine(line);
-		if (line.compare(0, 2, "RE") == 0) {
+		if (stream->ReadLine(line) == DataStream::Error || line.compare(0, 2, "RE") == 0) {
 			break;
 		}
 	}
