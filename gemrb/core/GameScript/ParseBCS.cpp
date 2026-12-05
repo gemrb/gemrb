@@ -128,14 +128,15 @@ static Holder<Trigger> ReadTrigger(DataStream* stream)
 
 	stream->ReadLine(line);
 	tR->objectParameter = DecodeObject(line);
-	if (triggerflags[tR->triggerID] & TF_HAS_OBJECT && !tR->objectParameter) tR->flags |= TF_MISSING_OBJECT;
-	tR->flags |= TF_PRECOMPILED;
-
 	stream->ReadLine(line);
-	// discard invalid triggers, so they won't cause a crash
+
+	// too high for triggerflags: a corrupt script or one built against another trigger.ids
 	if (tR->triggerID >= MAX_TRIGGERS) {
+		Log(ERROR, "GameScript", "Invalid script trigger ID {}!", tR->triggerID);
 		return nullptr;
 	}
+	if (triggerflags[tR->triggerID] & TF_HAS_OBJECT && !tR->objectParameter) tR->flags |= TF_MISSING_OBJECT;
+	tR->flags |= TF_PRECOMPILED;
 	return tR;
 }
 
