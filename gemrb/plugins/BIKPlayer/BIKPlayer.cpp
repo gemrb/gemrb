@@ -613,7 +613,8 @@ int BIKPlayer::DecodeAudioFrame(void* data, int data_size)
 	//ret is a better value here as it provides almost perfect sound.
 	//Original ffmpeg code produces worse results with reported_size.
 	//Ideally ret == reported_size
-	QueueBuffer(16, s_channels, samples, ret, header.samplerate);
+	//the samples are interleaved in both variants, while s_channels is 1 for RDFT
+	QueueBuffer(16, header.channels, samples, ret, header.samplerate);
 
 	free(samples);
 	return reported_size != ret;
