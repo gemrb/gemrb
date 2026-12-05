@@ -13,12 +13,15 @@ CHECK_TYPE_SIZE("uint64_t" HAVE_UINT64_T)
 
 INCLUDE (CheckFunctionExists)
 CHECK_FUNCTION_EXISTS("setenv" HAVE_SETENV)
-CHECK_FUNCTION_EXISTS("ldexpf" HAVE_LDEXPF)
 CHECK_FUNCTION_EXISTS("realpath" HAVE_REALPATH)
 CHECK_FUNCTION_EXISTS("mmap" HAVE_MMAP)
 CHECK_FUNCTION_EXISTS("_aligned_malloc" HAVE_ALIGNED_MALLOC)
 CHECK_FUNCTION_EXISTS("memalign" HAVE_MEMALIGN)
 CHECK_FUNCTION_EXISTS("posix_memalign" HAVE_POSIX_MEMALIGN)
+
+# MSVC defines ldexpf inline in math.h, so a plain link check can't find it
+INCLUDE (CheckSymbolExists)
+CHECK_SYMBOL_EXISTS("ldexpf" "math.h" HAVE_LDEXPF)
 
 INCLUDE(CheckIncludeFiles)
 CHECK_INCLUDE_FILES("unistd.h" HAVE_UNISTD_H)
