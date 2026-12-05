@@ -73,10 +73,19 @@ def ex(cmd, runner = 0):
 def ev(trigger):
 	GemRB.EvaluateString(trigger)
 
+def strip_original_prefix(cmd):
+	cmd = cmd.lstrip()
+	prefixes = ("CLUAConsole:", "C:", "CHEATERSDOPROSPER:", "GETYOURCHEATON:", "ctrlaltdelete:")
+	for prefix in prefixes:
+		if cmd.lower().startswith(prefix.lower()):
+			return cmd[len(prefix):].lstrip()
+	return cmd
+
 # the actual function that the GemRB::Console calls
 def Exec(cmd):
 	import sys
-	
+
+	cmd = strip_original_prefix(cmd)
 	con = GemRB.GetView("CONSOLE", 1)
 	
 	class OutputCapture(object):
