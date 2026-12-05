@@ -397,7 +397,7 @@ def CloseAndContinue ():
 	global SpellsWindow
 
 	# close our window and update our records
-	if SpellsWindow and (not chargen or GameCheck.IsBG2 () or GameCheck.IsAnyEE () or IWD2):
+	if SpellsWindow:
 		SpellsWindow.Close ()
 		SpellsWindow = None
 
@@ -406,9 +406,6 @@ def CloseAndContinue ():
 		if GameCheck.IsBG2 () or GameCheck.IsAnyEE ():
 			GemRB.SetNextScript("GUICG6")
 		elif GameCheck.IsBG1():
-			if SpellsWindow:
-				SpellsWindow.Close ()
-			# HACK
 			from CharGenCommon import next
 			next()
 		elif IWD2:
@@ -660,19 +657,16 @@ def SpellsCancelPress ():
 	# remove all learned spells
 	Spellbook.RemoveKnownSpells (pc, SpellBookType, 1, 9, 1)
 
+	# unload the window and go back
+	if SpellsWindow:
+		SpellsWindow.Close ()
+
 	if GameCheck.IsBG2OrEE ():
-		# unload teh window and go back
-		if SpellsWindow:
-			SpellsWindow.Close ()
 		GemRB.SetNextScript("CharGen6") #haterace
 	elif GameCheck.IsBG1():
-		if SpellsWindow:
-			SpellsWindow.Close ()
 		import CharGenCommon
 		CharGenCommon.back()
 	elif IWD2:
-		if SpellsWindow:
-			SpellsWindow.Close ()
 		GemRB.SetNextScript("Feats")
 	else:
 		print("Uh-oh in SpellsCancelPress in", GemRB.GameType)
