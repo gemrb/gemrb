@@ -405,7 +405,7 @@ def IsDualClassedDetailed (actor, verbose = True):
 	FirstClassName = CommonTables.Classes.GetRowName (FirstClassIndex)
 
 	# use the first class of the multiclass bunch that isn't the same as the first class
-	for i in range (1,16):
+	for i in range (1, Multi.bit_length () + 1):
 		Mask = 1 << (i - 1)
 		if Multi & Mask == 0:
 			continue
