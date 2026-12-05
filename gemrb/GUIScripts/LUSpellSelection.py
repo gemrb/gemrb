@@ -85,10 +85,10 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 	else:
 		SpellBookType = IE_SPELL_TYPE_WIZARD
 
+	className = GUICommon.GetClassRowName (pc)
 	MemoOnlyMode = NeedsOnlyMemoStep (pc, SpellBookType, chargen)
 	if MemoOnlyMode:
 		# force priests
-		className = GUICommon.GetClassRowName (pc)
 		table = CommonTables.ClassSkills.GetValue (className, "CLERICSPELL")
 		if table == "*":
 			table = CommonTables.ClassSkills.GetValue (className, "DRUIDSPELL")
