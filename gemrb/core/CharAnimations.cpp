@@ -548,7 +548,12 @@ void CharAnimations::SetupColors(PaletteType type)
 			}
 		}
 	} else {
-		*pal = SetupPaperdollColours(Colors, UnderType(type));
+		// the body parts use the lowest byte of the colour stats, the gear parts the next three
+		unsigned int colorByte = 0;
+		if (type >= PaletteType::WEAPON) {
+			colorByte = UnderType(type) - UnderType(PaletteType::WEAPON) + 1;
+		}
+		*pal = SetupPaperdollColours(Colors, colorByte);
 		if (lockPalette) {
 			return;
 		}
