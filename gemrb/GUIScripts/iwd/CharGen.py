@@ -10,13 +10,13 @@
 import GemRB
 from GUIDefines import *
 from ie_stats import *
-from ie_spells import LS_MEMO
 import GUICG4
 import GUICommon
 import GUICommonWindows
 import Spellbook
 import CommonTables
 import LUSkillsSelection
+import LUSpellSelection
 import LUCommon
 import PaperDoll
 
@@ -82,21 +82,6 @@ ProfsMaxTable = 0
 ProficienciesTextArea = 0
 ProficienciesDoneButton = 0
 ProficienciesPointsLeft = 0
-
-MageSpellsWindow = 0
-MageSpellsTextArea = 0
-MageSpellsDoneButton = 0
-MageSpellsSelectPointsLeft = 0
-
-MageMemorizeWindow = 0
-MageMemorizeTextArea = 0
-MageMemorizeDoneButton = 0
-MageMemorizePointsLeft = 0
-
-PriestMemorizeWindow = 0
-PriestMemorizeTextArea = 0
-PriestMemorizeDoneButton = 0
-PriestMemorizePointsLeft = 0
 
 AppearanceButton = 0
 
@@ -267,45 +252,6 @@ def CancelPress():
 	GemRB.CreatePlayer ("", MyChar | 0x8000 )
 	GemRB.SetNextScript ("PartyFormation")
 	return
-
-def LearnSpells(MyChar, which):
-	Kit = GemRB.GetPlayerStat (MyChar, IE_KIT)
-	ClassName = GUICommon.GetClassRowName (MyChar)
-	t = GemRB.GetPlayerStat (MyChar, IE_ALIGNMENT)
-
-	# mage spells
-	TableName = CommonTables.ClassSkills.GetValue (ClassName, "MAGESPELL", GTV_STR)
-	if TableName != "*" and which == "mage":
-		# setting up just the first spell level is enough, since the rest will be granted on level-up
-		Spellbook.SetupSpellLevels (MyChar, TableName, IE_SPELL_TYPE_WIZARD, 1)
-		Learnable = Spellbook.GetLearnableMageSpells (Kit, t, 1)
-		SpellBook = GemRB.GetVar ("MageSpellBook")
-		MemoBook = GemRB.GetVar ("MageMemorized")
-		j=1
-		for i in range (len(Learnable) ):
-			if SpellBook & j:
-				memorize = LS_MEMO if MemoBook & j else 0
-				GemRB.LearnSpell (MyChar, Learnable[i], memorize)
-			j=j<<1
-
-	#priest spells
-	TableName = CommonTables.ClassSkills.GetValue (ClassName, "CLERICSPELL", GTV_STR)
-	# druids and rangers have a column of their own
-	if TableName == "*":
-		TableName = CommonTables.ClassSkills.GetValue (ClassName, "DRUIDSPELL", GTV_STR)
-	if TableName != "*" and which == "priest":
-		ClassFlag = Spellbook.GetClassFlag (TableName)
-		TableName = Spellbook.GetPriestSpellTable (TableName)
-
-		Spellbook.SetupSpellLevels (MyChar, TableName, IE_SPELL_TYPE_PRIEST, 1)
-		Learnable = Spellbook.GetLearnablePriestSpells (ClassFlag, t, 1)
-		PriestMemorized = GemRB.GetVar ("PriestMemorized")
-		j = 0
-		while PriestMemorized and PriestMemorized != 1<<j:
-			j = j + 1
-		for i in range (len(Learnable) ):
-			GemRB.LearnSpell (MyChar, Learnable[i], 0)
-		GemRB.MemorizeSpell (MyChar, IE_SPELL_TYPE_PRIEST, 0, j, 1)
 
 def AcceptPress():
 	if ImportedChar:
@@ -962,7 +908,6 @@ def SkillsPress():
 	global SkillsState, SkillsButton, CharGenState, ClassFlag
 
 	Level = 1
-	SpellLevel = 1
 	ClassName = GUICommon.GetClassRowName (MyChar)
 	DruidSpell = CommonTables.ClassSkills.GetValue (ClassName, "DRUIDSPELL")
 	PriestSpell = CommonTables.ClassSkills.GetValue (ClassName, "CLERICSPELL")
@@ -994,25 +939,20 @@ def SkillsPress():
 		ProficienciesSelect()
 
 	if SkillsState == 2:
-		if MageSpell!="*":
-			MageSpellsSelect(MageSpell, Level, SpellLevel)
-		else:
-			SkillsState = 3
-
-	if SkillsState == 3:
-		if MageSpell!="*":
-			MageSpellsMemorize(MageSpell, Level, SpellLevel)
+		# luckily cleric/rangers don't start with both spellbooks
+		ClassFlag = Spellbook.GetClassFlag (PriestSpell)
+		if PriestSpell != "*":
+			PriestSpellsMemorize (PriestSpell, Level, ClassFlag)
+		elif DruidSpell != "*":
+			# no separate spell progression by default
+			DruidSpell = Spellbook.GetPriestSpellTable (DruidSpell)
+			PriestSpellsMemorize (DruidSpell, Level, ClassFlag)
 		else:
 			SkillsState = 4
 
 	if SkillsState == 4:
-		ClassFlag = Spellbook.GetClassFlag (PriestSpell)
-		if PriestSpell != "*":
-			PriestSpellsMemorize(PriestSpell, Level, SpellLevel)
-		elif DruidSpell != "*":
-			# no separate spell progression by default
-			DruidSpell = Spellbook.GetPriestSpellTable (DruidSpell)
-			PriestSpellsMemorize(DruidSpell, Level, SpellLevel)
+		if MageSpell != "*":
+			MageSpellsSelect (MageSpell, Level)
 		else:
 			SkillsState = 5
 
@@ -1189,8 +1129,6 @@ def ProficienciesSelect():
 	# remove all known spells and nullify the memorizable counts
 	Spellbook.RemoveKnownSpells (MyChar, IE_SPELL_TYPE_WIZARD, 1,9, 1)
 	Spellbook.RemoveKnownSpells (MyChar, IE_SPELL_TYPE_PRIEST, 1,7, 1)
-	GemRB.SetVar ("MageMemorized", 0)
-	GemRB.SetVar ("MageSpellBook", 0)
 
 	ClassName = GUICommon.GetClassRowName (MyChar)
 	ProficienciesPointsLeft = ProfsTable.GetValue (ClassName, "FIRST_LEVEL")
@@ -1362,348 +1300,20 @@ def ProficienciesCancelPress():
 
 # Spells Selection
 
-def MageSpellsSelect(SpellTable, Level, SpellLevel):
-	global CharGenWindow, MageSpellsWindow, MageSpellsTextArea, MageSpellsDoneButton, MageSpellsSelectPointsLeft, Learnable
+def MageSpellsSelect (SpellTable, Level):
+	# setting up just the first spell level is enough, since the rest will be granted on level-up
+	Spellbook.SetupSpellLevels (MyChar, SpellTable, IE_SPELL_TYPE_WIZARD, Level)
 
-	MageSpellsWindow = GemRB.LoadWindow (7, "GUICG")
-	#kit (school), alignment, level
-	k = GemRB.GetPlayerStat (MyChar, IE_KIT)
-	t = GemRB.GetPlayerStat (MyChar, IE_ALIGNMENT)
-	Learnable = Spellbook.GetLearnableMageSpells(k, t, SpellLevel)
-	GemRB.SetVar ("MageSpellBook", 0)
-	GemRB.SetVar ("SpellMask", 0)
-
-	if len(Learnable) < 1 or GemRB.GetPlayerStat (MyChar, IE_CLASS) == 5: # no bards
-		MageSpellsDonePress()
-		return
-
-	if k & ~0x4000 > 0:
-		MageSpellsSelectPointsLeft = 3
-	else:
-		MageSpellsSelectPointsLeft = 2
-	PointsLeftLabel = MageSpellsWindow.GetControl (0x1000001b)
-	PointsLeftLabel.SetText (str(MageSpellsSelectPointsLeft))
-
-	for i in range (24):
-		SpellButton = MageSpellsWindow.GetControl (i + 2)
-		SpellButton.SetFlags (IE_GUI_BUTTON_PICTURE|IE_GUI_BUTTON_CHECKBOX, OP_OR)
-		if i < len(Learnable):
-			Spell = GemRB.GetSpell (Learnable[i])
-			SpellButton.SetSpellIcon(Learnable[i], 1)
-			SpellButton.SetState (IE_GUI_BUTTON_ENABLED)
-			SpellButton.OnPress (MageSpellsSelectPress)
-			SpellButton.SetVarAssoc ("SpellMask", 1 << i)
-			SpellButton.SetTooltip(Spell["SpellName"])
-		else:
-			SpellButton.SetState (IE_GUI_BUTTON_DISABLED)
-
-	GemRB.SetToken ("number", str(MageSpellsSelectPointsLeft))
-	MageSpellsTextArea = MageSpellsWindow.GetControl (27)
-	MageSpellsTextArea.SetText (17250)
-
-	MageSpellsDoneButton = MageSpellsWindow.GetControl (0)
-	MageSpellsDoneButton.SetState (IE_GUI_BUTTON_DISABLED)
-	MageSpellsDoneButton.OnPress (MageSpellsDonePress)
-	MageSpellsDoneButton.SetText (11973)
-	MageSpellsDoneButton.MakeDefault()
-
-	MageSpellsCancelButton = MageSpellsWindow.GetControl (29)
-	MageSpellsCancelButton.SetState (IE_GUI_BUTTON_ENABLED)
-	MageSpellsCancelButton.OnPress (MageSpellsCancelPress)
-	MageSpellsCancelButton.SetText (13727)
-	MageSpellsCancelButton.MakeEscape()
-
-	MageSpellsWindow.ShowModal(MODAL_SHADOW_NONE)
+	kit = GemRB.GetPlayerStat (MyChar, IE_KIT)
+	LUSpellSelection.OpenSpellsWindow (MyChar, SpellTable, Level, Level, kit, 1, False)
 	return
 
-def MageSpellsSelectPress():
-	global MageSpellsWindow, MageSpellsTextArea, MageSpellsDoneButton, MageSpellsSelectPointsLeft, Learnable
+def PriestSpellsMemorize (SpellTable, Level, ClassFlag):
+	Spellbook.SetupSpellLevels (MyChar, SpellTable, IE_SPELL_TYPE_PRIEST, Level)
+	Spellbook.LearnPriestSpells (MyChar, Level, ClassFlag)
 
-	MageSpellBook = GemRB.GetVar ("MageSpellBook")
-	SpellMask = GemRB.GetVar ("SpellMask")
-
-	#getting the bit index
-	Spell = abs(MageSpellBook - SpellMask)
-	i = -1
-	while (Spell > 0):
-		i = i + 1
-		Spell = Spell >> 1
-
-	Spell = GemRB.GetSpell (Learnable[i])
-	MageSpellsTextArea.SetText (Spell["SpellDesc"])
-
-	if SpellMask < MageSpellBook:
-		MageSpellsSelectPointsLeft = MageSpellsSelectPointsLeft + 1
-	else:
-		if MageSpellsSelectPointsLeft==0:
-			SpellMask = MageSpellBook
-			GemRB.SetVar ("SpellMask", SpellMask)
-		else:
-			MageSpellsSelectPointsLeft = MageSpellsSelectPointsLeft - 1
-
-	if MageSpellsSelectPointsLeft == 0:
-		MageSpellsDoneButton.SetState (IE_GUI_BUTTON_ENABLED)
-	else:
-		MageSpellsDoneButton.SetState (IE_GUI_BUTTON_DISABLED)
-
-	for i in range (len(Learnable)):
-		SpellButton = MageSpellsWindow.GetControl (i + 2)
-		if ((1 << i) & SpellMask) == 0:
-			SpellButton.SetState (IE_GUI_BUTTON_LOCKED)
-
-	PointsLeftLabel = MageSpellsWindow.GetControl (0x1000001b)
-	PointsLeftLabel.SetText (str(MageSpellsSelectPointsLeft))
-	GemRB.SetVar ("MageSpellBook", SpellMask)
-	return
-
-def MageSpellsDonePress():
-	global CharGenWindow, MageSpellsWindow, SkillsState
-
-	if MageSpellsWindow:
-		MageSpellsWindow.Close ()
-	SkillsState = 3
-	SkillsPress()
-	return
-
-def MageSpellsCancelPress():
-	global CharGenWindow, MageSpellsWindow, SkillsState
-
-	if MageSpellsWindow:
-		MageSpellsWindow.Close ()
-	SkillsState = 0
-	return
-
-
-# Mage Spells Memorize
-
-def MageSpellsMemorize(SpellTable, Level, SpellLevel):
-	global CharGenWindow, MageMemorizeWindow, MageMemorizeTextArea, MageMemorizeDoneButton, MageMemorizePointsLeft
-
-	MageMemorizeWindow = GemRB.LoadWindow (16, "GUICG")
-	MaxSpellsMageTable = GemRB.LoadTable (SpellTable)
-	MageSpellBook = GemRB.GetVar ("MageSpellBook")
-	GemRB.SetVar ("MageMemorized", 0)
-	GemRB.SetVar ("SpellMask", 0)
-
-	MageMemorizePointsLeft = MaxSpellsMageTable.GetValue (str(Level), str(SpellLevel) )
-	if MageMemorizePointsLeft<1 or len(Learnable)<1:
-		MageMemorizeDonePress()
-		return
-
-	# one more spell for specialists
-	k = GemRB.GetPlayerStat (MyChar, IE_KIT)
-	if k & ~0x4000 > 0:
-		MageMemorizePointsLeft = MageMemorizePointsLeft + 1
-
-	PointsLeftLabel = MageMemorizeWindow.GetControl (0x1000001b)
-	PointsLeftLabel.SetText (str(MageMemorizePointsLeft))
-
-	j = 0
-	for i in range (12):
-		SpellButton = MageMemorizeWindow.GetControl (i + 2)
-		SpellButton.SetFlags (IE_GUI_BUTTON_PICTURE|IE_GUI_BUTTON_CHECKBOX, OP_OR)
-		while (j < len(Learnable)) and (((1 << j) & MageSpellBook) == 0):
-			j = j + 1
-		if j < len(Learnable):
-			Spell = GemRB.GetSpell (Learnable[j])
-			SpellButton.SetTooltip(Spell["SpellName"])
-			SpellButton.SetSpellIcon(Learnable[j], 1)
-			SpellButton.SetState (IE_GUI_BUTTON_ENABLED)
-			SpellButton.OnPress (MageMemorizeSelectPress)
-			SpellButton.SetVarAssoc ("SpellMask", 1 << j)
-			j = j + 1
-		else:
-			SpellButton.SetState (IE_GUI_BUTTON_DISABLED)
-
-	GemRB.SetToken ("number", str(MageMemorizePointsLeft))
-	MageMemorizeTextArea = MageMemorizeWindow.GetControl (27)
-	MageMemorizeTextArea.SetText (17253)
-
-	MageMemorizeDoneButton = MageMemorizeWindow.GetControl (0)
-	MageMemorizeDoneButton.SetState (IE_GUI_BUTTON_DISABLED)
-	MageMemorizeDoneButton.OnPress (MageMemorizeDonePress)
-	MageMemorizeDoneButton.SetText (11973)
-	MageMemorizeDoneButton.MakeDefault()
-
-	MageMemorizeCancelButton = MageMemorizeWindow.GetControl (29)
-	MageMemorizeCancelButton.SetState (IE_GUI_BUTTON_ENABLED)
-	MageMemorizeCancelButton.OnPress (MageMemorizeCancelPress)
-	MageMemorizeCancelButton.SetText (13727)
-	MageMemorizeCancelButton.MakeEscape()
-
-	MageMemorizeWindow.ShowModal(MODAL_SHADOW_NONE)
-	return
-
-def MageMemorizeSelectPress():
-	global MageMemorizeWindow, MageMemorizeTextArea, MageMemorizeDoneButton, MageMemorizePointsLeft, Learnable
-
-	MageSpellBook = GemRB.GetVar ("MageSpellBook")
-	MageMemorized = GemRB.GetVar ("MageMemorized")
-	SpellMask = GemRB.GetVar ("SpellMask")
-
-	Spell = abs(MageMemorized - SpellMask)
-	i = -1
-	while (Spell > 0):
-		i = i + 1
-		Spell = Spell >> 1
-
-	Spell = GemRB.GetSpell (Learnable[i])
-	MageMemorizeTextArea.SetText (Spell["SpellDesc"])
-
-	if SpellMask < MageMemorized:
-		MageMemorizePointsLeft = MageMemorizePointsLeft + 1
-		j = 0
-		for i in range (12):
-			SpellButton = MageMemorizeWindow.GetControl (i + 2)
-			while (j < len(Learnable) ) and (((1 << j) & MageSpellBook) == 0):
-				j = j + 1
-			if j < len(Learnable):
-				SpellButton.SetState (IE_GUI_BUTTON_ENABLED)
-				j = j + 1
-		MageMemorizeDoneButton.SetState (IE_GUI_BUTTON_DISABLED)
-	else:
-		MageMemorizePointsLeft = MageMemorizePointsLeft - 1
-		if MageMemorizePointsLeft == 0:
-			j = 0
-			for i in range (12):
-				SpellButton = MageMemorizeWindow.GetControl (i + 2)
-				while (j < len(Learnable) ) and (((1 << j) & MageSpellBook) == 0):
-					j = j + 1
-				if j < len(Learnable):
-					if ((1 << j) & SpellMask) == 0:
-						SpellButton.SetState (IE_GUI_BUTTON_DISABLED)
-					j = j + 1
-			MageMemorizeDoneButton.SetState (IE_GUI_BUTTON_ENABLED)
-
-	PointsLeftLabel = MageMemorizeWindow.GetControl (0x1000001b)
-	PointsLeftLabel.SetText (str(MageMemorizePointsLeft))
-	GemRB.SetVar ("MageMemorized", SpellMask)
-	return
-
-def MageMemorizeDonePress():
-	global CharGenWindow, MageMemorizeWindow, SkillsState, MyChar
-
-	if MageMemorizeWindow:
-		MageMemorizeWindow.Close ()
-	LearnSpells (MyChar, "mage")
-	SkillsState = 4
-	SkillsPress()
-	return
-
-def MageMemorizeCancelPress():
-	global CharGenWindow, MageMemorizeWindow, SkillsState
-
-	if MageMemorizeWindow:
-		MageMemorizeWindow.Close ()
-	SkillsState = 0
-	return
-
-# Priest Spells Memorize
-
-def PriestSpellsMemorize(SpellTable, Level, SpellLevel):
-	global CharGenWindow, PriestMemorizeWindow, Learnable, ClassFlag
-	global PriestMemorizeTextArea, PriestMemorizeDoneButton, PriestMemorizePointsLeft
-
-	PriestMemorizeWindow = GemRB.LoadWindow (17, "GUICG")
-	t = CommonTables.Aligns.GetValue (GemRB.GetVar ("Alignment")-1, 3)
-	Learnable = Spellbook.GetLearnablePriestSpells( ClassFlag, t, SpellLevel)
-
-	MaxSpellsPriestTable = GemRB.LoadTable (SpellTable)
-	GemRB.SetVar ("PriestMemorized", 0)
-	GemRB.SetVar ("SpellMask", 0)
-
-	PriestMemorizePointsLeft = MaxSpellsPriestTable.GetValue (str(Level), str(SpellLevel) )
-	if PriestMemorizePointsLeft<1 or len(Learnable)<1:
-		PriestMemorizeDonePress()
-		return
-
-	PointsLeftLabel = PriestMemorizeWindow.GetControl (0x1000001b)
-	PointsLeftLabel.SetText (str(PriestMemorizePointsLeft))
-
-	for i in range (12):
-		SpellButton = PriestMemorizeWindow.GetControl (i + 2)
-		SpellButton.SetFlags (IE_GUI_BUTTON_PICTURE|IE_GUI_BUTTON_CHECKBOX, OP_OR)
-		if i < len(Learnable):
-			Spell = GemRB.GetSpell (Learnable[i])
-			SpellButton.SetTooltip(Spell["SpellName"])
-			SpellButton.SetSpellIcon(Learnable[i], 1)
-			SpellButton.SetState (IE_GUI_BUTTON_ENABLED)
-			SpellButton.OnPress (PriestMemorizeSelectPress)
-			SpellButton.SetVarAssoc ("SpellMask", 1 << i)
-		else:
-			SpellButton.SetState (IE_GUI_BUTTON_DISABLED)
-
-	GemRB.SetToken ("number", str(PriestMemorizePointsLeft))
-	PriestMemorizeTextArea = PriestMemorizeWindow.GetControl (27)
-	PriestMemorizeTextArea.SetText (17253)
-
-	PriestMemorizeDoneButton = PriestMemorizeWindow.GetControl (0)
-	PriestMemorizeDoneButton.SetState (IE_GUI_BUTTON_DISABLED)
-	PriestMemorizeDoneButton.OnPress (PriestMemorizeDonePress)
-	PriestMemorizeDoneButton.SetText (11973)
-	PriestMemorizeDoneButton.MakeDefault()
-
-	PriestMemorizeCancelButton = PriestMemorizeWindow.GetControl (29)
-	PriestMemorizeCancelButton.SetState (IE_GUI_BUTTON_ENABLED)
-	PriestMemorizeCancelButton.OnPress (PriestMemorizeCancelPress)
-	PriestMemorizeCancelButton.SetText (13727)
-	PriestMemorizeCancelButton.MakeEscape()
-
-	PriestMemorizeWindow.ShowModal(MODAL_SHADOW_NONE)
-	return
-
-def PriestMemorizeSelectPress():
-	global PriestMemorizeWindow, Learnable, PriestMemorizeTextArea, PriestMemorizeDoneButton, PriestMemorizePointsLeft
-
-	PriestMemorized = GemRB.GetVar ("PriestMemorized")
-	SpellMask = GemRB.GetVar ("SpellMask")
-	Spell = abs(PriestMemorized - SpellMask)
-
-	i = -1
-	while (Spell > 0):
-		i = i + 1
-		Spell = Spell >> 1
-
-	Spell=GemRB.GetSpell (Learnable[i])
-	PriestMemorizeTextArea.SetText (Spell["SpellDesc"])
-
-	if SpellMask < PriestMemorized:
-		PriestMemorizePointsLeft = PriestMemorizePointsLeft + 1
-		for i in range (len(Learnable)):
-			SpellButton = PriestMemorizeWindow.GetControl (i + 2)
-			if (((1 << i) & SpellMask) == 0):
-				SpellButton.SetState (IE_GUI_BUTTON_ENABLED)
-		PriestMemorizeDoneButton.SetState (IE_GUI_BUTTON_DISABLED)
-	else:
-		PriestMemorizePointsLeft = PriestMemorizePointsLeft - 1
-		if PriestMemorizePointsLeft == 0:
-			for i in range (len(Learnable)):
-				SpellButton = PriestMemorizeWindow.GetControl (i + 2)
-				if ((1 << i) & SpellMask) == 0:
-					SpellButton.SetState (IE_GUI_BUTTON_DISABLED)
-			PriestMemorizeDoneButton.SetState (IE_GUI_BUTTON_ENABLED)
-
-	PointsLeftLabel = PriestMemorizeWindow.GetControl (0x1000001b)
-	PointsLeftLabel.SetText (str(PriestMemorizePointsLeft))
-	GemRB.SetVar ("PriestMemorized", SpellMask)
-	return
-
-def PriestMemorizeDonePress():
-	global CharGenWindow, PriestMemorizeWindow, SkillsState, MyChar
-
-	if PriestMemorizeWindow:
-		PriestMemorizeWindow.Close ()
-	LearnSpells (MyChar, "priest")
-	SkillsState = 5
-	SkillsPress()
-	return
-
-def PriestMemorizeCancelPress():
-	global CharGenWindow, PriestMemorizeWindow, SkillsState
-
-	if PriestMemorizeWindow:
-		PriestMemorizeWindow.Close ()
-	SkillsState = 0
+	kit = GemRB.GetPlayerStat (MyChar, IE_KIT)
+	LUSpellSelection.OpenSpellsWindow (MyChar, SpellTable, Level, Level, kit, 1, False)
 	return
 
 # Appearance Selection

@@ -64,7 +64,7 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 	global NewScrollBarID, MemoOnlyMode, MemoBook
 
 	#enhance GUI?
-	if not IWD2 and not GameCheck.IsAnyEE ():
+	if not IWD2 and not GameCheck.IsAnyEE () and not GameCheck.IsIWD1 ():
 		EnhanceGUI = 1
 
 	# save our pc
@@ -292,9 +292,8 @@ def NeedsOnlyMemoStep (pc, spellType, chargen):
 		return False
 	if GameCheck.IsBG1 ():
 		return "MXSPLPRS" in [ClericTable, DruidTable]
-	elif GameCheck.IsBGEE ():
+	elif GameCheck.IsBGEE () or GameCheck.IsIWD1 ():
 		return "MXSPLPRS" == ClericTable or "MXSPLDRU" == DruidTable
-	# iwd1 handles it in its own code for now
 	# soa and pst don't need it
 	# tob could get it
 	return False
@@ -372,11 +371,11 @@ def SpellsDonePress ():
 				DoneButton.SetDisabled(True)
 				return
 
-		# bg1 lets you memorize spells too (iwd too, but it does it by itself)
+		# bg1 and iwd1 lets you memorize spells too
 		# tob doesn't, but we could enhance it — need to add multilevel support
 		# enable below if GameCheck.IsTOB () and not Spellbook.HasSorcererBook (pc)
 		if chargen and sum(MemoBook) == 0 and \
-		(GameCheck.IsBG1() or (IWD2 and SpellBookType == IE_IWD2_SPELL_WIZARD)):
+		(GameCheck.IsBG1 () or GameCheck.IsIWD1 () or (IWD2 and SpellBookType == IE_IWD2_SPELL_WIZARD)):
 			SpellLevel = 0
 			if GameCheck.IsTOB ():
 				SpellsSelectPointsLeft[SpellLevel] = GemRB.GetMemorizableSpellsCount (pc, IE_SPELL_TYPE_WIZARD, SpellLevel, 1)
@@ -408,6 +407,10 @@ def CloseAndContinue ():
 		elif GameCheck.IsBG1():
 			from CharGenCommon import next
 			next()
+		elif GameCheck.IsIWD1 ():
+			import CharGen
+			CharGen.SkillsState = 4 if MemoOnlyMode else 5
+			CharGen.SkillsPress ()
 		elif IWD2:
 			GemRB.SetNextScript("CharGen7")
 	elif IWD2:
@@ -666,6 +669,9 @@ def SpellsCancelPress ():
 	elif GameCheck.IsBG1():
 		import CharGenCommon
 		CharGenCommon.back()
+	elif GameCheck.IsIWD1 ():
+		import CharGen
+		CharGen.SkillsState = 0
 	elif IWD2:
 		GemRB.SetNextScript("Feats")
 	else:
