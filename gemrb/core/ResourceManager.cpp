@@ -80,7 +80,7 @@ bool ResourceManager::AddSource(const path_t& path, const std::string& descripti
 	// skip empty folders?
 	if (type == PLUGIN_RESOURCE_DIRECTORY && !(flags & RM_USE_EMPTY_SOURCE)) {
 		DirectoryIterator it(path);
-		if (!++it) {
+		if (!it) {
 			if (!(flags & RM_SILENT)) Log(WARNING, "ResourceManager", "Empty directory given: {} ({})", path, description);
 			return false;
 		}
