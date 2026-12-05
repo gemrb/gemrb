@@ -33,7 +33,6 @@ static int LAST_MELEE = -1;
 static int SLOT_RANGED = -1;
 static int LAST_RANGED = -1;
 static int SLOT_QUICK = -1;
-static int LAST_QUICK = -1;
 static int SLOT_INV = -1;
 static int LAST_INV = -1;
 static int SLOT_LEFT = -1;
@@ -80,7 +79,6 @@ void Inventory::Init()
 	SLOT_RANGED = -1;
 	LAST_RANGED = -1;
 	SLOT_QUICK = -1;
-	LAST_QUICK = -1;
 	SLOT_LEFT = -1;
 	SLOT_ARMOR = -1;
 	IWD2 = core->HasFeature(GFFlags::HAS_WEAPON_SETS);
@@ -1198,7 +1196,6 @@ void Inventory::SetQuickSlot(int arg)
 	if (SLOT_QUICK == -1) {
 		SLOT_QUICK = arg;
 	}
-	LAST_QUICK = arg;
 }
 
 void Inventory::SetInventorySlot(int arg)
