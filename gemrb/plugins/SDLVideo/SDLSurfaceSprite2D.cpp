@@ -302,9 +302,19 @@ Holder<Sprite2D> SDLTextureSprite2D::copy() const
 SDL_Texture* SDLTextureSprite2D::GetTexture(SDL_Renderer* renderer) const
 {
 	if (texture == nullptr) {
-		texture = SDL_CreateTextureFromSurface(renderer, GetSurface());
+		auto surface = GetSurface();
+		// For sdl2-compat, it ends up in SDL3's native indexed texture path, losing our render quirks
+		if (SDL_ISPIXELFORMAT_INDEXED(surface->format->format)) {
+			texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, surface->w, surface->h);
+			staleTexture = true;
+		} else {
+			texture = SDL_CreateTextureFromSurface(renderer, surface);
+		}
+
 		SDL_QueryTexture(texture, &texFormat, nullptr, nullptr, nullptr);
-	} else if (staleTexture) {
+	}
+
+	if (staleTexture) {
 		SDL_Surface* surface = GetSurface();
 		if (texFormat == surface->format->format) {
 			SDL_UpdateTexture(texture, nullptr, surface->pixels, surface->pitch);

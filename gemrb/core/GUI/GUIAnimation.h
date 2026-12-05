@@ -114,6 +114,7 @@ public:
 
 		tick_t time = GetMilliseconds();
 		timeOffset = (time >> 7) & 7; // we want to start at the frame that is 0
+		Next(time);
 	}
 
 private:
