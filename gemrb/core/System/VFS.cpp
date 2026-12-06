@@ -485,6 +485,10 @@ bool MakeDirectories(const path_t& path)
 
 	for (const auto& part : parts) {
 		if (part.empty()) continue;
+#ifdef WIN32
+		// a drive can't be created: _wmkdir("C:") fails with EACCES on the system drive
+		if (part.begin() == begin && part.length() == 2 && part[1] == ':') continue;
+#endif
 
 		const char* end = part.begin() + part.length();
 		if (!MakeDirectory(StringView(begin, end - begin))) {
