@@ -1298,7 +1298,12 @@ int GameScript::HaveAnySpells(Scriptable* Sender, const Trigger* /*parameters*/)
 		return 0;
 	}
 
-	return actor->spellbook.HaveSpell("", 0);
+	for (int type = 0; type < actor->spellbook.GetTypes(); type++) {
+		if (actor->spellbook.GetMemorizedSpellsCount(type, true)) {
+			return 1;
+		}
+	}
+	return 0;
 }
 
 int GameScript::HaveSpellParty(Scriptable* /*Sender*/, const Trigger* parameters)
