@@ -188,7 +188,7 @@ static const TriggerLink triggernames[] = {
 	{ "hasbounceeffects", GameScript::HasBounceEffects, 0 },
 	{ "hasdlc", GameScript::HasDLC, 0 },
 	{ "hasimmunityeffects", GameScript::HasImmunityEffects, 0 },
-	{ "hasinnateability", GameScript::HaveSpell, 0 }, //these must be the same
+	{ "hasinnateability", GameScript::HasInnateAbility, 0 },
 	{ "hasitem", GameScript::HasItem, 0 },
 	{ "hasitemcategory", GameScript::HasItemCategory, 0 },
 	{ "hasitemequiped", GameScript::HasItemEquipped, 0 }, //typo in bg2
