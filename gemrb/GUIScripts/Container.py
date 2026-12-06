@@ -241,8 +241,8 @@ def CloseContainerWindow ():
 	if tmp!='*':
 		GemRB.PlaySound (tmp)
 
-#doing this way it will inform the core system too, which in turn will call
-#CloseContainerWindow ()
+# doing this way it will inform the core system too, which in turn will call
+# CloseContainerWindow
 def LeaveContainer ():
 	GemRB.LeaveContainer()
 

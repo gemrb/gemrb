@@ -133,6 +133,9 @@ def GetQuickLoadSlot():
 def QuickLoadPressed():
 	QuickLoadSlot = GetQuickLoadSlot ()
 	if QuickLoadSlot != None:
+		import Container
+		Container.CloseContainerWindow ()
+
 		LoadScreen.StartLoadScreen ()
 		GemRB.LoadGame (QuickLoadSlot)
 		GemRB.EnterGame ()
