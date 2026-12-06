@@ -162,12 +162,12 @@ static Holder<Condition> ReadCondition(DataStream* stream)
 		 * the Eval() trigger when finding the next trigger to evaluate the object for. If the object
 		 * cannot be found, the next trigger will evaluate to false.
 		 */
-		if (triggerer) {
-			tR->objectParameter = triggerer;
-			triggerer = nullptr;
-		} else if (tR->triggerID == NextTriggerObjectID) {
+		if (triggerflags[tR->triggerID] & TF_NEXT_OBJECT) {
 			triggerer = tR->objectParameter;
 			continue;
+		}
+		if (triggerer) {
+			tR->senderObject = std::move(triggerer);
 		}
 
 		cO.triggers.push_back(std::move(tR));

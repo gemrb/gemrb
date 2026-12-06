@@ -151,6 +151,8 @@ public:
 	int int2Parameter = 0;
 	Point pointParameter;
 	Holder<Object> objectParameter;
+	// set by a preceding NextTriggerObject(), replaces the Sender
+	Holder<Object> senderObject;
 
 	union {
 		StringParam string0Parameter;
@@ -249,11 +251,14 @@ using ActionFunction = void (*)(Scriptable*, Holder<Action>);
 using ObjectFunction = Targets* (*) (const Scriptable*, Targets*, int ga_flags);
 using IDSFunction = int (*)(const Actor*, int parameter);
 
-#define TF_NONE         0
-#define TF_CONDITION    1 //this isn't a trigger, just a condition (0x4000)
-#define TF_SAVED        2 //trigger is in svtriobj.ids
-#define TF_MERGESTRINGS 8 //same value as actions' mergestring
-#define TF_HAS_OBJECT   16 // whether it has an object parameter
+enum TriggerFlags : short {
+	TF_NONE = 0,
+	TF_CONDITION = 1, //this isn't a trigger, just a condition (0x4000)
+	TF_SAVED = 2, //trigger is in svtriobj.ids
+	TF_MERGESTRINGS = 8, //same value as actions' mergestring
+	TF_HAS_OBJECT = 16, // whether it has an object parameter
+	TF_NEXT_OBJECT = 32 // NextTriggerObject(), handled when reading the condition
+};
 
 struct TriggerLink {
 	const char* Name;
@@ -347,7 +352,6 @@ extern void ScriptDebugLog(DebugMode bit, const char* message, ARGS&&... args)
 	Log(DEBUG, "GameScript", message, std::forward<ARGS>(args)...);
 }
 extern int RandomNumValue;
-extern int NextTriggerObjectID;
 extern unsigned int MAX_OPERATING_DISTANCE;
 
 class GEM_EXPORT GameScript {
