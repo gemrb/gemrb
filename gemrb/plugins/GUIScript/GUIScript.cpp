@@ -4327,7 +4327,7 @@ static PyObject* GemRB_SaveGame(PyObject* /*self*/, PyObject* args)
 	int slot = -1;
 	int Version = -1;
 	PyObject* folder = nullptr;
-	PyObject* preview = nullptr;
+	PyObject* preview = Py_None;
 
 	if (!PyArg_ParseTuple(args, "OO|iO", &obj, &folder, &Version, &preview)) {
 		PyErr_Clear();
