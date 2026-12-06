@@ -1045,7 +1045,8 @@ bool Inventory::EquipItem(ieDword slot)
 				}
 				Owner->SetBase(IE_ARMOR_TYPE, armorLevel);
 				Owner->ClearCurrentStanceAnims();
-			} else {
+			} else if (itm->AnimationType[0] != ' ' && itm->AnimationType[0] != 0) {
+				// rings, boots and other worn items without an animation leave the shield alone
 				if (!UpdateShieldAnimation(itm)) {
 					ret = false;
 					goto final;
