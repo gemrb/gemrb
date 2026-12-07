@@ -1781,7 +1781,7 @@ bool Game::CanPartyRest(RestChecks checks, ieStrRef* err) const
 	}
 
 	const Actor* leader = GetPC(0, true);
-	assert(leader);
+	if (!leader) return false;
 	const Map* area = leader->GetCurrentArea();
 	//we let them rest if someone is paralyzed, but the others gather around
 	if (checks & RestChecks::Scattered) {
