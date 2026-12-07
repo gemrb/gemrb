@@ -172,6 +172,8 @@ public:
 class GEM_EXPORT Condition final : protected Canary {
 public:
 	bool Evaluate(Scriptable* Sender) const;
+	// nextTriggerObject holds a pending NextTriggerObject between calls
+	void AddTrigger(Holder<Trigger> trigger, Holder<Object>& nextTriggerObject);
 
 	std::vector<Holder<Trigger>> triggers;
 };
@@ -257,7 +259,7 @@ enum TriggerFlags : short {
 	TF_SAVED = 2, //trigger is in svtriobj.ids
 	TF_MERGESTRINGS = 8, //same value as actions' mergestring
 	TF_HAS_OBJECT = 16, // whether it has an object parameter
-	TF_NEXT_OBJECT = 32 // NextTriggerObject(), handled when reading the condition
+	TF_NEXT_OBJECT = 32 // NextTriggerObject(), handled in Condition::AddTrigger
 };
 
 struct TriggerLink {

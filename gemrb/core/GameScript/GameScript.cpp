@@ -306,7 +306,7 @@ static const TriggerLink triggernames[] = {
 	{ "nearbydialogue", GameScript::NearbyDialog, 0 },
 	{ "nearlocation", GameScript::NearLocation, 0 },
 	{ "nearsavedlocation", GameScript::NearSavedLocation, 0 },
-	{ "nexttriggerobject", nullptr, TF_NEXT_OBJECT }, // handled inline
+	{ "nexttriggerobject", nullptr, TF_NEXT_OBJECT }, // handled in Condition::AddTrigger
 	{ "nightmaremodeon", GameScript::NightmareModeOn, 0 },
 	{ "notstatecheck", GameScript::NotStateCheck, 0 },
 	{ "nulldialog", GameScript::NullDialog, 0 },
@@ -2023,6 +2023,25 @@ int GameScript::EvaluateString(Scriptable* Sender, const char* String)
 		return ret;
 	}
 	return 0;
+}
+
+void Condition::AddTrigger(Holder<Trigger> trigger, Holder<Object>& nextTriggerObject)
+{
+	// handle NextTriggerObject
+	/* Defines the object that the next trigger will be evaluated in reference to. This trigger
+	 * does not evaluate and does not count as a trigger in an OR() block. This trigger ignores
+	 * the Eval() trigger when finding the next trigger to evaluate the object for. If the object
+	 * cannot be found, the next trigger will evaluate to false.
+	 */
+	if (triggerflags[trigger->triggerID] & TF_NEXT_OBJECT) {
+		nextTriggerObject = trigger->objectParameter;
+		return;
+	}
+	if (nextTriggerObject) {
+		trigger->senderObject = std::move(nextTriggerObject);
+	}
+
+	triggers.push_back(std::move(trigger));
 }
 
 bool Condition::Evaluate(Scriptable* Sender) const

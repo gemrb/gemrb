@@ -133,13 +133,19 @@ Holder<Condition> DLGImporter::GetCondition(const char* string) const
 	unsigned int count;
 	auto lines = GetStrings(string, count);
 	Condition condition;
+	Holder<Object> nextTriggerObject;
 	for (size_t i = 0; i < count; ++i) {
 		Holder<Trigger> trigger = GenerateTrigger(lines[i]);
 		if (!trigger) {
 			Log(WARNING, "DLGImporter", "Can't compile trigger: {}", lines[i]);
+			// a pending NextTriggerObject belonged to the dropped trigger
+			nextTriggerObject = nullptr;
 		} else {
-			condition.triggers.push_back(std::move(trigger));
+			condition.AddTrigger(std::move(trigger), nextTriggerObject);
 		}
+	}
+	if (nextTriggerObject) {
+		Log(WARNING, "DLGImporter", "Condition ends with NextTriggerObject, ignoring it.");
 	}
 	return MakeHolder<Condition>(std::move(condition));
 }
