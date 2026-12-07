@@ -215,19 +215,12 @@ void GlobalTimer::DoFadeStep(ieDword count)
 		wm->FadeColor.a = 255 * (double(fadeToMax - fadeToCounter) / fadeToMax / fadeToFactor);
 	}
 	//i think this 'else' is needed now because of the 'goto' cut above
-	else if (fadeFromCounter != fadeFromMax) {
-		if (fadeFromCounter > fadeFromMax) {
-			fadeFromCounter -= count;
-			if (fadeFromCounter < fadeFromMax) {
-				fadeFromCounter = fadeFromMax;
-				fadeFromFactor = 1;
-			}
+	else if (fadeFromCounter < fadeFromMax) {
+		if (count >= fadeFromMax - fadeFromCounter) {
+			fadeFromCounter = fadeFromMax;
+			fadeFromFactor = 1;
 		} else {
 			fadeFromCounter += count;
-			if (fadeToCounter > fadeFromMax) {
-				fadeToCounter = fadeFromMax;
-				fadeToFactor = 1;
-			}
 		}
 		wm->FadeColor.a = 255 * (double(fadeFromMax - fadeFromCounter) / fadeFromMax / fadeFromFactor);
 	}
