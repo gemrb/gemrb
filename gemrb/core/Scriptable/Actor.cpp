@@ -3579,8 +3579,8 @@ bool Actor::VerbalConstant(Verbal start, int count, int flags) const
 	assert(count > 0);
 	start = VCMap[start];
 	if (start != Verbal::Die) {
-		//can't talk when dead
-		if (Modified[IE_STATE_ID] & (STATE_CANTLISTEN)) return false;
+		//can't talk when dead or silenced
+		if (Modified[IE_STATE_ID] & (STATE_CANTLISTEN | STATE_SILENCED)) return false;
 	}
 
 	flags ^= DS_CONSOLE | DS_SPEECH | DS_CIRCLE;
@@ -3745,6 +3745,8 @@ bool Actor::GetPartyComment(const Actor* target)
 void Actor::PlaySelectionSound(bool force)
 {
 	playedCommandSound = false;
+	// don't fall back to the 2da/ini sounds either
+	if (Modified[IE_STATE_ID] & STATE_SILENCED) return;
 	// pst uses a slider in lieu of buttons, so the frequency value is off by 1
 	unsigned int frequency = CFGCache.selectionSndFreq + pstflags;
 	if (force || (!pstflags && frequency > 2)) frequency = 5;
@@ -3794,6 +3796,7 @@ void Actor::PlaySelectionSound(bool force)
 void Actor::PlayWarCry(int range) const
 {
 	if (!CFGCache.warCries) return;
+	if (Modified[IE_STATE_ID] & STATE_SILENCED) return;
 
 	bool found = VerbalConstant(Verbal::BattleCry, range, DS_CIRCLE);
 	// for monsters also try their 2da/ini file sounds
