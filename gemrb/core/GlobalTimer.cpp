@@ -160,6 +160,7 @@ bool GlobalTimer::Update()
 		if (thisTime) {
 			game->RealTime++;
 		}
+		startTime = thisTime;
 		return false;
 	}
 
