@@ -4297,6 +4297,20 @@ static PyObject* GemRB_SaveConfig(PyObject* /*self*/, PyObject* /*args*/)
 	return PyBool_FromLong(core->SaveConfig());
 }
 
+PyDoc_STRVAR(GemRB_CanSave__doc,
+	     "===== CanSave =====\n\
+\n\
+**Prototype:** GemRB.CanSave ()\n\
+\n\
+**Description:** Tests whether the game can be saved non-forcibly.\n\
+\n\
+**Return value:** true if possible");
+
+static PyObject* GemRB_CanSave(PyObject* /*self*/, PyObject* /*args*/)
+{
+	return PyBool_FromLong(SaveGameIterator::CanSave() == 0);
+}
+
 PyDoc_STRVAR(GemRB_SaveGame__doc,
 	     "===== SaveGame =====\n\
 \n\
@@ -12981,6 +12995,7 @@ static PyMethodDef GemRBMethods[] = {
 	METHOD(RunRestScripts, METH_NOARGS),
 	METHOD(SaveCharacter, METH_VARARGS),
 	METHOD(SaveConfig, METH_NOARGS),
+	METHOD(CanSave, METH_NOARGS),
 	METHOD(SaveGame, METH_VARARGS),
 	METHOD(SetDefaultActions, METH_VARARGS),
 	METHOD(SetEquippedQuickSlot, METH_VARARGS),

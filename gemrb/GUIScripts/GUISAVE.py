@@ -151,6 +151,9 @@ def ScrollBarPress ():
 	return
 
 def QuickSavePressed ():
+	if not GemRB.CanSave():
+		return
+
 	Slot = 1
 	GUICommon.SetSaveDir ()
 
