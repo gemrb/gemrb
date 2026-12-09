@@ -30,6 +30,8 @@ public:
 	int CreateSaveGame(int index, bool mqs, Holder<Sprite2D> preview) const;
 	Holder<SaveGame> GetSaveGame(const String& slotname);
 
+	static int CanSave();
+
 private:
 	bool RescanSaveGames();
 	static Holder<SaveGame> BuildSaveGame(std::string slotname);

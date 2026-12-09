@@ -450,7 +450,7 @@ static bool DoSaveGame(const path_t& Path, bool overrideRunning, Holder<Sprite2D
 }
 
 static EffectRef fx_disable_rest_ref = { "DisableRest", -1 };
-static int CanSave()
+int SaveGameIterator::CanSave()
 {
 	//some of these restrictions might not be needed
 	// NOTE: can't save  during a rest, chapter information or movie (ref CantSaveMovie)
