@@ -1481,7 +1481,7 @@ static void pcf_intoxication(Actor* actor, ieDword oldValue, ieDword newValue)
 		// not capped for negatives (curing), so it can happen faster during rest
 		diff = std::min(diff, intoxRate);
 	}
-	actor->BaseStats[IE_INTOXICATION] = std::min<ieDword>(static_cast<int>(oldValue) + diff, maxIntox);
+	actor->BaseStats[IE_INTOXICATION] = std::min<ieDword>(std::max(0, static_cast<int>(oldValue) + diff), maxIntox);
 	actor->Modified[IE_INTOXICATION] = actor->BaseStats[IE_INTOXICATION];
 }
 
