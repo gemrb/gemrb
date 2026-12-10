@@ -34,6 +34,8 @@ private:
 	void DoFadeStep(ieDword count);
 	bool UpdateViewport(tick_t time);
 
+	friend class GlobalTimerTest;
+
 public:
 	GlobalTimer() noexcept = default;
 
