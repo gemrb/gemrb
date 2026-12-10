@@ -913,7 +913,7 @@ bool Spellbook::DepleteSpell(int type, unsigned int page, unsigned int slot)
 	if (spells[type].size() <= page) {
 		return false;
 	}
-	auto sm = spells[page][type];
+	auto sm = spells[type][page];
 	if (sm->memorizedSpells.size() <= slot) {
 		return false;
 	}
