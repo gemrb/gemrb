@@ -191,14 +191,22 @@ end:
 	return true;
 }
 
-void GlobalTimer::DoFadeStep(ieDword count)
+// there is no window manager when the engine runs as a library (UseAsLibrary)
+static void SetFadeAlpha(uint8_t alpha)
 {
 	WindowManager* wm = core->GetWindowManager();
+	if (wm) {
+		wm->FadeColor.a = alpha;
+	}
+}
+
+void GlobalTimer::DoFadeStep(ieDword count)
+{
 	if (fadeOutFallback > 0) {
 		--fadeOutFallback;
 		// activate fallback if no fade out was scheduled
 		if (fadeOutFallback == 0) {
-			wm->FadeColor.a = 0;
+			SetFadeAlpha(0);
 			return;
 		}
 	}
@@ -213,7 +221,7 @@ void GlobalTimer::DoFadeStep(ieDword count)
 			fadeToCounter -= count;
 		}
 
-		wm->FadeColor.a = 255 * (double(fadeToMax - fadeToCounter) / fadeToMax / fadeToFactor);
+		SetFadeAlpha(255 * (double(fadeToMax - fadeToCounter) / fadeToMax / fadeToFactor));
 	}
 	//i think this 'else' is needed now because of the 'goto' cut above
 	else if (fadeFromCounter < fadeFromMax) {
@@ -223,7 +231,7 @@ void GlobalTimer::DoFadeStep(ieDword count)
 		} else {
 			fadeFromCounter += count;
 		}
-		wm->FadeColor.a = 255 * (double(fadeFromMax - fadeFromCounter) / fadeFromMax / fadeFromFactor);
+		SetFadeAlpha(255 * (double(fadeFromMax - fadeFromCounter) / fadeFromMax / fadeFromFactor));
 	}
 }
 
