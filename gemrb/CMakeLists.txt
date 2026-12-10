@@ -204,6 +204,7 @@ IF (BUILD_TESTING)
   ADD_EXECUTABLE(Test_gemrb_core
     tests/core/Test_BucketPriorityQueue.cpp
     tests/core/Test_CharAnimations.cpp
+    tests/core/Test_EventMgr.cpp
     tests/core/Test_Game.cpp
     tests/core/Test_Map.cpp
     tests/core/Test_Movement.cpp

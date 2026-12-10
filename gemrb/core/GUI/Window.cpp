@@ -463,9 +463,9 @@ void Window::DispatchTouchGesture(View* target, const GestureEvent& gesture)
 bool Window::DispatchKey(View* keyView, const Event& event)
 {
 	// hotkeys first
-	std::map<KeyboardKey, EventMgr::EventCallback>::iterator it = HotKeys.find(event.keyboard.keycode);
+	KeyMap::iterator it = HotKeys.find(event.keyboard.keycode);
 	if (it != HotKeys.end()) {
-		return (it->second)(event);
+		return (it->second.second)(event);
 	}
 
 	// try the keyView view first, if it fails have the window itself try
@@ -626,27 +626,21 @@ bool Window::InActionHandler() const
 	return !responderStack.empty();
 }
 
-bool Window::RegisterHotKeyCallback(EventMgr::EventCallback cb, KeyboardKey key)
+EventMgr::HotKeyId Window::RegisterHotKeyCallback(EventMgr::EventCallback cb, KeyboardKey key)
 {
 	if (key < ' ') { // allowing certain non printables (eg 'F' keys)
-		return false;
+		return 0;
 	}
 
-	std::map<KeyboardKey, EventMgr::EventCallback>::iterator it;
-	it = HotKeys.find(key);
-	if (it != HotKeys.end()) {
-		// something already registered
-		HotKeys.erase(it);
-	}
-
-	HotKeys[key] = std::move(cb);
-	return true;
+	// replaces anything already registered
+	HotKeys[key] = std::make_pair(++lastHotKeyId, std::move(cb));
+	return lastHotKeyId;
 }
 
-bool Window::UnRegisterHotKeyCallback(const EventMgr::EventCallback& cb, KeyboardKey key)
+bool Window::UnRegisterHotKeyCallback(EventMgr::HotKeyId id, KeyboardKey key)
 {
 	KeyMap::iterator it = HotKeys.find(key);
-	if (it != HotKeys.end() && FunctionTargetsEqual(it->second, cb)) {
+	if (it != HotKeys.end() && it->second.first == id) {
 		HotKeys.erase(it);
 		return true;
 	}
