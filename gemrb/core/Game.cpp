@@ -1651,6 +1651,7 @@ void Game::UpdateScripts()
 	//this is used only for the death delay so far
 	if (eventHandler) {
 		if (!eventTimer) {
+			keepTimedEvent = false;
 			eventHandler();
 			eventHandler = nullptr;
 		}
@@ -1673,10 +1674,21 @@ void Game::UpdateScripts()
 	}
 }
 
-void Game::SetTimedEvent(EventHandler func, int count)
+void Game::SetTimedEvent(EventHandler func, int count, bool keep)
 {
+	// a kept event (eg. the one opening the death window) can't be replaced
+	if (TimedEventKept()) {
+		Log(WARNING, "Game", "A kept timed event is pending, ignoring the new one.");
+		return;
+	}
 	eventTimer = count;
 	eventHandler = std::move(func);
+	keepTimedEvent = keep;
+}
+
+bool Game::TimedEventKept() const
+{
+	return keepTimedEvent && eventHandler;
 }
 
 void Game::SetProtagonistMode(ProtagonistMode mode)

@@ -113,7 +113,7 @@ def DeathWindow ():
 		#no death movie, but music is changed
 		GemRB.LoadMusicPL ("Theme.mus",1)
 	CommonWindow.SetGameGUIHidden(True)
-	GemRB.SetTimedEvent (DeathWindowEnd, 10)
+	GemRB.SetTimedEvent (DeathWindowEnd, 10, 1)
 	return
 
 def DeathWindowEnd ():

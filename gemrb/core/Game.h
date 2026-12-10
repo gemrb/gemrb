@@ -279,6 +279,7 @@ public:
 	std::unique_ptr<Particles> weather;
 	int eventTimer = 0;
 	EventHandler eventHandler = nullptr;
+	bool keepTimedEvent = false;
 	bool hasInfra = false;
 	bool familiarBlock = false;
 	bool PartyAttack = false;
@@ -429,7 +430,8 @@ public:
 	/** Sets party size (1-32000) */
 	void SetPartySize(int value);
 	/** Sets a guiscript function to happen after x AI cycles have elapsed */
-	void SetTimedEvent(EventHandler func, int count);
+	void SetTimedEvent(EventHandler func, int count, bool keep = false);
+	bool TimedEventKept() const;
 	/** Sets protagonist mode to 0-none,1-protagonist,2-team */
 	void SetProtagonistMode(ProtagonistMode value);
 	void StartRainOrSnow(bool conditional, ieWord weather);

@@ -81,7 +81,7 @@ def DeathWindowPlot():
 	GemRB.LoadMusicPL ("Theme.mus",1)
 	CommonWindow.SetGameGUIHidden(True)
 	GemRB.SetVar("QuitGame1", 32848)
-	GemRB.SetTimedEvent (DeathWindowEnd, 10)
+	GemRB.SetTimedEvent (DeathWindowEnd, 10, 1)
 	return
 
 def DeathWindow():
@@ -89,7 +89,7 @@ def DeathWindow():
 	GemRB.LoadMusicPL ("Theme.mus",1)
 	CommonWindow.SetGameGUIHidden(True)
 	GemRB.SetVar("QuitGame1", 16498)
-	GemRB.SetTimedEvent (DeathWindowEnd, 10)
+	GemRB.SetTimedEvent (DeathWindowEnd, 10, 1)
 	return
 
 def DeathWindowEnd ():
