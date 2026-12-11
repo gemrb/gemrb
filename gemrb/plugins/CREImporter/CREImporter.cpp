@@ -1922,8 +1922,8 @@ int CREImporter::GetStoredFileSize(const Actor* actor)
 	// dead actors will have the effect, but since it was never executed, no var in locals
 	// Yoshimo in the bg2 test save is an example with 10 vs 0
 	if (VariablesCount > 0) {
-		assert(VariablesCount >= varEffectsCount);
-		VariablesCount -= varEffectsCount;
+		// safer decrease for older saves
+		VariablesCount -= std::min(varEffectsCount, VariablesCount);
 	}
 	if (VariablesCount || varEffectsCount) {
 		TotSCEFF = 1;
