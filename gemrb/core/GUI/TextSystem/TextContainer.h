@@ -233,6 +233,8 @@ private:
 	// default font/palette for adding plain text
 	Holder<Font> font;
 	std::unique_ptr<Font::PrintColors> colors;
+	// multiplies the colors of all its text, including spans with their own colors
+	Color tint = ColorWhite;
 	unsigned char alignment = IE_FONT_ALIGN_LEFT;
 
 	size_t textLen = 0;
@@ -277,6 +279,8 @@ public:
 
 	void SetColors(const Color& fg, const Color& bg);
 	const std::unique_ptr<Font::PrintColors>& TextColors() const { return colors; }
+	void SetTint(const Color& t);
+	const Color& Tint() const { return tint; }
 	void SetFont(Holder<Font> fnt) { font = std::move(fnt); }
 	Holder<const Font> TextFont() const { return font; }
 	void SetAlignment(unsigned char align) { alignment = align; }

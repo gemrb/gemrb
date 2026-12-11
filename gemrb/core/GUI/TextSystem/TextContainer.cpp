@@ -31,6 +31,11 @@ TextSpan::TextSpan(String string, const Holder<Font> fnt, Font::PrintColors cols
 {
 }
 
+static Color TintColor(const Color& color, const Color& tint)
+{
+	return Color(color.r * tint.r / 255, color.g * tint.g / 255, color.b * tint.b / 255, color.a * tint.a / 255);
+}
+
 void TextSpan::SetColors(const Color& fg, const Color& bg)
 {
 	colors = std::make_unique<Font::PrintColors>(fg, bg);
@@ -245,7 +250,10 @@ void TextSpan::DrawContentsInRegions(const LayoutRegions& rgns, const Point& off
 		}
 		// FIXME: layout assumes left alignment, so alignment is mostly broken
 		// we only use it for TextEdit tho which is single line and therefore works as long as the text ends in a newline
-		if (pc) {
+		if (pc && container && container->Tint() != ColorWhite) {
+			Font::PrintColors tinted { TintColor(pc->fg, container->Tint()), pc->bg };
+			charsPrinted += printFont->Print(drawRect, text.substr(charsPrinted), Alignment, tinted);
+		} else if (pc) {
 			charsPrinted += printFont->Print(drawRect, text.substr(charsPrinted), Alignment, *pc);
 		} else {
 			charsPrinted += printFont->Print(drawRect, text.substr(charsPrinted), Alignment);
@@ -676,6 +684,12 @@ void TextContainer::ContentRemoved(const Content* content)
 void TextContainer::SetColors(const Color& fg, const Color& bg)
 {
 	colors = std::make_unique<Font::PrintColors>(fg, bg);
+	MarkDirty();
+}
+
+void TextContainer::SetTint(const Color& t)
+{
+	tint = t;
 	MarkDirty();
 }
 
