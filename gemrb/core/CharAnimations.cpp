@@ -472,6 +472,25 @@ void CharAnimations::SetColors(const ieDword* arg)
 	SetupColors(PaletteType::HELMET);
 }
 
+// the colour location of a palette: 0 for the body, 1 weapon, 2 offhand, 3 helmet
+// (the byte of the colour stats and the high nibble of the effect location)
+static unsigned int ColorLocation(PaletteType type)
+{
+	if (type < PaletteType::WEAPON) {
+		return 0;
+	}
+	return UnderType(type) - UnderType(PaletteType::WEAPON) + 1;
+}
+
+static void MarkLocationChanged(EnumArray<PaletteType, bool>& change, size_t location)
+{
+	for (PaletteType type : EnumIterator<PaletteType>()) {
+		if (ColorLocation(type) == location) {
+			change[type] = true;
+		}
+	}
+}
+
 void CharAnimations::CheckColorMod()
 {
 	if (!GlobalColorMod.locked && GlobalColorMod.type != RGBModifier::NONE) {
@@ -486,7 +505,7 @@ void CharAnimations::CheckColorMod()
 		if (!ColorMods[location].phase && ColorMods[location].type != RGBModifier::NONE) {
 			ColorMods[location].type = RGBModifier::NONE;
 			ColorMods[location].speed = 0;
-			change[location >> 3] = true;
+			MarkLocationChanged(change, location >> 3);
 		}
 	}
 	//this is set by sanctuary and stoneskin (override global colors)
@@ -548,12 +567,7 @@ void CharAnimations::SetupColors(PaletteType type)
 			}
 		}
 	} else {
-		// the body parts use the lowest byte of the colour stats, the gear parts the next three
-		unsigned int colorByte = 0;
-		if (type >= PaletteType::WEAPON) {
-			colorByte = UnderType(type) - UnderType(PaletteType::WEAPON) + 1;
-		}
-		*pal = SetupPaperdollColours(Colors, colorByte);
+		*pal = SetupPaperdollColours(Colors, ColorLocation(type));
 		if (lockPalette) {
 			return;
 		}
@@ -565,7 +579,7 @@ void CharAnimations::SetupColors(PaletteType type)
 		needMod = true;
 	} else {
 		for (size_t i = 0; i < UnderType(PaletteType::MAX); ++i) {
-			if (ColorMods[i + 8 * UnderType(type)].type != RGBModifier::NONE) {
+			if (ColorMods[i + 8 * ColorLocation(type)].type != RGBModifier::NONE) {
 				needMod = true;
 				break;
 			}
@@ -2755,7 +2769,7 @@ void CharAnimations::PulseRGBModifiers()
 	for (size_t i = 0; i < UnderType(PaletteType::MAX) * 8; ++i) {
 		if (ColorMods[i].type != RGBModifier::NONE &&
 		    ColorMods[i].speed > 0) {
-			change[i >> 3] = true;
+			MarkLocationChanged(change, i >> 3);
 			ColorMods[i].phase += inc;
 			if (ColorMods[i].phase > 2 * ColorMods[i].speed) {
 				ColorMods[i].type = RGBModifier::NONE;
@@ -2863,7 +2877,7 @@ Palette SetupRGBModification(const Holder<Palette>& src, const RGBModifier* mods
 	Palette pal;
 	Palette::Colors buffer;
 
-	const RGBModifier* tmods = mods + (8 * UnderType(type));
+	const RGBModifier* tmods = mods + (8 * ColorLocation(type));
 	int i;
 
 	std::copy(src->cbegin(), src->cbegin() + 4, buffer.begin());

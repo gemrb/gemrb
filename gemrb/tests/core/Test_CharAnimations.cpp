@@ -39,5 +39,62 @@ TEST_F(CharAnimationsTest, GearPartsUseTheirOwnColorBytes)
 	EXPECT_NE(*anims.PartPalettes[PaletteType::WEAPON], *anims.PartPalettes[PaletteType::MAIN]);
 }
 
+// a colour modification at location 0x1_ (see Actor::SetColorMod) changes only the weapon
+TEST_F(CharAnimationsTest, GearColorModsChangeTheirOwnPart)
+{
+	CharAnimations anims(0xc800, 0);
+	for (auto type : { PaletteType::MAIN, PaletteType::MAIN_2, PaletteType::WEAPON, PaletteType::OFFHAND }) {
+		anims.PartPalettes[type] = MakeHolder<Palette>();
+	}
+
+	RGBModifier& weaponMod = anims.ColorMods[8];
+	weaponMod.type = RGBModifier::TINT;
+	weaponMod.rgb = Color(0xff, 0, 0, 0xff);
+	weaponMod.phase = 1;
+	ieDword colors[7] {};
+	anims.SetColors(colors);
+
+	EXPECT_TRUE(anims.ModPartPalettes[PaletteType::WEAPON]);
+	EXPECT_FALSE(anims.ModPartPalettes[PaletteType::MAIN]);
+	EXPECT_FALSE(anims.ModPartPalettes[PaletteType::MAIN_2]);
+	EXPECT_FALSE(anims.ModPartPalettes[PaletteType::OFFHAND]);
+
+	// once it expires, the weapon palette is the one to refresh
+	for (bool& change : anims.change) {
+		change = false;
+	}
+	weaponMod.phase = 0;
+	anims.CheckColorMod();
+	EXPECT_TRUE(anims.change[PaletteType::WEAPON]);
+	EXPECT_FALSE(anims.change[PaletteType::MAIN]);
+	EXPECT_FALSE(anims.change[PaletteType::MAIN_2]);
+	EXPECT_FALSE(anims.change[PaletteType::OFFHAND]);
+}
+
+// a pulsing modification at location 0x1_ updates the weapon palette, so it is gone once the pulse ends
+TEST_F(CharAnimationsTest, GearColorModPulseUpdatesItsOwnPart)
+{
+	CharAnimations anims(0xc800, 0);
+	for (auto type : { PaletteType::MAIN, PaletteType::MAIN_2, PaletteType::WEAPON }) {
+		anims.PartPalettes[type] = MakeHolder<Palette>();
+	}
+
+	RGBModifier& weaponMod = anims.ColorMods[8];
+	weaponMod.type = RGBModifier::ADD;
+	weaponMod.rgb = Color(0xff, 0, 0, 0);
+	weaponMod.speed = 1;
+	weaponMod.phase = 2;
+	ieDword colors[7] {};
+	anims.SetColors(colors);
+	ASSERT_TRUE(anims.ModPartPalettes[PaletteType::WEAPON]);
+
+	for (bool& change : anims.change) {
+		change = false;
+	}
+	anims.lastModUpdate = 0;
+	anims.PulseRGBModifiers();
+	EXPECT_EQ(weaponMod.type, RGBModifier::NONE);
+	EXPECT_FALSE(anims.ModPartPalettes[PaletteType::WEAPON]);
+}
 }
 #endif
