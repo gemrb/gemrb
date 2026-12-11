@@ -151,6 +151,14 @@ void TextArea::SpanSelector::MakeSelection(Option_t idx)
 	ta.UpdateStateWithSelection(idx);
 }
 
+void TextArea::SpanSelector::SetOptionTint(Option_t idx, const Color& tint)
+{
+	TextContainer* optspan = TextAtIndex(idx);
+	if (optspan) {
+		optspan->SetTint(tint);
+	}
+}
+
 TextContainer* TextArea::SpanSelector::TextAtPoint(const Point& p)
 {
 	// container only has text, so...
@@ -689,8 +697,8 @@ void TextArea::SetSelectOptions(const std::vector<SelectOption>& opts, bool numb
 	values.resize(opts.size());
 	std::vector<const String*> strings(opts.size());
 	for (size_t i = 0; i < opts.size(); i++) {
-		values[i] = opts[i].first;
-		strings[i] = &(opts[i].second);
+		values[i] = opts[i].value;
+		strings[i] = &(opts[i].text);
 	}
 
 	ContentContainer::Margin m;
@@ -708,6 +716,11 @@ void TextArea::SetSelectOptions(const std::vector<SelectOption>& opts, bool numb
 	}
 
 	selectOptions = new SpanSelector(*this, strings, numbered, m);
+	for (size_t i = 0; i < opts.size(); i++) {
+		if (opts[i].tint != ColorWhite) {
+			selectOptions->SetOptionTint(i, opts[i].tint);
+		}
+	}
 	scrollview.AddSubviewInFrontOfView(selectOptions);
 	selectOptions->MakeSelection(selectIdx);
 

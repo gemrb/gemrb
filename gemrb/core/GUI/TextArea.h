@@ -18,7 +18,22 @@
 
 namespace GemRB {
 
-using SelectOption = std::pair<int, String>;
+struct SelectOption {
+	int value = 0;
+	String text;
+	// multiplies the colors the option's text is drawn in, whichever they are
+	Color tint = ColorWhite;
+
+	SelectOption() noexcept = default;
+	SelectOption(int value, String text, const Color& tint = ColorWhite) noexcept
+		: value(value), text(std::move(text)), tint(tint) {}
+
+	bool operator==(const SelectOption& rhs) const noexcept
+	{
+		return value == rhs.value && text == rhs.text && tint == rhs.tint;
+	}
+};
+
 using OptionId_t = EventMgr::TapMonitorId;
 using Option_t = size_t;
 
@@ -104,6 +119,7 @@ private:
 
 		size_t NumOpts() const { return size; };
 		void MakeSelection(Option_t idx);
+		void SetOptionTint(Option_t idx, const Color& tint);
 		TextContainer* Selection() const { return selectedSpan; }
 		Option_t SelectionIdx() const { return selected; }
 		OptionContext Context() const { return OptionContext(id, selected); }

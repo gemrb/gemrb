@@ -50,7 +50,7 @@ void Console::UpdateTextArea()
 		std::vector<SelectOption> options;
 		for (size_t i = 0; i < History.Size(); ++i) {
 			options.push_back(History.Retrieve(i));
-			options.back().first = int(i) + 1;
+			options.back().value = int(i) + 1;
 		}
 
 		textArea->SetValue(INVALID_VALUE);
@@ -100,7 +100,7 @@ void Console::HistorySetPos(size_t pos)
 	} else if (textArea) {
 		textArea->SelectAvailableOption(History.Size() - HistPos - 1);
 	} else {
-		SetText(History.Retrieve(HistPos).second);
+		SetText(History.Retrieve(HistPos).text);
 	}
 }
 
@@ -122,7 +122,7 @@ void Console::HistoryAdd(bool force)
 {
 	const String& text = QueryText();
 	if (force || text.length()) {
-		History.Append(std::make_pair(-1, text), !force);
+		History.Append(SelectOption(-1, text), !force);
 		UpdateTextArea();
 		HistorySetPos(History.Size());
 	}
@@ -135,7 +135,7 @@ void Console::SaveHistory() const noexcept
 
 	size_t histSize = std::min(History.Size(), HistoryMaxSize);
 	for (size_t i = histSize - 1; signed(i) >= 0; i--) {
-		const String& cmd = History.Retrieve(i).second;
+		const String& cmd = History.Retrieve(i).text;
 		commands += fmt::format("{}\n", fmt::WideToChar { cmd });
 	}
 
@@ -154,7 +154,7 @@ void Console::LoadHistory()
 	if (histFile) {
 		std::string line;
 		while (histFile->ReadLine(line) != DataStream::Error) {
-			History.Append(std::make_pair(-1, StringFromUtf8(line)));
+			History.Append(SelectOption(-1, StringFromUtf8(line)));
 		}
 	}
 	delete histFile;

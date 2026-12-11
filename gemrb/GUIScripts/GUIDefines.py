@@ -329,6 +329,7 @@ GE_UNFOCUS_STOPS_SCROLLING = 8
 GE_MARK_SCROLLS = 16
 GE_PERSISTENT_IDENTIFICATION = 32
 GE_SNAP_PORTWIN = 64
+GE_DIM_SPOKEN_CHOICES = 128
 
 # Log Levels
 # !!! Keep this synchronized with Logging/Logging.h !!!
