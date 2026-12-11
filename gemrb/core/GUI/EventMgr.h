@@ -245,6 +245,7 @@ public:
 	using buttonbits = std::bitset<sizeof(short) * CHAR_BIT>;
 	using EventCallback = Callback<bool, const Event&>;
 	using TapMonitorId = size_t;
+	using HotKeyId = size_t; // 0 is never a valid id
 
 	static constexpr int mouseClickRadius = 5; // radius for repeat click events
 	static constexpr int mouseDragRadius = 10; // radius for drag events
@@ -270,8 +271,8 @@ public:
 
 	static Event CreateRedrawRequestEvent();
 
-	static bool RegisterHotKeyCallback(const EventCallback&, KeyboardKey key, short mod = 0);
-	static void UnRegisterHotKeyCallback(const EventCallback&, KeyboardKey key, short mod = 0);
+	static HotKeyId RegisterHotKeyCallback(const EventCallback&, KeyboardKey key, short mod = 0);
+	static void UnRegisterHotKeyCallback(HotKeyId id, KeyboardKey key, short mod = 0);
 	static TapMonitorId RegisterEventMonitor(const EventCallback&, Event::EventTypeMask mask = Event::AllEventsMask);
 	static void UnRegisterEventMonitor(TapMonitorId monitor);
 
@@ -280,7 +281,7 @@ private:
 	// currently the delays are static so it makes sense for now that the HotKeys are...
 	// map combination of keyboard key and modifier keys to a callback
 	using EventTaps = std::map<TapMonitorId, std::pair<Event::EventTypeMask, EventCallback>>;
-	using KeyMap = std::multimap<int, EventCallback>;
+	using KeyMap = std::multimap<int, std::pair<HotKeyId, EventCallback>>;
 
 	static EventTaps Taps;
 	static KeyMap HotKeys;

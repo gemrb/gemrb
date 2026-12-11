@@ -175,12 +175,11 @@ private: // Private attributes
 	/** frame settings */
 	ButtonBorder borders[MAX_NUM_BORDERS] {};
 
-	EventMgr::EventCallback HotKeyCallback;
-
 	struct HotKey {
 		KeyboardKey key = '\0';
 		short mod = 0;
 		bool global = false;
+		EventMgr::HotKeyId id = 0;
 
 		explicit operator bool() const
 		{
