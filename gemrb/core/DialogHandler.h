@@ -9,8 +9,11 @@
 
 #include "Game.h"
 #include "Holder.h"
+#include "Resource.h"
 
 #include "Scriptable/Scriptable.h"
+
+#include <unordered_set>
 
 namespace GemRB {
 
@@ -42,6 +45,7 @@ private:
 	void UpdateJournalForTransition(const Holder<DialogTransition> tr) const;
 	void DialogChooseInitial(Scriptable* target, Actor* tgta) const;
 	int DialogChooseTransition(unsigned int choose, Scriptable*& target, Actor*& tgta, Actor* speaker);
+	const std::unordered_set<ieStrRef>* SpokenChoices() const;
 
 	Holder<DialogState> ds = nullptr;
 	Holder<Dialog> dlg = nullptr;
@@ -54,6 +58,8 @@ private:
 	Point prevViewPortLoc;
 
 	std::array<JournalSection, 4> sectionMap {};
+	// replies picked since the game was loaded, per dialog file
+	ResRefMap<std::unordered_set<ieStrRef>> spokenChoices;
 };
 
 }

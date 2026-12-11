@@ -293,7 +293,7 @@ def OpenGUIEnhancementsWindow ():
 		"Outline learnable scrolls",
 		"Remember already identified items",
 		"Snap portrait window to top window",
-		""
+		"Dim dialog replies already picked"
 	]
 
 	desc = [
@@ -305,7 +305,7 @@ def OpenGUIEnhancementsWindow ():
 		"Lightly outline inventory slots with spell scrolls that can still be learned from.",
 		"Within the same session, remember any items that were identified. This means that if another of its kind is found, it will be autoidentified. And if you already have several copies, only identifying one is needed.",
 		"When a top window like the inventory or store is opened, move the portrait window next to it for easier switching between party members.",
-		""
+		"Since the game was loaded, show the dialog replies you already picked in a dimmed color when the same dialog offers them again."
 	]
 
 	Window = GemRB.LoadWindow (controlIDs["win"], "GUIOPT")
@@ -331,6 +331,10 @@ def OpenGUIEnhancementsWindow ():
 	GUIOPTControls.OptCheckbox (desc[5], controlIDs["5"], controlIDs["5t"], title[5], 'GUIEnhancements', None, GE_MARK_SCROLLS)
 	GUIOPTControls.OptCheckbox (desc[6], controlIDs["6"], controlIDs["6t"], title[6], 'GUIEnhancements', None, GE_PERSISTENT_IDENTIFICATION)
 	GUIOPTControls.OptCheckbox (desc[7], controlIDs["7"], controlIDs["7t"], title[7], 'GUIEnhancements', None, GE_SNAP_PORTWIN)
+	# not every game's window has this slot (pst, iwd and iwd2 lack it), so there it is a cfg-only option
+	hasSlot8 = Window.GetControl (controlIDs["8"]) is not None and Window.GetControl (controlIDs["8t"]) is not None
+	if hasSlot8:
+		GUIOPTControls.OptCheckbox (desc[8], controlIDs["8"], controlIDs["8t"], title[8], 'GUIEnhancements', None, GE_DIM_SPOKEN_CHOICES)
 
 	# only pst lacks the silly labels and sets the button text directly (otherwise there would be alignment issues)
 	if not GameCheck.IsPST ():
@@ -340,11 +344,14 @@ def OpenGUIEnhancementsWindow ():
 				label.SetText (title[cid[0] + 1])
 	# remove all the other entries
 	# shift the ranges when new buttons will be needed
-	for cid in range(26, 40):
+	DeleteControlsFrom (Window, 28 if hasSlot8 else 26)
+
+	Window.ShowModal (MODAL_SHADOW_GRAY)
+	return
+
+def DeleteControlsFrom (Window, first):
+	for cid in range(first, 40):
 		if Window.GetControl (cid):
 			Window.DeleteControl (cid)
 		if Window.GetControl (cid + 0x10000000):
 			Window.DeleteControl (cid + 0x10000000)
-
-	Window.ShowModal (MODAL_SHADOW_GRAY)
-	return

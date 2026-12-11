@@ -192,7 +192,15 @@ static Actor* FindBanter(const Scriptable* target, const ResRef& dialog)
 	return target->GetCurrentArea()->GetActorByScriptName(pdtable->GetRowName(row));
 }
 
-static int GetDialogOptions(const Holder<DialogState> ds, std::vector<SelectOption>& options, Scriptable* target)
+static Color DialogOptionTint(ieStrRef strRef, const std::unordered_set<ieStrRef>* spoken)
+{
+	if (spoken && spoken->count(strRef)) {
+		return displaymsg->GetColor(GUIColors::TA_LB_SPOKEN);
+	}
+	return ColorWhite; // unchanged
+}
+
+static int GetDialogOptions(const Holder<DialogState> ds, std::vector<SelectOption>& options, Scriptable* target, const std::unordered_set<ieStrRef>* spoken)
 {
 	int idx = 0;
 	// first looking for a 'continue' opportunity, the order is descending (a la IE)
@@ -219,7 +227,8 @@ static int GetDialogOptions(const Holder<DialogState> ds, std::vector<SelectOpti
 			core->GetGameControl()->SetDialogueFlags(DF_OPENCONTINUEWINDOW, BitOp::OR);
 			break;
 		} else {
-			options.emplace_back(x, core->GetString(ds->transitions[x]->textStrRef));
+			ieStrRef strRef = ds->transitions[x]->textStrRef;
+			options.emplace_back(x, core->GetString(strRef), DialogOptionTint(strRef, spoken));
 		}
 	}
 
@@ -263,6 +272,7 @@ int DialogHandler::DialogChooseTransition(unsigned int choose, Scriptable*& targ
 
 	TextArea* ta = core->GetMessageTextArea();
 	if (tr->textStrRef != ieStrRef::INVALID) {
+		spokenChoices[dlg->resRef].insert(tr->textStrRef);
 		//allow_zero is for PST (deionarra's text)
 		ta->AppendText(u"\n");
 		displaymsg->DisplayStringName(tr->textStrRef, GUIColors::DIALOGPARTY, speaker, STRING_FLAGS::SOUND | STRING_FLAGS::SPEECH | STRING_FLAGS::ALLOW_ZERO);
@@ -366,6 +376,18 @@ int DialogHandler::DialogChooseTransition(unsigned int choose, Scriptable*& targ
 	return si;
 }
 
+// GUIEnhancements bit, see GE_DIM_SPOKEN_CHOICES in GUIDefines.py
+static constexpr int GE_DIM_SPOKEN_CHOICES = 128;
+
+const std::unordered_set<ieStrRef>* DialogHandler::SpokenChoices() const
+{
+	if (!(core->GetDictionary().Get("GUIEnhancements", 0) & GE_DIM_SPOKEN_CHOICES)) {
+		return nullptr;
+	}
+	const auto it = spokenChoices.find(dlg->resRef);
+	return it == spokenChoices.end() ? nullptr : &it->second;
+}
+
 bool DialogHandler::DialogChoose(unsigned int choose)
 {
 	TextArea* ta = core->GetMessageTextArea();
@@ -430,7 +452,7 @@ bool DialogHandler::DialogChoose(unsigned int choose)
 	}
 
 	std::vector<SelectOption> dialogOptions;
-	int idx = GetDialogOptions(ds, dialogOptions, target);
+	int idx = GetDialogOptions(ds, dialogOptions, target, SpokenChoices());
 	String tmp;
 	ta->SetColor(displaymsg->GetSpeakerColor(tmp, speaker), TextArea::COLOR_SELECTED);
 	ta->SetSelectOptions(dialogOptions, true);

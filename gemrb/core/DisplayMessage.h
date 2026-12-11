@@ -55,6 +55,7 @@ enum class GUIColors : uint8_t {
 	TA_LB_HOVER,
 	TA_LB_SELECTED,
 	EMPTYCONTAINER,
+	TA_LB_SPOKEN, // tint (multiplier) for dialog options picked before, see the GUIEnhancements bit
 
 	count
 };
