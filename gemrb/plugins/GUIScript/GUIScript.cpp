@@ -1551,15 +1551,17 @@ static PyObject* GemRB_Window_ShowModal(PyObject* self, PyObject* args)
 PyDoc_STRVAR(GemRB_SetTimedEvent__doc,
 	     "===== SetTimedEvent =====\n\
 \n\
-**Prototype:** GemRB.SetTimedEvent (FunctionName, rounds)\n\
+**Prototype:** GemRB.SetTimedEvent (FunctionName, rounds[, keep])\n\
 \n\
 **Description:** Sets a timed event to be called by the Game object. If \n\
 there is no game loaded, this command is ignored. If the game is unloaded, \n\
-the event won't be called.\n\
+the event won't be called. There is only one timed event: a new one replaces \n\
+the pending one, unless that one was set with keep.\n\
 \n\
 **Parameters:** \n\
   * FunctionName - a python function object\n\
   * rounds       - the delay with which the function should be called\n\
+  * keep         - if set, later calls are ignored until this event has run\n\
 \n\
 **Return value:** N/A\n\
 \n\
@@ -1570,7 +1572,8 @@ static PyObject* GemRB_SetTimedEvent(PyObject* /*self*/, PyObject* args)
 {
 	PyObject* function;
 	int rounds;
-	PARSE_ARGS(args, "Oi", &function, &rounds);
+	int keep = 0;
+	PARSE_ARGS(args, "Oi|i", &function, &rounds, &keep);
 
 	EventHandler handler = nullptr;
 	if (PyCallable_Check(function)) {
@@ -1580,7 +1583,7 @@ static PyObject* GemRB_SetTimedEvent(PyObject* /*self*/, PyObject* args)
 	}
 	Game* game = core->GetGame();
 	if (game) {
-		game->SetTimedEvent(std::move(handler), rounds);
+		game->SetTimedEvent(std::move(handler), rounds, keep);
 	}
 	Py_RETURN_NONE;
 }
@@ -11544,13 +11547,18 @@ PyDoc_STRVAR(GemRB_RunRestScripts__doc,
 \n\
 **Description:** Executes the party pre-rest scripts if any.\n\
 \n\
-**Return value:** bool, true if a dream script ran Rest or RestParty.\n\
+**Return value:** bool, true if a dream script ran Rest or RestParty, or if \n\
+no rest may start, because a kept timed event (the death window) is pending.\n\
 ");
 
 static PyObject* GemRB_RunRestScripts(PyObject* /*self*/, PyObject* /*args*/)
 {
 	int dreamed = 0;
 	GET_GAME();
+
+	if (game->TimedEventKept()) {
+		return PyLong_FromLong(1);
+	}
 
 	// check if anyone wants to banter first (bg2)
 	static int dreamer = -2;
