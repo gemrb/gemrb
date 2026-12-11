@@ -37,7 +37,7 @@ Targets* GameScript::Myself(const Scriptable* Sender, Targets* parameters, int g
 		snd = core->GetGame()->GetActorByGlobalID(Sender->GetGlobalID());
 	}
 	// you are always visible to yourself
-	parameters->AddTarget(snd, 0, ga_flags & ~GA_NO_UNSCHEDULED);
+	parameters->AddTarget(snd, 0, ga_flags & ~(GA_NO_UNSCHEDULED | GA_NO_HIDDEN));
 	return parameters;
 }
 
