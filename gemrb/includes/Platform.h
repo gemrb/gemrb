@@ -23,6 +23,11 @@
 	#define TRACY(x)
 #endif
 
+// TODO: remove once fixed, this is excluding build bots that can't bring up a display
+#if defined(USE_OPENGL_BACKEND) || (!defined(__APPLE__) && !defined(WIN32))
+	#define CAN_RUN_FULL_TESTS 1
+#endif
+
 #include <cstddef>
 
 #endif //! PLATFORM_H

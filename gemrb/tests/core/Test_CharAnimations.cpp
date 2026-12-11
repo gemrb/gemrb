@@ -2,8 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// FIXME: remove once fixed, this is excluding non-linux build bots
-#if defined(USE_OPENGL_BACKEND) || (!defined(__APPLE__) && !defined(WIN32))
+#ifdef CAN_RUN_FULL_TESTS
 
 	#include "LiveGameFixture.h"
 
