@@ -32,14 +32,17 @@ def itemgetter(*items):
 def GetUsableMemorizedSpells(actor, BookType):
 	memorizedSpells = []
 	spellResRefs = []
+	spellOrder = {}
 	for level in range (20): # Saradas NPC teaches you a level 14 special ...
 		spellCount = GemRB.GetMemorizedSpellsCount (actor, BookType, level, False)
 		for i in range (spellCount):
 			Spell0 = GemRB.GetMemorizedSpell (actor, BookType, level, i)
+			resref = Spell0["SpellResRef"].lower()
+			# Keep the first slot as the sort position even after that copy is depleted.
+			spellOrder.setdefault(resref, len(spellOrder))
 			if not Spell0["Flags"]:
 				# depleted, so skip
 				continue
-			resref = Spell0["SpellResRef"].lower()
 			if resref in spellResRefs:
 				# add another one, so we can get the count more cheaply later
 				spellResRefs.append (resref)
@@ -70,7 +73,7 @@ def GetUsableMemorizedSpells(actor, BookType):
 				spellResRefs.remove(resref)
 			memorizedSpells2.append(spell)
 
-	return memorizedSpells2
+	return sorted(memorizedSpells2, key=lambda spell: spellOrder[spell["SpellResRef"]])
 
 def GetKnownSpells(actor, BookType):
 	knownSpells = []
