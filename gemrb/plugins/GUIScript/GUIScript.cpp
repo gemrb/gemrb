@@ -4363,6 +4363,9 @@ static PyObject* GemRB_SaveGame(PyObject* /*self*/, PyObject* args)
 		areaPic = SpriteFromPy(preview);
 	}
 
+	// close any container first, so empty piles don't cause problems
+	core->CloseCurrentContainer();
+
 	if (Version > 0) {
 		game->version = static_cast<GAMVersion>(Version);
 	}

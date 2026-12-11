@@ -230,6 +230,10 @@ int TileMap::CleanupContainer(Container* container)
 	for (size_t i = 0; i < containers.size(); i++) {
 		if (containers[i].get() == container) {
 			containers.erase(containers.begin() + i);
+			if (container == core->GetCurrentContainer()) {
+				// force cleanup higher up in case someone inspects it at the wrong time
+				core->SetCurrentContainer(nullptr, nullptr);
+			}
 			return 1;
 		}
 	}
