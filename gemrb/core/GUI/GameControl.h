@@ -54,6 +54,7 @@ private:
 	// mouse coordinates represented in game coordinates
 	Point gameClickPoint;
 	Point screenMousePos;
+	Point touchDownPos;
 	Region viewport;
 	bool updateVPTimer = true;
 	float_t formationBaseAngle = 0.0;
@@ -118,6 +119,7 @@ private:
 	void HandleDoor(Door* door, Actor* actor);
 
 	void UpdateCursor();
+	void HoverAtTouch(const TouchEvent& te);
 	bool IsDisabledCursor() const override;
 
 	void PerformSelectedAction(const Point& p);

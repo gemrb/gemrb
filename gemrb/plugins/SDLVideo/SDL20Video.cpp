@@ -760,14 +760,21 @@ Holder<Sprite2D> SDL20VideoDriver::GetScreenshot(Region r, const VideoBufferPtr&
 int SDL20VideoDriver::GetTouchFingers(TouchEvent::Finger (&fingers)[FINGER_MAX], SDL_TouchID device) const
 {
 	int numf = SDL_GetNumTouchFingers(device);
+	int winW = 0;
+	int winH = 0;
+	SDL_GetWindowSize(window, &winW, &winH);
 
 	for (int i = 0; i < numf; ++i) {
 		const SDL_Finger* finger = SDL_GetTouchFinger(device, i);
 		assert(finger);
 
 		fingers[i].id = finger->id;
-		fingers[i].x = finger->x * screenSize.w;
-		fingers[i].y = finger->y * screenSize.h;
+		// unlike touch events, SDL_GetTouchFinger is not mapped into the letterboxed logical viewport
+		float x = 0;
+		float y = 0;
+		SDL_RenderWindowToLogical(renderer, static_cast<int>(finger->x * winW), static_cast<int>(finger->y * winH), &x, &y);
+		fingers[i].x = static_cast<int>(x);
+		fingers[i].y = static_cast<int>(y);
 
 		const TouchEvent::Finger* current = EventMgr::FingerState(finger->id);
 		if (current) {
