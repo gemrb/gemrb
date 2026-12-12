@@ -49,7 +49,6 @@ extern std::vector<int> DialogObjectIDSOrder;
 extern std::vector<ResRef> DialogObjectIDSTableNames;
 extern int ObjectFieldsCount;
 extern int ExtraParametersCount;
-extern Gem_Polygon** polygons;
 
 // MoveItemCore rvs
 enum class MIC {
@@ -127,7 +126,7 @@ void SetupWishCore(Scriptable* Sender, TableMgr::index_t column, int picks);
 void AmbientActivateCore(const Scriptable* Sender, const Holder<Action> parameters, bool flag);
 void SpellCore(Scriptable* Sender, Holder<Action> parameters, int flags);
 void SpellPointCore(Scriptable* Sender, Holder<Action> parameters, int flags);
-Gem_Polygon* GetPolygon2DA(ieDword index);
+const Gem_Polygon* GetPolygon2DA(ieDword index);
 void AddXPCore(const Holder<Action> parameters, bool divide = false);
 int NumItemsCore(Scriptable* Sender, const Trigger* parameters);
 unsigned int NumBouncingSpellLevelCore(Scriptable* Sender, const Trigger* parameters);

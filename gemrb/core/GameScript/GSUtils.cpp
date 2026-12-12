@@ -2168,22 +2168,19 @@ void AmbientActivateCore(const Scriptable* Sender, Holder<Action> parameters, bo
 	}
 }
 
-#define MAX_ISLAND_POLYGONS 10
-
 //read a polygon 2da
-Gem_Polygon* GetPolygon2DA(ieDword index)
+const Gem_Polygon* GetPolygon2DA(ieDword index)
 {
 	ResRef resRef;
 
+	constexpr int MAX_ISLAND_POLYGONS = 10;
 	if (index >= MAX_ISLAND_POLYGONS) {
 		return nullptr;
 	}
 
-	if (!polygons) {
-		polygons = (Gem_Polygon**) calloc(MAX_ISLAND_POLYGONS, sizeof(Gem_Polygon*));
-	}
-	if (polygons[index]) {
-		return polygons[index];
+	static std::array<Gem_Polygon, MAX_ISLAND_POLYGONS> polygons;
+	if (polygons[index].Count() > 0) {
+		return &polygons[index];
 	}
 	resRef.Format("ISLAND{:02d}", index);
 	AutoTable tm = gamedata->LoadTable(resRef);
@@ -2201,8 +2198,8 @@ Gem_Polygon* GetPolygon2DA(ieDword index)
 		p[cnt].y = tm->QueryFieldSigned<int>(cnt, 1);
 	}
 
-	polygons[index] = new Gem_Polygon(std::move(p), nullptr);
-	return polygons[index];
+	polygons[index] = Gem_Polygon(std::move(p), nullptr);
+	return &polygons[index];
 }
 
 static bool InterruptSpellcasting(Scriptable* Sender)
