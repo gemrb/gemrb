@@ -1957,7 +1957,7 @@ Actor* GetNearestEnemyOf(const Map* map, const Actor* origin, int whoseeswho)
 		return nullptr;
 	}
 
-	Targets* tgts = new Targets();
+	Targets tgts;
 
 	int i = map->GetActorCount(true);
 	Actor* ac;
@@ -1979,22 +1979,21 @@ Actor* GetNearestEnemyOf(const Map* map, const Actor* origin, int whoseeswho)
 		int distance = Distance(ac, origin);
 		if (type == GroupType::PC) {
 			if (ac->GetStat(IE_EA) >= EA_EVILCUTOFF) {
-				tgts->AddTarget(ac, distance, GA_NO_DEAD | GA_NO_UNSCHEDULED);
+				tgts.AddTarget(ac, distance, GA_NO_DEAD | GA_NO_UNSCHEDULED);
 			}
 		} else { // GroupType::Enemy
 			if (ac->GetStat(IE_EA) <= EA_GOODCUTOFF) {
-				tgts->AddTarget(ac, distance, GA_NO_DEAD | GA_NO_UNSCHEDULED);
+				tgts.AddTarget(ac, distance, GA_NO_DEAD | GA_NO_UNSCHEDULED);
 			}
 		}
 	}
-	ac = static_cast<Actor*>(tgts->GetTarget(0, ST_ACTOR));
-	delete tgts;
+	ac = static_cast<Actor*>(tgts.GetTarget(0, ST_ACTOR));
 	return ac;
 }
 
 Actor* GetNearestOf(const Map* map, const Actor* origin, int whoseeswho)
 {
-	Targets* tgts = new Targets();
+	Targets tgts;
 
 	int i = map->GetActorCount(true);
 	Actor* ac;
@@ -2014,10 +2013,9 @@ Actor* GetNearestOf(const Map* map, const Actor* origin, int whoseeswho)
 		}
 
 		int distance = Distance(ac, origin);
-		tgts->AddTarget(ac, distance, GA_NO_DEAD | GA_NO_UNSCHEDULED);
+		tgts.AddTarget(ac, distance, GA_NO_DEAD | GA_NO_UNSCHEDULED);
 	}
-	ac = static_cast<Actor*>(tgts->GetTarget(0, ST_ACTOR));
-	delete tgts;
+	ac = static_cast<Actor*>(tgts.GetTarget(0, ST_ACTOR));
 	return ac;
 }
 
