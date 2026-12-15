@@ -412,6 +412,11 @@ void Window::DispatchMouseUp(View* target, const MouseEvent& me, unsigned short 
 	if (drag && drag->dragView != target && target->AcceptsDragOperation(*drag)) {
 		drag->dropView = target;
 		target->CompleteDragOperation(*drag);
+	} else if (drag && drag->dragView != target && core->GetDraggedItem()) {
+		// an item is being dragged to a view that isn't paired with the source
+		// (eg. inventory slot -> ground slot or portrait): let the view under
+		// the cursor decide what to do with it instead of sending it back
+		target->MouseUp(me, mod);
 	} else if (trackingView) {
 		if (trackingView == target || trackingView->TracksMouseDown()) {
 			trackingView->MouseUp(me, mod);
