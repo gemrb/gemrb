@@ -212,9 +212,6 @@ public:
 	bool ChargeSpell(CREMemorizedSpell* spl);
 	void ChargeSpell(const ResRef& spellRef, int type);
 
-	/** Sets spell from memorized as 'already-cast' */
-	bool DepleteSpell(int type, unsigned int page, unsigned int slot);
-
 	/** picks the highest spell of type and makes it 'already cast' */
 	bool DepleteSpell(int type);
 
