@@ -50,7 +50,7 @@ namespace GemRB {
 static const std::string blank;
 
 //configurable?
-const ieDword ref_lightness = 43;
+constexpr int ref_lightness = 43;
 static constexpr Actor::stat_t MAX_FEATV = 4294967295U; // 1<<32-1 (used for the triple-stat feat handling)
 static constexpr ieWord IT_SCROLL = 11;
 static constexpr ieWord IT_WAND = 35;
@@ -11143,10 +11143,10 @@ bool Actor::TryToHide()
 
 	const Game* game = core->GetGame();
 	// check how bright our spot is
-	ieDword lightness = game->GetCurrentArea()->GetLightLevel(Pos); // 0-100
+	int lightness = static_cast<int>(game->GetCurrentArea()->GetLightLevel(Pos)); // 0-100
 	// seems to be the color overlay at midnight; lightness of a point with rgb (200, 100, 100)
 	// TODO: but our NightTint computes to a higher value, which one is bad?
-	ieDword light_diff = int((lightness - ref_lightness) * 100 / (100 - ref_lightness)) / 2;
+	int light_diff = (lightness - ref_lightness) * 100 / (100 - ref_lightness) / 2;
 	ieDword chance = (100 - light_diff) * skill / 100;
 
 	if (third) {
