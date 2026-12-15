@@ -1029,12 +1029,13 @@ void Interface::Main()
 	double frames = 0.0;
 
 	do {
-		for (auto it = timers.begin(); it != timers.end();) {
-			if (it->IsRunning()) {
-				it->Update(time);
-				++it;
+		// callbacks can add new timers, so don't rely on iterators
+		for (size_t i = 0; i < timers.size();) {
+			if (timers[i]->IsRunning()) {
+				timers[i]->Update(time);
+				++i;
 			} else {
-				it = timers.erase(it);
+				timers.erase(timers.begin() + i);
 			}
 		}
 
@@ -4227,9 +4228,9 @@ void Interface::WaitForDisc(int disc_number, const path_t& path)
 	} while (VideoDriver->SwapBuffers() == GEM_OK);
 }
 
-Timer& Interface::SetTimer(const EventHandler& handler, tick_t interval, int repeats)
+Holder<Timer> Interface::SetTimer(const EventHandler& handler, tick_t interval, int repeats)
 {
-	timers.emplace_back(interval, handler, repeats);
+	timers.push_back(MakeHolder<Timer>(interval, handler, repeats));
 	return timers.back();
 }
 

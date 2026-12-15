@@ -345,7 +345,7 @@ private:
 	/** Next Script Name */
 	path_t nextScript;
 
-	std::deque<Timer> timers;
+	std::vector<Holder<Timer>> timers;
 	std::unique_ptr<KeyMap> keyMap;
 	Scriptable* CutSceneRunner = nullptr;
 
@@ -743,7 +743,7 @@ public:
 	MusicLoop& GetMusicLoop();
 	SpatialMonitor& GetAudioSpatialMonitor();
 
-	Timer& SetTimer(const EventHandler&, tick_t interval, int repeats = -1);
+	Holder<Timer> SetTimer(const EventHandler&, tick_t interval, int repeats = -1);
 	float GetAnimationFPS(const ResRef& anim) const;
 	void ApplyTooltipDelay() const;
 };

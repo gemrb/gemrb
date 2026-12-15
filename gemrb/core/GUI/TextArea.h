@@ -203,7 +203,7 @@ private: // Private attributes
 	// standard text display container
 	TextContainer* textContainer = nullptr;
 	ScrollView scrollview;
-	Timer* historyTimer = nullptr;
+	Holder<Timer> historyTimer;
 
 	/** Fonts */
 	Holder<Font> finit, ftext;
