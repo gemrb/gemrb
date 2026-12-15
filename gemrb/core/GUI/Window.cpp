@@ -376,7 +376,9 @@ void Window::DispatchMouseMotion(View* target, const MouseEvent& me)
 		// tracking will eat this event
 		if (me.buttonStates) {
 			trackingView->MouseDrag(me);
-			if (trackingView == target && drag == nullptr) {
+			// don't require the cursor to still be over the tracking view:
+			// a fast flick can leave it within a single motion event
+			if (drag == nullptr) {
 				drag = trackingView->DragOperation();
 			}
 		} else {
