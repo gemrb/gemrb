@@ -13532,7 +13532,7 @@ void GUIScript::AssignViewAttributes(PyObject* obj, View* view) const
 
 	PyObject_SetAttrString(obj, "Flags", DecRef(PyLong_FromLong, view->Flags()));
 	Window* win = view->GetWindow();
-	if (win) {
+	if (win && win->GetScriptingRef()) {
 		PyObject* pywin = ConstructObjectForScriptable(win->GetScriptingRef());
 		PyObject_SetAttrString(obj, "Window", pywin);
 		Py_DecRef(pywin);
