@@ -903,30 +903,6 @@ void Spellbook::DepleteLevel(Holder<CRESpellMemorization> sm, const ResRef& exce
 	}
 }
 
-bool Spellbook::DepleteSpell(int type, unsigned int page, unsigned int slot)
-{
-	bool ret;
-
-	if (NUM_BOOK_TYPES <= type) {
-		return false;
-	}
-	if (spells[type].size() <= page) {
-		return false;
-	}
-	auto sm = spells[page][type];
-	if (sm->memorizedSpells.size() <= slot) {
-		return false;
-	}
-
-	CREMemorizedSpell* cms = sm->memorizedSpells[slot].get();
-	ret = DepleteSpell(cms);
-	if (ret && (sorcerer & (1 << type))) {
-		DepleteLevel(std::move(sm), cms->SpellResRef);
-	}
-
-	return ret;
-}
-
 bool Spellbook::ChargeSpell(CREMemorizedSpell* spl)
 {
 	spl->Flags = 1;
