@@ -282,6 +282,10 @@ bool Control::OnMouseUp(const MouseEvent& me, unsigned short mod)
 	if (SupportsAction(key)) {
 		PerformAction(key);
 		ClearActionTimer();
+	} else if (mod & GEM_MOD_ALT) {
+		// alt is commonly held down to highlight things in the game area,
+		// so don't let it swallow clicks that have no alt-specific handler
+		Control::OnMouseUp(me, mod & ~GEM_MOD_ALT);
 	} else if (me.repeats > 1) {
 		// also try a single-click in case there is no doubleclick handler
 		// and there is never a triple+ click handler
