@@ -701,8 +701,12 @@ TEST_F(TraversabilityLiveTest, IsOverConsistentFromEveryPixelOfItsTiles)
 		}
 	};
 
-	// are we always over ourselves?
-	checkFromPixels(top, center, false);
+	// are we always over ourselves? Testing every pixel of our tile
+	for (int oy = 0; oy < SEARCHMAP_TILE_HEIGHT; ++oy) {
+		for (int ox = 0; ox < SEARCHMAP_TILE_WIDTH; ++ox) {
+			checkFromPixels(top, top + Point(ox, oy), false);
+		}
+	}
 
 	// are we over neighbours? Testing 8 external edge points
 	Point test;
