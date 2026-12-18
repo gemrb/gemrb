@@ -214,6 +214,8 @@ void Control::ClearActionTimer()
 
 void Control::StartActionTimer(const ControlEventHandler& action, tick_t delay)
 {
+	// a second touch before the first long-press timer fired would otherwise leave that timer running
+	ClearActionTimer();
 	EventHandler h = [this, action]() {
 		// update the timer to use the actual repeatDelay
 		SetActionInterval(repeatDelay);
@@ -334,7 +336,9 @@ bool Control::OnKeyPress(const KeyboardEvent& key, unsigned short mod)
 
 void Control::HandleTouchActionTimer()
 {
-	assert(actionTimer);
+	if (!actionTimer) {
+		return;
+	}
 
 	ClearActionTimer();
 
