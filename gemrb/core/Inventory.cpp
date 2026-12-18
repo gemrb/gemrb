@@ -1716,7 +1716,7 @@ void Inventory::BreakItemSlot(ieDword slot)
 	} else {
 		newItem = itm->ReplacementItem;
 	}
-	gamedata->FreeItem(itm, Slot->ItemResRef, true);
+	gamedata->FreeItem(itm, Slot->ItemResRef, false);
 	//this depends on setslotitemres using setslotitem
 	SetSlotItemRes(newItem, slot, 0, 0, 0);
 	ieDword slotEffects = core->QuerySlotEffects(slot);
