@@ -1,15 +1,16 @@
-GemRB git (c9226a17):
+GemRB git (f7790d69):
   New features:
     - 
     - multithreaded pathfinding with better paths
     - audio occlusion based on line of sight
     - intoxication, TobEx Limit effect stacking, modal feats
     - in-game configuration screen for otherwise hidden settings
-    - moddable GUI code, optional portrait window snapping
+      - optional portrait window snapping, dimming of already used dialog lines
+    - moddable GUI code
 
   Improved features:
     - 
-    - pathfinding
+    - pathfinding, equipment colors
     - tooltips, fonts, iwd2 GUI, SDL1 backend
     - save game and ee compatibility, effects, projectiles, big-endian support
     - bugfixes
