@@ -162,7 +162,9 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 	GemRB.SetVar ("SpellTopIndex", 0)
 	Memorization = 0
 	BonusPoints = [0] * 9
+	SpellBook = []
 	MemoBook = [0] * ButtonCount
+	SpellLevel = 0
 	Class = GemRB.GetPlayerStat (pc, IE_CLASS)
 	if IWD2 and not chargen:
 		LUClass = GemRB.GetVar ("LUClass") or 0
@@ -198,7 +200,6 @@ def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, b
 			Spells[i] = Spellbook.GetMageSpells (KitMask, GemRB.GetPlayerStat (pc, IE_ALIGNMENT), i+1, Class)
 
 		if MemoOnlyMode:
-			SpellLevel = 0
 			# bump it for iwd2 casters with high stats
 			SpellsSelectPointsLeft[SpellLevel] = 1 + BonusPoints[SpellLevel]
 			# see other GemRB.SetMemorizableSpellsCount comment
@@ -474,7 +475,7 @@ def ShowKnownSpells ():
 def MemorizePress (btn):
 	"""Toggles the memorisation of the given spell."""
 
-	global SpellsSelectPointsLeft, Spells, SpellBook, MemoBook
+	global SpellsSelectPointsLeft, Spells, MemoBook
 
 	# get our variables
 	j = RowIndex()
