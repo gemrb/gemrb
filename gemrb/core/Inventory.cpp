@@ -1724,7 +1724,7 @@ void Inventory::BreakItemSlot(ieDword slot)
 	if (slotEffects == SLOT_EFFECT_MELEE) {
 		replaced = EquipBestWeapon(EQUIP_MELEE);
 	} else if (slotEffects == SLOT_EFFECT_MISSILE) {
-		replaced = EquipBestWeapon(EQUIP_RANGED);
+		replaced = EquipBestWeapon(EQUIP_RANGED | EQUIP_MELEE);
 	}
 	if (!replaced) CacheAllWeaponInfo();
 }
