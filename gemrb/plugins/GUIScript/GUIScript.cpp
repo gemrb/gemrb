@@ -503,10 +503,8 @@ PyDoc_STRVAR(GemRB_LoadWindow__doc,
 \n\
 **Prototype:** GemRB.LoadWindow (WindowID, windowPack[, position])\n\
 \n\
-**Description:** Returns a Window. You must call LoadWindowPack before using \n\
-this command. The window won't be displayed. If LoadWindowPack() set nonzero \n\
-natural screen size with Width and Height parameters, the loaded window is \n\
-then moved by (screen size - winpack size) / 2\n\
+**Description:** Returns a Window from the specified window pack.\n\
+The window won't be displayed.\n\
 \n\
 **Parameters:**\n\
   * a window ID, see the .chu file specification\n\
@@ -515,7 +513,7 @@ then moved by (screen size - winpack size) / 2\n\
 \n\
 **Return value:** GWindow\n\
 \n\
-**See also:** [LoadWindowPack](LoadWindowPack.md), [Window_GetControl](Window_GetControl.md), [Window_ShowModal](Window_ShowModal.md)");
+**See also:** [Window_GetControl](Window_GetControl.md), [Window_ShowModal](Window_ShowModal.md)");
 
 static PyObject* GemRB_LoadWindow(PyObject* /*self*/, PyObject* args)
 {
