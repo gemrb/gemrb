@@ -20,7 +20,7 @@ controlIDs = { 'win' : 10, 'help' : 15, 'done' : 11, 'cancel' : 14,
 							'1' : 1, '2' : 2, '3' : 3, '4' : 4,  '5' : 5, '6' : 13, '7' : 25, '8' : 26,
 							'1t' : 17, '2t' : 18, '3t' : 19, '4t' : 20,  '5t' : 21, '6t' : 22, '7t' : 24, '8t' : 27
 							}
-labelsToRemove = [5, 6, 7, 8, 9, 11, 22, 28]
+labelsToRemove = [5, 6, 7, 8, 9, 11, 22, 28, 31]
 if GameCheck.IsPST ():
 	controlIDs = { 'win' : 9, 'help' : 1, 'done' : 16, 'cancel' : 17,
 							'1' : 2, '2' : 3, '3' : 4, '4' : 5,  '5' : 6, '6' : 7, '7' : 8, '8' : None,
@@ -38,7 +38,7 @@ elif GameCheck.IsIWD1 ():
 	controlIDs["11t"] = 34
 	labelsToRemove += [34, 26]
 else:
-	labelsToRemove += [27, 31]
+	labelsToRemove += [27]
 
 def OpenGemRBOptionsWindow ():
 	# TODO: add hotkey config here for games that don't have windows for it (pst, iwd2, bg2 have GUIKEYS; bg1, iwd1 nothing; ees something else)
@@ -355,20 +355,15 @@ def OpenGUIEnhancementsWindow ():
 	# only pst lacks the silly labels and sets the button text directly
 	for cid in enumerate(labelsToRemove):
 		label = Window.GetControl (cid[1] + 0x10000000)
-		if label and cid[0] < len(title) - 1:
+		if label:
 			Window.DeleteControl (label)
 
 	# remove all the other entries
 	# shift the ranges when new buttons will be needed
 	if GameCheck.IsIWD1 ():
 		# iwd has non-consecutive ids
-		Window.DeleteControl (26 + 0x10000000)
 		Window.DeleteControl (26)
-
-		Window.DeleteControl (31 + 0x10000000)
 		Window.DeleteControl (33)
-
-		Window.DeleteControl (34 + 0x10000000)
 		Window.DeleteControl (36)
 	else:
 		DeleteControlsFrom (Window, 28 if hasSlot8 else 26)
