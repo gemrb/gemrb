@@ -28,6 +28,14 @@ if GameCheck.IsPST ():
 							}
 	labelsToRemove = []
 elif GameCheck.IsIWD1 ():
+	controlIDs["8"] = 30
+	controlIDs["8t"] = 31
+	controlIDs["9"] = 36
+	controlIDs["9t"] = 37
+	controlIDs["10"] = 26
+	controlIDs["10t"] = 28
+	controlIDs["11"] = 33
+	controlIDs["11t"] = 34
 	labelsToRemove += [34, 26]
 else:
 	labelsToRemove += [27, 31]
@@ -337,7 +345,7 @@ def OpenGUIEnhancementsWindow ():
 	GUIOPTControls.OptCheckbox (desc[5], controlIDs["5"], controlIDs["5t"], title[5], 'GUIEnhancements', None, GE_MARK_SCROLLS)
 	GUIOPTControls.OptCheckbox (desc[6], controlIDs["6"], controlIDs["6t"], title[6], 'GUIEnhancements', None, GE_PERSISTENT_IDENTIFICATION)
 	GUIOPTControls.OptCheckbox (desc[7], controlIDs["7"], controlIDs["7t"], title[7], 'GUIEnhancements', None, GE_SNAP_PORTWIN)
-	# not every game's window has this slot (pst, iwd and iwd2 lack it), so there it is a cfg-only option
+	# not every game's window has this slot (pst and iwd2 lack it), so there it is a cfg-only option
 	hasSlot8 = Window.GetControl (controlIDs["8"]) is not None and Window.GetControl (controlIDs["8t"]) is not None
 	if hasSlot8:
 		GUIOPTControls.OptCheckbox (desc[8], controlIDs["8"], controlIDs["8t"], title[8], 'GUIEnhancements', None, GE_DIM_SPOKEN_CHOICES)
@@ -350,7 +358,18 @@ def OpenGUIEnhancementsWindow ():
 
 	# remove all the other entries
 	# shift the ranges when new buttons will be needed
-	DeleteControlsFrom (Window, 28 if hasSlot8 else 26)
+	if GameCheck.IsIWD1 ():
+		# iwd has non-consecutive ids
+		Window.DeleteControl (26 + 0x10000000)
+		Window.DeleteControl (26)
+
+		Window.DeleteControl (31 + 0x10000000)
+		Window.DeleteControl (33)
+
+		Window.DeleteControl (34 + 0x10000000)
+		Window.DeleteControl (36)
+	else:
+		DeleteControlsFrom (Window, 28 if hasSlot8 else 26)
 
 	Window.ShowModal (MODAL_SHADOW_GRAY)
 	return
