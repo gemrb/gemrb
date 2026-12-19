@@ -23,8 +23,8 @@ controlIDs = { 'win' : 10, 'help' : 15, 'done' : 11, 'cancel' : 14,
 labelsToRemove = [5, 6, 7, 8, 9, 11, 22, 28, 31]
 if GameCheck.IsPST ():
 	controlIDs = { 'win' : 9, 'help' : 1, 'done' : 16, 'cancel' : 17,
-							'1' : 2, '2' : 3, '3' : 4, '4' : 5,  '5' : 6, '6' : 7, '7' : 8, '8' : None,
-							'1t' : 9, '2t' : 10, '3t' : 11, '4t' : 12,  '5t' : 13, '6t' : 14, '7t' : 15, '8t' : None
+							'1' : 2, '2' : 3, '3' : 4, '4' : 5,  '5' : 6, '6' : 7, '7' : 8, '8' : 18, '9' : 20,
+							'1t' : 9, '2t' : 10, '3t' : 11, '4t' : 12,  '5t' : 13, '6t' : 14, '7t' : 15, '8t' : 19, '9t' : 21
 							}
 	labelsToRemove = []
 elif GameCheck.IsIWD1 () or GameCheck.IsIWD2 ():
@@ -326,6 +326,16 @@ def OpenGUIEnhancementsWindow ():
 	Window.AddAlias("SUB_WIN", 1)
 	Window.SetFlags (WF_BORDERLESS, OP_OR)
 
+	# set up missing controls for games that need it
+	if GameCheck.IsPST ():
+		# in the second column
+		xOffset = 250
+		Window.CreateButton (controlIDs["8"], 80 + xOffset, 319, 32, 32)
+		Window.CreateButton (controlIDs["8t"], 115 + xOffset, 319, 198, 32)
+
+		Window.CreateButton (controlIDs["9"], 80 + xOffset, 319 + 42, 32, 32)
+		Window.CreateButton (controlIDs["9t"], 115 + xOffset, 319 + 42, 198, 32)
+
 	Title = Window.GetControl (-1 + 0x10000000)
 	titleText = "GemRB GUI enhancements"
 	if GameCheck.IsPST () or GameCheck.IsBG1():
@@ -345,10 +355,8 @@ def OpenGUIEnhancementsWindow ():
 	GUIOPTControls.OptCheckbox (desc[5], controlIDs["5"], controlIDs["5t"], title[5], 'GUIEnhancements', None, GE_MARK_SCROLLS, True)
 	GUIOPTControls.OptCheckbox (desc[6], controlIDs["6"], controlIDs["6t"], title[6], 'GUIEnhancements', None, GE_PERSISTENT_IDENTIFICATION, True)
 	GUIOPTControls.OptCheckbox (desc[7], controlIDs["7"], controlIDs["7t"], title[7], 'GUIEnhancements', None, GE_SNAP_PORTWIN, True)
-	# not every game's window has this slot (pst lacks it), so there it is a cfg-only option
-	hasSlot8 = Window.GetControl (controlIDs["8"]) is not None and Window.GetControl (controlIDs["8t"]) is not None
-	if hasSlot8:
-		GUIOPTControls.OptCheckbox (desc[8], controlIDs["8"], controlIDs["8t"], title[8], 'GUIEnhancements', None, GE_DIM_SPOKEN_CHOICES, True)
+	GUIOPTControls.OptCheckbox (desc[8], controlIDs["8"], controlIDs["8t"], title[8], 'GUIEnhancements', None, GE_DIM_SPOKEN_CHOICES, True)
+	# if you need buttons 9+, iwds go up to 11, pst 9, bg1 8, bg2 8 (space for 10)
 
 	# autopause window lines come with 3 controls each (checkbox button, description button and label)
 	# the second button enables a secondary click area for viewing option help
@@ -366,7 +374,7 @@ def OpenGUIEnhancementsWindow ():
 		Window.DeleteControl (33)
 		Window.DeleteControl (36)
 	else:
-		DeleteControlsFrom (Window, 28 if hasSlot8 else 26)
+		DeleteControlsFrom (Window, 28)
 
 	Window.ShowModal (MODAL_SHADOW_GRAY)
 	return
