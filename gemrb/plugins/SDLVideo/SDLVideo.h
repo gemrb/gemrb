@@ -30,6 +30,7 @@ namespace GemRB {
 	#define SDLK_KP7           SDLK_KP_7
 	#define SDLK_KP8           SDLK_KP_8
 	#define SDLK_KP9           SDLK_KP_9
+constexpr SDL_Keycode SDLK_KP5 = SDLK_KP_5;
 #else
 using SDL_Keycode = Sint32;
 #endif
