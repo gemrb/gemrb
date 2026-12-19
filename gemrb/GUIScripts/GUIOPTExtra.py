@@ -338,23 +338,25 @@ def OpenGUIEnhancementsWindow ():
 	GUIOPTControls.OptDone (CloseConfigWindow, controlIDs["done"])
 	GUIOPTControls.OptCancel (Window.Close, controlIDs["cancel"])
 
-	GUIOPTControls.OptCheckbox (desc[1], controlIDs["1"], controlIDs["1t"], title[1], 'GUIEnhancements', None, GE_CONTAINERS)
-	GUIOPTControls.OptCheckbox (desc[2], controlIDs["2"], controlIDs["2t"], title[2], 'GUIEnhancements', None, GE_TRY_IDENTIFY_ON_TRANSFER)
-	GUIOPTControls.OptCheckbox (desc[3], controlIDs["3"], controlIDs["3t"], title[3], 'GUIEnhancements', None, GE_ALWAYS_OPEN_CONTAINER_ITEMS)
-	GUIOPTControls.OptCheckbox (desc[4], controlIDs["4"], controlIDs["4t"], title[4], 'GUIEnhancements', None, GE_UNFOCUS_STOPS_SCROLLING)
-	GUIOPTControls.OptCheckbox (desc[5], controlIDs["5"], controlIDs["5t"], title[5], 'GUIEnhancements', None, GE_MARK_SCROLLS)
-	GUIOPTControls.OptCheckbox (desc[6], controlIDs["6"], controlIDs["6t"], title[6], 'GUIEnhancements', None, GE_PERSISTENT_IDENTIFICATION)
-	GUIOPTControls.OptCheckbox (desc[7], controlIDs["7"], controlIDs["7t"], title[7], 'GUIEnhancements', None, GE_SNAP_PORTWIN)
+	GUIOPTControls.OptCheckbox (desc[1], controlIDs["1"], controlIDs["1t"], title[1], 'GUIEnhancements', None, GE_CONTAINERS, True)
+	GUIOPTControls.OptCheckbox (desc[2], controlIDs["2"], controlIDs["2t"], title[2], 'GUIEnhancements', None, GE_TRY_IDENTIFY_ON_TRANSFER, True)
+	GUIOPTControls.OptCheckbox (desc[3], controlIDs["3"], controlIDs["3t"], title[3], 'GUIEnhancements', None, GE_ALWAYS_OPEN_CONTAINER_ITEMS, True)
+	GUIOPTControls.OptCheckbox (desc[4], controlIDs["4"], controlIDs["4t"], title[4], 'GUIEnhancements', None, GE_UNFOCUS_STOPS_SCROLLING, True)
+	GUIOPTControls.OptCheckbox (desc[5], controlIDs["5"], controlIDs["5t"], title[5], 'GUIEnhancements', None, GE_MARK_SCROLLS, True)
+	GUIOPTControls.OptCheckbox (desc[6], controlIDs["6"], controlIDs["6t"], title[6], 'GUIEnhancements', None, GE_PERSISTENT_IDENTIFICATION, True)
+	GUIOPTControls.OptCheckbox (desc[7], controlIDs["7"], controlIDs["7t"], title[7], 'GUIEnhancements', None, GE_SNAP_PORTWIN, True)
 	# not every game's window has this slot (pst and iwd2 lack it), so there it is a cfg-only option
 	hasSlot8 = Window.GetControl (controlIDs["8"]) is not None and Window.GetControl (controlIDs["8t"]) is not None
 	if hasSlot8:
-		GUIOPTControls.OptCheckbox (desc[8], controlIDs["8"], controlIDs["8t"], title[8], 'GUIEnhancements', None, GE_DIM_SPOKEN_CHOICES)
+		GUIOPTControls.OptCheckbox (desc[8], controlIDs["8"], controlIDs["8t"], title[8], 'GUIEnhancements', None, GE_DIM_SPOKEN_CHOICES, True)
 
-	# only pst lacks the silly labels and sets the button text directly (otherwise there would be alignment issues)
+	# autopause window lines come with 3 controls each (checkbox button, description button and label)
+	# the second button enables a secondary click area for viewing option help
+	# only pst lacks the silly labels and sets the button text directly
 	for cid in enumerate(labelsToRemove):
 		label = Window.GetControl (cid[1] + 0x10000000)
 		if label and cid[0] < len(title) - 1:
-			label.SetText (title[cid[0] + 1])
+			Window.DeleteControl (label)
 
 	# remove all the other entries
 	# shift the ranges when new buttons will be needed

@@ -66,7 +66,7 @@ def OptRadio (action, button_id, nameID, variable, value, nameStrRef = None, foc
 	return button
 
 # NOTE: make sure handler users also set the strref in them!
-def OptCheckbox (ctlhelp, button_id, nameID, nameStrRef, variable, handler = None, value = 1):
+def OptCheckbox (ctlhelp, button_id, nameID, nameStrRef, variable, handler = None, value = 1, forceBuddyText = False):
 	"""Standard checkbox for option windows"""
 
 	window = GetWindow ()
@@ -94,7 +94,7 @@ def OptCheckbox (ctlhelp, button_id, nameID, nameStrRef, variable, handler = Non
 	else:
 		button.OnPress (callback)
 
-	OptBuddyLabel (nameID, nameStrRef, ctlhelp, GemRB.GetView ("OPTHELP").Value)
+	OptBuddyLabel (nameID, nameStrRef, ctlhelp, GemRB.GetView ("OPTHELP").Value, forceBuddyText)
 
 	return button
 
@@ -140,7 +140,7 @@ def OptHelpText (text_id, text_strref):
 	text.SetValue (text_strref)
 	return text
 
-def OptBuddyLabel (nameID, strRef = None, focusedText = None, defaultText = None):
+def OptBuddyLabel (nameID, strRef = None, focusedText = None, defaultText = None, forceText = False):
 	if nameID == None:
 		return
 	window = GetWindow ()
@@ -154,8 +154,12 @@ def OptBuddyLabel (nameID, strRef = None, focusedText = None, defaultText = None
 
 	button.SetFlags (IE_GUI_BUTTON_NO_IMAGE, OP_SET)
 	button.SetState (IE_GUI_BUTTON_LOCKED)
-	if strRef and GameCheck.IsPST ():
+	if strRef and (GameCheck.IsPST () or forceText):
 		button.SetText (strRef)
+		if GameCheck.IsPST ():
+			button.SetFlags (IE_GUI_BUTTON_ALIGN_LEFT, OP_OR)
+		else:
+			button.SetFlags (IE_GUI_BUTTON_ALIGN_RIGHT, OP_OR)
 	help_ta = GemRB.GetView ("OPTHELP")
 	if help_ta and HasMouseOver ():
 		button.OnMouseEnter (lambda: help_ta.SetText (focusedText))
