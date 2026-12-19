@@ -73,6 +73,7 @@ def OnLoad ():
 	MoviesButton.OnPress (MoviesPress)
 	LoadGameButton.OnPress (LoadPress)
 	CreateGameButton.OnPress (CreatePress)
+	CreateGameButton.MakeDefault ()
 	StartWindow.Focus ()
 	GemRB.LoadMusicPL("Theme.mus",1)
 	

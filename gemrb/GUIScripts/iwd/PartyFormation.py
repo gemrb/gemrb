@@ -34,6 +34,8 @@ def OnLoad ():
 
 	DoneButton = PartyFormationWindow.GetControl (28)
 	DoneButton.SetText (11973)
+	DoneButton.SetState (IE_GUI_BUTTON_DISABLED)
+	DoneButton.OnPress (EnterGamePress)
 	Portraits = 0
 
 	for i in range(18,24):
@@ -60,12 +62,12 @@ def OnLoad ():
 		else:
 			CreateCharButton.SetText (GemRB.GetPlayerName (i-17,0) )
 
-	if Portraits == 0:
-		DoneButton.SetState (IE_GUI_BUTTON_DISABLED)
-	else:
+	if Portraits > 0:
 		DoneButton.SetState (IE_GUI_BUTTON_ENABLED)
 		DoneButton.MakeDefault()
-	DoneButton.OnPress (EnterGamePress)
+	else: # first pc slot
+		Button = PartyFormationWindow.GetControl (18)
+		Button.MakeDefault ()
 
 	if not GameCheck.HasHOW():
 		GemRB.SetVar ("PlayMode",0) #using second row??
