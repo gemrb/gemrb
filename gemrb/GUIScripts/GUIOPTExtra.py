@@ -20,11 +20,17 @@ controlIDs = { 'win' : 10, 'help' : 15, 'done' : 11, 'cancel' : 14,
 							'1' : 1, '2' : 2, '3' : 3, '4' : 4,  '5' : 5, '6' : 13, '7' : 25, '8' : 26,
 							'1t' : 17, '2t' : 18, '3t' : 19, '4t' : 20,  '5t' : 21, '6t' : 22, '7t' : 24, '8t' : 27
 							}
+labelsToRemove = [5, 6, 7, 8, 9, 11, 22, 28]
 if GameCheck.IsPST ():
 	controlIDs = { 'win' : 9, 'help' : 1, 'done' : 16, 'cancel' : 17,
 							'1' : 2, '2' : 3, '3' : 4, '4' : 5,  '5' : 6, '6' : 7, '7' : 8, '8' : None,
 							'1t' : 9, '2t' : 10, '3t' : 11, '4t' : 12,  '5t' : 13, '6t' : 14, '7t' : 15, '8t' : None
 							}
+	labelsToRemove = []
+elif GameCheck.IsIWD1 ():
+	labelsToRemove += [34, 26]
+else:
+	labelsToRemove += [27, 31]
 
 def OpenGemRBOptionsWindow ():
 	# TODO: add hotkey config here for games that don't have windows for it (pst, iwd2, bg2 have GUIKEYS; bg1, iwd1 nothing; ees something else)
@@ -337,11 +343,11 @@ def OpenGUIEnhancementsWindow ():
 		GUIOPTControls.OptCheckbox (desc[8], controlIDs["8"], controlIDs["8t"], title[8], 'GUIEnhancements', None, GE_DIM_SPOKEN_CHOICES)
 
 	# only pst lacks the silly labels and sets the button text directly (otherwise there would be alignment issues)
-	if not GameCheck.IsPST ():
-		for cid in enumerate([5, 6, 7, 8, 9, 11, 22, 27, 28, 31]):
-			label = Window.GetControl (cid[1] + 0x10000000)
-			if label and cid[0] < 8:
-				label.SetText (title[cid[0] + 1])
+	for cid in enumerate(labelsToRemove):
+		label = Window.GetControl (cid[1] + 0x10000000)
+		if label and cid[0] < len(title) - 1:
+			label.SetText (title[cid[0] + 1])
+
 	# remove all the other entries
 	# shift the ranges when new buttons will be needed
 	DeleteControlsFrom (Window, 28 if hasSlot8 else 26)
