@@ -1301,8 +1301,16 @@ def ProficienciesCancelPress():
 # Spells Selection
 
 def MageSpellsSelect (SpellTable, Level):
+	global SkillsState
 	# setting up just the first spell level is enough, since the rest will be granted on level-up
 	Spellbook.SetupSpellLevels (MyChar, SpellTable, IE_SPELL_TYPE_WIZARD, Level)
+
+	# FIXME: fix spell window not getting populated and remove this exception
+	className = GUICommon.GetClassRowName (MyChar)
+	if className == "CLERIC_MAGE" or className == "FIGHTER_MAGE_CLERIC":
+		SkillsState = 5
+		SkillsPress ()
+		return
 
 	kit = GemRB.GetPlayerStat (MyChar, IE_KIT)
 	LUSpellSelection.OpenSpellsWindow (MyChar, SpellTable, Level, Level, kit, 1, False)
