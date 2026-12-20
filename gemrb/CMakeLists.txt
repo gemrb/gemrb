@@ -90,11 +90,17 @@ IF(APPLE) #application bundle generation
 		SET(SDL_BASENAME "libSDL2.dylib")
 		SET(SDL_LIB "${SDL2_LIBDIR}/${SDL_BASENAME}")
 		get_filename_component(SDL_FULL_PATH "${SDL_LIB}" REALPATH)
+		get_filename_component(SDL_REAL_NAME "${SDL_FULL_PATH}" NAME)
+		SET(SDL_BUNDLED "${BUNDLE_FRAMEWORK_PATH}/${SDL_REAL_NAME}")
 
 		FILE(COPY ${SDL_FULL_PATH} DESTINATION ${BUNDLE_FRAMEWORK_PATH} FOLLOW_SYMLINK_CHAIN FILE_PERMISSIONS OWNER_READ OWNER_WRITE)
 		
-		# change the "install name" of the copied SDL
-		ADD_CUSTOM_COMMAND(TARGET gemrb PRE_BUILD COMMAND ${CMAKE_INSTALL_NAME_TOOL} -id "@loader_path/../Frameworks/${SDL_BASENAME}" "${SDL_FULL_PATH}")
+		# change the "install name" of the copied SDL, not of the installed one, and link against the copy
+		# the change invalidates the copy's signature, which arm64 requires, so sign it again
+		EXECUTE_PROCESS(COMMAND codesign --remove-signature "${SDL_BUNDLED}" COMMAND_ERROR_IS_FATAL ANY)
+		EXECUTE_PROCESS(COMMAND ${CMAKE_INSTALL_NAME_TOOL} -id "@loader_path/../Frameworks/${SDL_REAL_NAME}" "${SDL_BUNDLED}" COMMAND_ERROR_IS_FATAL ANY)
+		EXECUTE_PROCESS(COMMAND codesign --force --sign - "${SDL_BUNDLED}" COMMAND_ERROR_IS_FATAL ANY)
+		SET_INTERNAL(SDL_LIBRARY "${SDL_BUNDLED}")
 		IF(USE_SDLMIXER)
 			FILE(COPY "${SDL_MIXER_LIBRARIES}" DESTINATION ${BUNDLE_FRAMEWORK_PATH} FOLLOW_SYMLINK_CHAIN FILE_PERMISSIONS OWNER_READ OWNER_WRITE)
 		ENDIF()
