@@ -20,3 +20,12 @@ ISLON      58        *         17557
 ISLOFF     59        *         17557
 TOSCST     60        *         17557
 TOSCEND    61        *         17557
+
+// This table defines various attributes of text screens used in the games.
+//
+// Columns:
+//   WINDOW - window ID from the GUICHAP pack
+//   MUSIC - music to play
+//   STRING - string to display on the console
+// Rows:
+//   Each row describes one textscreen 2da file.
