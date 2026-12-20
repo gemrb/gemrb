@@ -34,3 +34,6 @@
 536870912		59851
 1073741824		59852
 2147483648		59853
+
+// strrefs for character state (IE_STATE_ID) names
+// each row maps one state bit (as a bitmask) to its strref

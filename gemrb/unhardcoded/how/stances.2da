@@ -6,3 +6,15 @@
 0xE7A0     9          16
 0xE760     2          0
 0xEC00     5          16
+
+// This table enables overriding stance animations for specified avatars.
+//
+// Columns:
+//   STANCE - the stance ID to override
+//   OVERRIDE - the stance ID to use instead
+//
+// Each row can be used to override one stance for one animation. If you need to override
+// multiple stances for the same animations, add one row for each override.
+//
+// Example (Kobold from BG1 - don't use ATTACK_JAB because that animation is for SHOOT):
+// 0x8200     13         12

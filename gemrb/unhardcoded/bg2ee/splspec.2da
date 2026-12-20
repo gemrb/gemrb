@@ -51,3 +51,21 @@ SPWI710 128    0       0
 SPWI809 128    0       0
 SPWI617 128    0       0
 SPWI908 128    0       0
+
+// This table lists spells with special properties or extra data.
+// Columns
+//  - FLAGS is the bit mask of the spell's properties:
+//    1 - spells with identification properties
+//    2 - spells that can be used while silenced
+//    4 - spells that can't be cast during a wild surge
+//    8 - spells that are autocast on rest (targeting individual pcs)
+//   16 - spells that are autocast on rest (whole party AOE like mass cure wounds)
+//   32 - spells that require their ability header targets changed to area (knock)
+//   64 - spells that can target dead actors despite its target type being 1 (pst)
+//  128 - spells that should not be copied to simulacra
+//
+// - AMOUNT and BONUS_LIMIT are currently only used for healing on rest. The
+//  first holds the expected value of the healing die (eg. 2d8), the other
+//  the caster level bonus limit (iwd2 cure light wounds adds up to +5).
+//
+// See also: HasSpecialSpell, CheckSpecialSpell
