@@ -76,9 +76,6 @@ struct PathFinderCosts {
 		PathMapFlags::PASSABLE
 	};
 
-	int NormalCost = 10;
-	int AdditionalCost = 4;
-
 	static const PathFinderCosts& Get()
 	{
 		static PathFinderCosts pathfinder;
@@ -101,12 +98,6 @@ private:
 			if (*poi != '*')
 				Passable[i] = PathMapFlags(atoi(poi));
 		}
-		poi = tm->QueryField(1, 0).c_str();
-		if (*poi != '*')
-			NormalCost = atoi(poi);
-		poi = tm->QueryField(1, 1).c_str();
-		if (*poi != '*')
-			AdditionalCost = atoi(poi);
 	}
 
 	PathFinderCosts(const PathFinderCosts&) = delete;
