@@ -111,6 +111,7 @@ struct TimeStruct {
 	unsigned int day_size;
 	unsigned int fade_default = 20;
 	unsigned int fade_reset;
+	unsigned int startingTime;
 
 	int GetHour(unsigned int time) const { return (time / defaultTicksPerSec) % day_sec / hour_sec; }
 	tick_t Ticks2Ms(unsigned int ticks) const { return ticks * 1000 / defaultTicksPerSec; }

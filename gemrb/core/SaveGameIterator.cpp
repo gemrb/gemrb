@@ -50,7 +50,7 @@ static std::string ParseGameDate(DataStream* ds)
 	}
 	// bg1 displays 7 hours less in game, sigh
 	if (core->HasFeature(GFFlags::BREAKABLE_WEAPONS)) {
-		GameTime -= 2100;
+		GameTime -= core->Time.startingTime;
 
 		// also read the Chapter global, since bg1 displays it
 		// we don't want to parse the whole dictionary, so just estimate it by

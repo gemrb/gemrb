@@ -2827,7 +2827,9 @@ void Actor::RefreshEffects(bool first, const stats_t& previous)
 	} else if (Timers.checkHP && Timers.checkHPTime != game->GameTime) {
 		Timers.checkHP = 0;
 		ieDword newHP = BaseStats[IE_HITPOINTS];
-		if (core->GetGame()->RealTime < 1000) { // fresh out of chargen
+		// almost all games start their clocks at 2100 GameTime seconds
+		// only fix up the bonus after character generation, not after every load
+		if (core->GetGame()->GameTime <= core->Time.startingTime * core->Time.defaultTicksPerSec + 1) {
 			newHP += Timers.lastConBonus;
 		}
 		if (!(BaseStats[IE_STATE_ID] & STATE_DEAD)) {
