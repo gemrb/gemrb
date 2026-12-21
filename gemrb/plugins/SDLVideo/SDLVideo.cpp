@@ -189,7 +189,9 @@ int SDLVideoDriver::ProcessEvent(const SDL_Event& event)
 					case SDLK_KP4:
 						sym = SDLK_4;
 						break;
-					// 5 is not special
+					case SDLK_KP5:
+						sym = SDLK_5;
+						break;
 					case SDLK_KP6:
 						sym = SDLK_6;
 						break;
@@ -214,7 +216,7 @@ int SDLVideoDriver::ProcessEvent(const SDL_Event& event)
 					return GEM_OK;
 				}
 #if SDL_VERSION_ATLEAST(1, 3, 0)
-				e.keyboard.character = SDL_GetKeyFromScancode(event.key.keysym.scancode);
+				e.keyboard.character = sym;
 #else
 				e.keyboard.character = event.key.keysym.unicode;
 #endif
