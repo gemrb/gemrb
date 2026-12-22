@@ -102,6 +102,7 @@ enum ieCREItemFlagBits : uint32_t {
 	IE_INV_ITEM_NO_DISPEL = 0x1000000, // matching IE_ITEM_NO_DISPEL for convenience
 	IE_INV_ITEM_NOT_OFFHAND = 0x2000000,
 	IE_INV_ITEM_ADAMANTINE = 0x4000000,
+	IE_INV_ITEM_MAGICBIT = 0x8000000, // iwd: the magic bit was set in the file, so it needs to be saved again
 };
 
 #define IE_INV_DEPLETABLE (IE_INV_ITEM_MAGICAL | IE_INV_ITEM_DESTRUCTIBLE)
