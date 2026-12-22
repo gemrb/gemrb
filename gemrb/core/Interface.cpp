@@ -3302,7 +3302,7 @@ void Interface::SanitizeItem(CREItem* item) const
 
 	//this is for converting IWD items magic flag
 	if ((item->Flags & IE_INV_ITEM_UNDROPPABLE) && HasFeature(GFFlags::MAGICBIT)) {
-		item->Flags |= IE_INV_ITEM_MAGICAL;
+		item->Flags |= IE_INV_ITEM_MAGICAL | IE_INV_ITEM_MAGICBIT;
 		item->Flags &= ~IE_INV_ITEM_UNDROPPABLE;
 	}
 	if (core->HasFeature(GFFlags::NO_UNDROPPABLE)) {
@@ -3328,11 +3328,7 @@ void Interface::SanitizeItem(CREItem* item) const
 	}
 
 	// simply adding the item flags to the slot
-	if (HasFeature(GFFlags::MAGICBIT)) {
-		item->Flags |= (itm->Flags & ~IE_ITEM_MAGICAL) << 8; // handled above
-	} else {
-		item->Flags |= itm->Flags << 8;
-	}
+	item->Flags |= itm->Flags << 8;
 	// some slot flags might be affected by the item flags
 	if (!(item->Flags & IE_INV_ITEM_CRITICAL)) {
 		item->Flags |= IE_INV_ITEM_DESTRUCTIBLE;

@@ -1988,7 +1988,7 @@ int CREImporter::PutInventory(DataStream* stream, const Actor* actor, unsigned i
 		ieDword tmpDword = it->Flags;
 		//IWD uses this bit differently
 		if (core->HasFeature(GFFlags::MAGICBIT)) {
-			if (it->Flags & IE_INV_ITEM_MAGICAL) {
+			if (it->Flags & IE_INV_ITEM_MAGICBIT) {
 				tmpDword |= IE_INV_ITEM_UNDROPPABLE;
 			} else {
 				tmpDword &= ~IE_INV_ITEM_UNDROPPABLE;

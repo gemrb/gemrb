@@ -2047,7 +2047,7 @@ void AREImporter::PutItems(DataStream* stream, const Map* map) const
 			stream->WriteWord(ci->Usages[2]);
 			ieDword flags = ci->Flags;
 			if (core->HasFeature(GFFlags::MAGICBIT)) {
-				if (flags & IE_INV_ITEM_MAGICAL) {
+				if (flags & IE_INV_ITEM_MAGICBIT) {
 					flags |= IE_INV_ITEM_UNDROPPABLE;
 				} else {
 					flags &= ~IE_INV_ITEM_UNDROPPABLE;
