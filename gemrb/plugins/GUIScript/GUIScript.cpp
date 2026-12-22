@@ -6978,6 +6978,7 @@ static PyObject* GemRB_ChangeContainerItem(PyObject* /*self*/, PyObject* args)
 		// not the entire stack fits
 		if (res == -1) { // not gold
 			if (actor->inventory.FindCandidateSlot(SLOT_INVENTORY, 0, si->ItemResRef) == -1) {
+				displaymsg->DisplayConstantString(HCStrings::InventoryFull, GUIColors::WHITE);
 				Py_RETURN_NONE;
 			}
 		}
