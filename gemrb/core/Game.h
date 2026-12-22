@@ -498,8 +498,9 @@ private:
 	/** reads the challenge rating table */
 	void LoadCRTable();
 	ResRef* GetDream(Map* area);
-	bool RestPartyInternal(RestChecks checks, int hp, int& hours);
-	bool CastOnRest() const;
+	bool RestPartyInternal(RestChecks checks, int hp, int& hours, bool untilHealed);
+	bool CastOnRest(bool immediate) const;
+	void SilenceHealing() const;
 	void PlayerDream() const;
 	void TextDream();
 };
