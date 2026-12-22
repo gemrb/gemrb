@@ -1867,8 +1867,23 @@ bool Game::CanPartyRest(RestChecks checks, ieStrRef* err) const
 	return true;
 }
 
+// temporarily silence "healed" messages to avoid spam from mass cure wounds
+void Game::SilenceHealing() const
+{
+	static EffectRef fx_protection_from_display_string_ref = { "Protection:String", -1 };
+	int ps = GetPartySize(true);
+	for (int idx = 0; idx < ps; idx++) {
+		Actor* tar = GetPC(idx, true);
+		if (!tar) continue;
+		auto fx = EffectQueue::CreateEffect(fx_protection_from_display_string_ref, 14022, 0, FX_DURATION_INSTANT_LIMITED);
+		if (!fx) continue;
+		fx->Duration = core->Time.round_size + GameTime;
+		tar->fxqueue.AddEffect(std::move(fx));
+	}
+}
+
 // this is the internal core rest function for the party
-bool Game::RestPartyInternal(RestChecks checks, int hp, int& hours)
+bool Game::RestPartyInternal(RestChecks checks, int hp, int& hours, bool untilHealed)
 {
 	int hoursLeft = 0;
 
@@ -1907,7 +1922,8 @@ bool Game::RestPartyInternal(RestChecks checks, int hp, int& hours)
 		// auto-cast memorized healing spells if requested and available
 		// run it only once, since it loops itself to save time
 		if (i + 1 == GetPartySize(true)) {
-			needToRepeat = CastOnRest();
+			if (untilHealed) SilenceHealing();
+			needToRepeat = CastOnRest(untilHealed);
 		}
 		// removes fatigue, recharges spells
 		tar->Rest(hours);
@@ -1950,7 +1966,7 @@ bool Game::RestParty(RestChecks checks, int dream, int hp)
 	ieDword allowRepeatedRests = restUntilHealed && !(checks & RestChecks::NoRepeats);
 	bool interrupted = false;
 	int hours = 8;
-	interrupted = !RestPartyInternal(checks, hp, hours);
+	interrupted = !RestPartyInternal(checks, hp, hours, allowRepeatedRests && hp != 0);
 	if (interrupted && hours != 8) return false; // true interrupt
 
 	// rest again?
@@ -1962,7 +1978,7 @@ bool Game::RestParty(RestChecks checks, int dream, int hp)
 		int hours2 = 8;
 		// skip further checks and avoid repeated movie play in areas with day/night movies
 		core->GetDictionary().Set("Heal Party on Rest", 99);
-		while (RestPartyInternal(RestChecks::NoCheck, hp, hours2)) {
+		while (RestPartyInternal(RestChecks::NoCheck, hp, hours2, true)) {
 			hours += 8;
 			hours2 = 8;
 		}
@@ -1975,18 +1991,8 @@ bool Game::RestParty(RestChecks checks, int dream, int hp)
 		displaymsg->DisplayString(restedMsg, GUIColors::WHITE, STRING_FLAGS::NONE);
 	}
 
-	// temporarily silence "healed" messages to avoid spam from mass cure wounds
-	// the payload happens after the rest, so we need to delay further
-	static EffectRef fx_protection_from_display_string_ref = { "Protection:String", -1 };
-	int ps = GetPartySize(true);
-	for (int idx = 0; idx < ps; idx++) {
-		Actor* tar = GetPC(idx, true);
-		if (!tar) continue;
-		auto fx = EffectQueue::CreateEffect(fx_protection_from_display_string_ref, 14022, 0, FX_DURATION_INSTANT_LIMITED);
-		if (!fx) continue;
-		fx->Duration = core->Time.round_size + GameTime;
-		tar->fxqueue.AddEffect(std::move(fx));
-	}
+	// the payload of delayed healing happens after the rest, so silence it further
+	SilenceHealing();
 
 	//movie, cutscene, and still frame dreams
 	bool cutscene = false;
@@ -2045,8 +2051,27 @@ inline static int CastOnRestHealingAmount(const Actor* caster, const SpecialSpel
 	return healing;
 }
 
+inline static int MissingHP(const Actor* actor)
+{
+	return static_cast<int>(actor->GetStat(IE_MAXHITPOINTS) - actor->GetStat(IE_HITPOINTS));
+}
+
+// returns false if the spell didn't help
+static bool ApplyRestSpell(Actor* caster, Actor* target, const ResRef& spellRef)
+{
+	const Spell* spell = gamedata->GetSpell(spellRef);
+	if (!spell) return false;
+	int level = caster->GetCasterLevel(spell->SpellType);
+	gamedata->FreeSpell(spell, spellRef, false);
+
+	int hpneeded = MissingHP(target);
+	core->ApplySpell(spellRef, target, caster, level);
+	return MissingHP(target) < hpneeded;
+}
+
 // heal on rest and similar
-bool Game::CastOnRest() const
+// immediate: apply the healing right away, so repeated rests can account for it
+bool Game::CastOnRest(bool immediate) const
 {
 	using RestSpells = std::vector<HealingResource>;
 	using RestTargets = std::vector<Injured>;
@@ -2060,11 +2085,11 @@ bool Game::CastOnRest() const
 	RestTargets wholeparty;
 	int ps = GetPartySize(true);
 	int ps2 = ps;
-	for (int idx = 1; idx <= ps; idx++) {
-		Actor* tar = FindPC(idx);
+	for (int idx = 0; idx < ps; idx++) {
+		// the dead can't be healed, so don't wait for them
+		Actor* tar = GetPC(idx, true);
 		if (tar) {
-			int hpneeded = static_cast<int>(tar->GetStat(IE_MAXHITPOINTS) - tar->GetStat(IE_HITPOINTS));
-			wholeparty.push_back(Injured(hpneeded, tar));
+			wholeparty.push_back(Injured(MissingHP(tar), tar));
 		}
 	}
 	// Following algorithm works thus:
@@ -2083,12 +2108,23 @@ bool Game::CastOnRest() const
 			while (ps-- && wholeparty.back().hpneeded > 0) {
 				Actor* tar = GetPC(ps, true);
 				while (tar && tar->spellbook.HaveSpell(specialSpell.resref, 0) && wholeparty.back().hpneeded > 0) {
-					tar->DirectlyCastSpell(tar, specialSpell.resref, 0, true, true);
-					for (auto& injuree : wholeparty) {
-						injuree.hpneeded -= CastOnRestHealingAmount(tar, specialSpell);
+					if (immediate) {
+						tar->spellbook.HaveSpell(specialSpell.resref, HS_DEPLETE);
+					} else {
+						tar->DirectlyCastSpell(tar, specialSpell.resref, 0, true, true);
 					}
+					bool helped = false;
+					for (auto& injuree : wholeparty) {
+						if (immediate) {
+							helped |= ApplyRestSpell(tar, injuree.character, specialSpell.resref);
+							injuree.hpneeded = MissingHP(injuree.character);
+						} else {
+							injuree.hpneeded -= CastOnRestHealingAmount(tar, specialSpell);
+						}
+					}
+					std::sort(wholeparty.begin(), wholeparty.end());
+					if (immediate && !helped) break;
 				}
-				std::sort(wholeparty.begin(), wholeparty.end());
 			}
 			ps = ps2;
 			// Gather rest of the spells
@@ -2121,12 +2157,32 @@ bool Game::CastOnRest() const
 	std::sort(wholeparty.begin(), wholeparty.end());
 	std::sort(healingspells.begin(), healingspells.end());
 	// Heal who's still injured
-	while (!healingspells.empty() && wholeparty.back().hpneeded > 0) {
+	while (immediate && !healingspells.empty() && wholeparty.back().hpneeded > 0) {
+		// if a spell doesn't help, try the weaker ones before giving others a turn
+		Injured& mostInjured = wholeparty.back();
+		bool helped = false;
+		for (size_t idx = healingspells.size(); idx-- > 0 && !helped;) {
+			HealingResource& healing = healingspells[idx];
+			// sorcerers could have used up the slots for another spell
+			bool available = healing.caster->spellbook.HaveSpell(healing.resRef, HS_DEPLETE);
+			helped = available && ApplyRestSpell(healing.caster, mostInjured.character, healing.resRef);
+			healing.amount--;
+			if (!available || healing.amount == 0) {
+				healingspells.erase(healingspells.begin() + idx);
+			}
+		}
+		if (!helped) mostInjured.hpneeded = 0;
+		// some spells heal their caster instead
+		for (auto& injuree : wholeparty) {
+			if (injuree.hpneeded > 0) injuree.hpneeded = MissingHP(injuree.character);
+		}
+		std::sort(wholeparty.begin(), wholeparty.end());
+	}
+	while (!immediate && !healingspells.empty() && wholeparty.back().hpneeded > 0) {
 		Injured& mostInjured = wholeparty.back();
 		HealingResource& mostHealing = healingspells.back();
 		// dream cutscenes prefer if the healing is delayed, so there's no gfx and sfx from the spells
 		mostHealing.caster->DirectlyCastSpell(mostInjured.character, mostHealing.resRef, 0, true, true);
-		//core->ApplySpell(mostHealing.resRef, mostInjured.character, mostHealing.caster, mostHealing.caster->GetAnyActiveCasterLevel());
 		mostHealing.amount--;
 		mostInjured.hpneeded -= mostHealing.amounthealed;
 		std::sort(wholeparty.begin(), wholeparty.end());
@@ -2151,6 +2207,11 @@ bool Game::CastOnRest() const
 		}
 	}
 
+	if (immediate) {
+		for (auto& injuree : wholeparty) {
+			injuree.hpneeded = MissingHP(injuree.character);
+		}
+	}
 	std::sort(wholeparty.begin(), wholeparty.end());
 	return wholeparty.back().hpneeded > 0;
 }
