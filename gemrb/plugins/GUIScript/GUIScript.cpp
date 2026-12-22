@@ -6967,9 +6967,10 @@ static PyObject* GemRB_ChangeContainerItem(PyObject* /*self*/, PyObject* args)
 
 		si = container->inventory.GetSlotItem(Slot);
 		res = core->CanMoveItem(si);
-		if (!res) { //cannot move
-			Log(MESSAGE, "GUIScript", "Cannot move item, it is undroppable!");
-			Py_RETURN_NONE;
+		if (!res) {
+			// undroppable only matters once a creature holds the item; older saves
+			// may have the flag set on container items (e.g. the bg2 portal key)
+			res = -1;
 		}
 
 		// check for full inventory up front to prevent unnecessary shuffling of container

@@ -149,14 +149,13 @@ void Inventory::CalculateWeight()
 
 			slot->Weight = itm->Weight;
 			gamedata->FreeItem(itm, slot->ItemResRef, false);
-
-			// some items can't be dropped once they've been picked up,
-			// e.g. the portal key in BG2
-			if (!(slot->Flags & IE_INV_ITEM_MOVABLE)) {
-				slot->Flags |= IE_INV_ITEM_UNDROPPABLE;
-			}
 		} else {
 			slot->Flags &= ~IE_INV_ITEM_ACQUIRED;
+		}
+		// some items can't be dropped once they've been picked up,
+		// e.g. the portal key in BG2; they have to stay takeable while in a container
+		if (Owner && !(slot->Flags & IE_INV_ITEM_MOVABLE)) {
+			slot->Flags |= IE_INV_ITEM_UNDROPPABLE;
 		}
 		if (slot->Weight > 0) {
 			Weight += slot->Weight * ((slot->Usages[0] && slot->MaxStackAmount) ? slot->Usages[0] : 1);
