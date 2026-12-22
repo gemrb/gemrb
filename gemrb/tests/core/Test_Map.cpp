@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2024 Contributors to the GemRB project <https://gemrb.org>
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "../../includes/Platform.h"
 
 #ifdef CAN_RUN_FULL_TESTS
 

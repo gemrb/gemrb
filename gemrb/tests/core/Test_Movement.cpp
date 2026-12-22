@@ -4,8 +4,9 @@
 
 // Movement tests: the real per-frame loop, with bumping, backoff and repathing.
 // The live-game scaffolding lives in TestGameFixture.h; what is here is movement specific.
+#include "../../includes/Platform.h"
 
-#if defined(USE_OPENGL_BACKEND) || (!defined(__APPLE__) && !defined(WIN32))
+#ifdef CAN_RUN_FULL_TESTS
 
 	#include "TestGameMap.h"
 
