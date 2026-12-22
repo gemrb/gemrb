@@ -22,3 +22,9 @@ CLERIC_RANGER       6          0          3          2          8          9    
 SORCERER            3          4          5          2          8          9          11         12         13
 MONK                18         14         22         0          8          9          11         12         13
 SHAMAN              27         22         5          2          8          9          11         12         13
+
+// This table contains the default action buttons based on class.
+// This file is inherited from IWD2, although IWD2 uses a slightly different version.
+// The columns of the table contain the nine modifiable actions for each class.
+// A value of 100 means an unavailable slot.
+// The values may be 0-31, and represent the first 32 rows of guibtact.2da

@@ -14,3 +14,5 @@ WEB        WEBENTH    SPBOOM     WEBENTD    EFF_M19	*	8234
 # SOUND1: explosion sound
 # SOUND2: area/secondary sound
 # FLAGS: area projectile flags (APFlags, see Projectile.h)
+
+// See gemrb/docs/en/Tables/areapro.txt for a detailed explanation

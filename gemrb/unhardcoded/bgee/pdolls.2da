@@ -106,3 +106,8 @@
 0xC300     ARATINV    ARATINV    ARATINV    ARATINV    S
 0xC400     ASQUINV    ASQUINV    ASQUINV    ASQUINV    S
 0xE900     MSALINV    MSALINV    MSALINV    MSALINV    L
+
+// This table lists the paperdolls linked to each avatar animation ID.
+// Columns:
+//   LEVEL1-4 - the paperdoll for each armour level
+//   SIZE     - the size suffix (for equipment layers)

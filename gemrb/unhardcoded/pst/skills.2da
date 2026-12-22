@@ -5,3 +5,6 @@ OPEN_LOCKS   *        38575    26
 STEALTH      *        38571    27
 FIND_TRAPS   *        38572    28
 PICK_POCKETS *        38574    29
+
+// a table with extra data about thieving skills: ID and several string
+// references. It is referenced by clskills.2da (THIEFSKILL).

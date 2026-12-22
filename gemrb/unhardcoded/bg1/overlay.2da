@@ -33,3 +33,10 @@ ICESHIELD1      FSHIBC1		0		0
 ICESHIELD2      FSHIBC2		1		0
 TORTOISE        TSHELLC		0		0
 DEATHARMOR      DARMORC		0		0
+
+// This table lists the hardcoded overlay animations.
+// Columns:
+//   - VVC: the associated VVC file
+//   - UNDER: affects Z-ordering; 1 if it should be drawn as a shield (below the actor), 0 if it should be drawn as an overlay
+//   - FLAGS: bit 0 enables drawing of the overlay for invisible creatures
+// Rows: resrefs for each overlay type (the slots are mandatory)

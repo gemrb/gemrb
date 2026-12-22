@@ -7,3 +7,5 @@ Auto-Save
 3          Auto-Save-TOB  0          
 4          Quick-Save-TOB 1          
 5          Final-Save-TOB 0          
+
+// lists save game names and prefixes used by the SaveGame() action

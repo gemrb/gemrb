@@ -33,3 +33,11 @@ SKIE          2          0	12	66	45
 VICONIA       2          79	83	54	60
 WOMAN1        2          3	84	61	46
 WOMAN2        2          0	84	45	58
+
+// This table lists the default avatar colours associated with portrait files.
+// Columns:
+//   GENDER - male of female portrait (the gender stat)
+//   HAIR   - the default hair colour
+//   SKIN   - the default skin colour
+//   MAJOR  - the default major armor colour
+//   MINOR  - the default minor armor colour

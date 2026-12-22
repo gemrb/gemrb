@@ -75,3 +75,5 @@ SCARF      0          0          0          0          0          1          0  
 FOOD2      0          0          0          0          0          0          0          0          0          0          0          1          0          0          1          
 HAT        1          0          0          0          0          0          0          0          0          0          0          0          0          0          0          
 GAUNTLET   0          0          0          1          0          0          0          0          0          0          0          0          0          0          0          
+
+// See gemrb/docs/en/Tables/itemtype.txt for a detailed explanation

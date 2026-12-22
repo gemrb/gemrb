@@ -79,3 +79,10 @@ DEFAULT    GAM_21A    GAM_21B   *         *         *         *         *       
 LEATHER    G_LETHR1   G_LETHR2  *         *         *         *         *         *         *
 CHAIN      G_Chain1   G_Chain2  *         *         *         *         *         *         *
 PLATE      G_Plate1   G_Plate2  *         *         *         *         *         *         *
+
+// This table assigns sounds to item types defined by itemtype.2da.
+// The last four itemtypes are mandatory and reserved for armourlevel based sounds of body armors.
+// Columns:
+//    Sound resource references for the inventory TAKE and the DROP sound.
+//    The remaining ones are set in weapons for swing sounds.
+// Rows: Item types. They must follow the item types in itemtype.2da.

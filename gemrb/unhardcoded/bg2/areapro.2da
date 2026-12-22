@@ -30,3 +30,5 @@ FIREBALL3  SPFLAMES   SPFIREPI   *          EFF_M21	*	0
 # SOUND1: explosion sound
 # SOUND2: area/secondary sound
 # FLAGS: area projectile flags (APFlags, see Projectile.h)
+
+// See gemrb/docs/en/Tables/areapro.txt for a detailed explanation

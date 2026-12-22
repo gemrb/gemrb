@@ -59,3 +59,7 @@
 55            -1
 56            -1
 57_GREATSWORD 6
+
+// This table contains itemtype->weapon proficiency mapping.
+// The weapon proficiency index is not a stat number.
+// The row names are item types and need to be continuous from zero.

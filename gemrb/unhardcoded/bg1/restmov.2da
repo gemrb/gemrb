@@ -9,3 +9,9 @@
 5          REST		* 	* 
 6          REST		* 	* 
 7          REST		* 	* 
+
+// This table lists the resting and day/night switching movie resources.
+// The resting movie index is determined by 3 bits of the areatype. (CITY/FOREST/DUNGEON).
+// Day/night switching occurs only for areas marked by the EXTENDED_NIGHT flag (also in areatype).
+// The original engine showed only a single switching movie (for a city environment), but
+// GemRB allows for 8 different movies (based on the areatype bit combinations).

@@ -87,3 +87,8 @@
 0x7200     MBER0INV   MBER0INV   MBER0INV   MBER0INV   *
 0x7201     MBER1INV   MBER1INV   MBER1INV   MBER1INV   *
 0x7b00     MWLF0INV   MWLF0INV   MWLF0INV   MWLF0INV   *
+
+// This table lists the paperdolls linked to each avatar animation ID.
+// Columns:
+//   LEVEL1-4 - the paperdoll for each armour level
+//   SIZE     - the size suffix (for equipment layers)

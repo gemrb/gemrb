@@ -34,3 +34,11 @@ HeFC_		2
 HeFF_		2
 HeFW_		2
 HFW2_		2
+
+// This table lists the default avatar colours associated with portrait files.
+// Columns:
+//   GENDER - male of female portrait (the gender stat)
+//   HAIR   - the default hair colour
+//   SKIN   - the default skin colour
+//   MAJOR  - the default major armor colour
+//   MINOR  - the default minor armor colour

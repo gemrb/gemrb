@@ -4,3 +4,5 @@ Auto-Save
 0 Auto-Save       0
 1 Quick-Save      1
 2 Final-Save      0
+
+// lists save game names and prefixes used by the SaveGame() action

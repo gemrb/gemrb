@@ -5,3 +5,6 @@ STEALTH         11984       9600        9461        27
 FIND_TRAPS      11985       9599        9462        28
 PICK_POCKETS    11986       9597        9463        29
 OPEN_LOCKS      11987       9598        9460        26
+
+// a table with extra data about thieving skills: ID and several string
+// references. It is referenced by clskills.2da (THIEFSKILL).

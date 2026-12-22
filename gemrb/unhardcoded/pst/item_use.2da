@@ -45,3 +45,14 @@ ANEAR3     NAMELESS   59154      16
 ANEAR4     NAMELESS   59154      16
 TEARRING   NAMELESS   59154      16
 LOCKPICK   NAMELESS   59154      16
+
+// This table lists special items and their extra properties.
+// Columns:
+//   USER   - the scripting name of the playable character
+//   STRREF - the displayed string
+//   FLAGS - usability bitfield
+//     1 - named actor cannot remove it
+//     2 - anyone else cannot equip it
+//     4 - can only swap it for something else
+//     8 - can only be equipped in eye slots (pst-only)
+//     16 - can only be equipped in ear slots (pst-only)

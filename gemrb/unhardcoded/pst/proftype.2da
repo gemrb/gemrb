@@ -43,3 +43,7 @@
 39 -1
 40 -1
 41_TEETH 0
+
+// This table contains itemtype->weapon proficiency mapping.
+// The weapon proficiency index is not a stat number.
+// The row names are item types and need to be continuous from zero.

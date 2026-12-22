@@ -5,3 +5,11 @@
 2  RACE       racetext  0     4      0
 3  CLASS      classes   2     6      0
 0  KIT        classes   2     6      1
+
+// This table lists the item usability flags.
+// Columns:
+//   STAT   - the stat which affects the bits
+//   FILE   - the file which contains the usability values assigned to the stat values
+//   MCOL   - the stat values
+//   VCOL   - the usability values
+//   WHICH  - which bitfield group is affected (could be only 0 or 1, since the ITM format only has two)

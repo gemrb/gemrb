@@ -73,3 +73,8 @@
 0x6312     CIFT1INV   CIFT2INV   CIFF3INV   CIFF4INV   S
 0x6313     CIFT1INV   CIFT2INV   CIFF3INV   CIFF4INV   S
 0x6314     CIFT1INV   CIFT2INV   CIFF3INV   CIFF4INV   S
+
+// This table lists the paperdolls linked to each avatar animation ID.
+// Columns:
+//   LEVEL1-4 - the paperdoll for each armour level
+//   SIZE     - the size suffix (for equipment layers)

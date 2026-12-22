@@ -71,3 +71,6 @@
 67            -1
 68_BASTARD     25
 
+// This table contains itemtype->weapon proficiency mapping.
+// The weapon proficiency index is not a stat number.
+// The row names are item types and need to be continuous from zero.

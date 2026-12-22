@@ -5,3 +5,11 @@
 1   FACTION     factions    -1      2       0
 2   CLASS       classes     0       2       0
 3   SPECIFIC    avslots     -1      0       0
+
+// This table lists the item usability flags.
+// Columns:
+//   STAT   - the stat which affects the bits
+//   FILE   - the file which contains the usability values assigned to the stat values
+//   MCOL   - the stat values
+//   VCOL   - the usability values
+//   WHICH  - which bitfield group is affected (could be only 0 or 1, since the ITM format only has two)

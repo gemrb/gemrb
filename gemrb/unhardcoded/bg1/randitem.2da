@@ -7,3 +7,5 @@ RNDEQU     RNDEQUIP   RNDEQUIP
 RNDMAG     RNDMAGIC   RNDMAGIC
 RNDSCR     RNDSCROL   RNDSCROL
 RNDTRE     RNDTREAS   RNDTREAS
+
+// See gemrb/docs/en/Tables/randitem.txt for a detailed explanation

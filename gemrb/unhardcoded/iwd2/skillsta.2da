@@ -17,3 +17,6 @@ Search           SEARCH        INT      1
 Spellcraft       SPELLCRAFT    INT      0
 Use_Magic_Device MAGICDEVICE   CHR      0
 Wilderness_Lore  TRACKING      WIS      1
+
+// Used by the CheckSkill trigger to translate skills to stats and
+// for proper skill lookups in several other places.

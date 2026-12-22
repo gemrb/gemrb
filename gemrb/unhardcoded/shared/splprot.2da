@@ -178,3 +178,5 @@
 174        0x104      140        141        ENTRIES!=(140||141)
 175        HITPOINTS  -1         4          CURRENTHP>=n
 176        HITPOINTS  -1         2          CURRENTHP<n
+
+// See gemrb/docs/en/Tables/splprot.txt for the details

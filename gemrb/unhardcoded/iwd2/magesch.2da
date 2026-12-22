@@ -10,3 +10,11 @@ ILLUSIONIST 2862       9568       12785      0x400   0x1040
 INVOKER     3015       9569       12786      0x800   0x280
 NECROMANCER 12744      9570       12787      0x1000  0x2400
 TRANSMUTER  12745      9571       12788      0x2000  0x40
+
+// This table lists the mage schools pickable in the game.
+// Columns:
+//   NAME_REF  - the name of the mage school
+//   CAP_REF   - the capitalized name of the mage school
+//   DESC_REF  - the description of the mage school
+//   KIT       - the mage school kit value (also used as usability flag)
+//   EXCLUSION - the exclusion bitmask (iwd2 only)

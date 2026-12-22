@@ -16,3 +16,8 @@
 0x51		IVPNOS		STPNOS		AMPNM1
 0x52		IVPNOZ		STPNOZ		AMPNM1
 0x5D		IVPNOM		STPNOM		AMPNM1
+
+// This table lists the paperdolls linked to each avatar animation ID.
+// Columns:
+//   LEVEL1-4 - the paperdoll for each armour level
+//   SIZE     - the size suffix (for equipment layers)
