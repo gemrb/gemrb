@@ -417,12 +417,14 @@ The value should not be equal to
 Number of fingers for multitouch to emulate a special keypress (alt, tab). The default is 2.
 
 .TP
-.BR GamepadSupport =(0|1)
+.BR GamepadSupport =(0|1|2)
 Set this to 0 to disable gamepad/joystick support entirely.
 This is useful if you handle such input separately and in case of bugs:
 On some Windows systems, SDL's joystick subsystem initialization can hang
 for 30+ seconds due to device enumeration issues (e.g. WMI timeouts).
-If the game takes abnormally long to start, try disabling this. The default is 1.
+If the game takes abnormally long to start, try disabling this.
+Set this to 2 to only scroll with the right stick, when something else handles
+the rest of the controller. The default is 1.
 
 .TP
 .BR GamepadPointerSpeed =INT

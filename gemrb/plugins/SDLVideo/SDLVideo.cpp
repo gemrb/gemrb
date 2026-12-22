@@ -7,6 +7,7 @@
 #include "Interface.h"
 #include "SDLSurfaceDrawing.h"
 
+#include "GUI/GameControl.h"
 #include "Video/RLE.h"
 
 using namespace GemRB;
@@ -260,6 +261,7 @@ int SDLVideoDriver::ProcessEvent(const SDL_Event& event)
 				break;
 			case SDL_JOYBUTTONDOWN:
 			case SDL_JOYBUTTONUP:
+				if (core->config.GamepadSupport == 2) break;
 				btn = EventButton(event.jbutton.button);
 				e = EventMgr::CreateControllerButtonEvent(btn, event.type == SDL_JOYBUTTONDOWN);
 				EvntManager->DispatchEvent(std::move(e));
@@ -273,11 +275,58 @@ int SDLVideoDriver::ProcessEvent(const SDL_Event& event)
 	return GEM_OK;
 }
 
+// Scroll as far as the right stick is pushed: the map, or what's under the pointer when a window has taken over
+void SDLVideoDriver::ScrollWithStick(float seconds)
+{
+	auto deflection = [this](int16_t value) {
+		const float range = 32767.f - gamepadControl.deadZoneR;
+		const float pushed = Clamp((std::abs(static_cast<float>(value)) - gamepadControl.deadZoneR) / range, 0.f, 1.f);
+		// gentler near the center
+		return value < 0 ? -pushed * pushed : pushed * pushed;
+	};
+	const float x = deflection(gamepadControl.xAxisRValue);
+	const float y = deflection(gamepadControl.yAxisRValue);
+	if (x == 0 && y == 0) {
+		gamepadControl.scrollRestX = 0;
+		gamepadControl.scrollRestY = 0;
+		gamepadControl.scrollRestList = 0;
+		return;
+	}
+
+	GameControl* gc = core->GetGameControl();
+	if (gc && gc->IsReceivingEvents()) {
+		// the default of 64 crosses a 640 pixel wide view in about half a second
+		const float speed = core->GetDictionary().Get("Keyboard Scroll Speed", 64) * 18.f * seconds;
+		gamepadControl.scrollRestX += x * speed;
+		gamepadControl.scrollRestY += y * speed;
+		const Point step(static_cast<int>(gamepadControl.scrollRestX), static_cast<int>(gamepadControl.scrollRestY));
+		gamepadControl.scrollRestX -= step.x;
+		gamepadControl.scrollRestY -= step.y;
+		if (!step.IsZero()) {
+			gc->Scroll(step);
+		}
+		return;
+	}
+
+	gamepadControl.scrollRestList += y * 12.f * seconds;
+	const int steps = static_cast<int>(gamepadControl.scrollRestList);
+	gamepadControl.scrollRestList -= steps;
+	for (int i = 0; i < std::abs(steps); ++i) {
+		EvntManager->DispatchEvent(EventMgr::CreateMouseWheelEvent(Point(0, steps > 0 ? -1 : 1)));
+	}
+}
+
 void SDLVideoDriver::ProcessAxisMotion()
 {
 	uint32_t currentTime = GetMilliseconds();
 	uint32_t deltaTime = currentTime - gamepadControl.lastAxisMovementTime;
 	gamepadControl.lastAxisMovementTime = currentTime;
+
+	// something else (eg. gptokeyb) already turns the rest of the controller into a mouse and keyboard
+	if (core->config.GamepadSupport == 2) {
+		ScrollWithStick(std::min(deltaTime / 1000.f, 0.1f));
+		return;
+	}
 
 	// 1) cursor movement
 	const int16_t xAxisLSign = (gamepadControl.xAxisLValue > gamepadControl.deadZoneL) - (gamepadControl.xAxisLValue < gamepadControl.deadZoneL);
