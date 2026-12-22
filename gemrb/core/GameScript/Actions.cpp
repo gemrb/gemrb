@@ -4459,6 +4459,18 @@ void GameScript::FillSlot(Scriptable* Sender, Holder<Action> parameters)
 	}
 }
 
+// prefer slots meant for the item, so it doesn't run the wrong slot effect code
+static bool AutoEquip(Actor* actor, CREItem* si)
+{
+	const Item* item = gamedata->GetItem(si->ItemResRef, true);
+	if (!item) return false;
+	int slotTypes = core->CanUseItemType(SLOT_ANY, item);
+	gamedata->FreeItem(item, si->ItemResRef, false);
+
+	Inventory& inventory = actor->inventory;
+	return inventory.AddSlotItem(si, SLOT_AUTOEQUIP, slotTypes) == ASI_SUCCESS || inventory.AddSlotItem(si, SLOT_AUTOEQUIP) == ASI_SUCCESS;
+}
+
 // iwd2 also has a flag for unequip (it collides with the original!)
 // it's basically EquipItemEx(S:Object*,I:EquipUnEquip*) from the ees,
 // with xequip.ids having 1 for equipping, 0 for unequipping
@@ -4489,9 +4501,11 @@ void GameScript::EquipItem(Scriptable* Sender, Holder<Action> parameters)
 		return;
 	}
 
-	// try the same slot first if it would be eligible
 	if (slot2 == SLOT_AUTOEQUIP) {
-		if (actor->inventory.AddSlotItem(si, slot) != ASI_FAILED) {
+		// try the same slot first if it would be eligible
+		// nothing gets equipped in the backpack or quick item slots, so leave those for last
+		bool equipped = core->QuerySlotEffects(slot) == SLOT_EFFECT_NONE && AutoEquip(actor, si);
+		if (equipped || actor->inventory.AddSlotItem(si, slot) != ASI_FAILED) {
 			actor->ReinitQuickSlots();
 			return;
 		}
