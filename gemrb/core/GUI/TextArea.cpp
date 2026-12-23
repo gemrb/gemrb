@@ -742,6 +742,7 @@ void TextArea::TextChanged(const TextContainer& /*tc*/)
 void TextArea::ClearText()
 {
 	dialogScrollTarget = -1;
+	dialogBeginNode = nullptr; // it's part of the text we're deleting
 	delete scrollview.RemoveSubview(textContainer);
 
 	parser.Reset(); // reset in case any tags were left open from before
