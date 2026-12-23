@@ -421,7 +421,8 @@ bool WindowManager::DispatchEvent(const Event& event)
 			trackingWin = nullptr;
 		}
 	} else if (event.isScreen && trackingWin && !isControllerButton) {
-		if (trackingWin->IsDisabled() == false) {
+		// the window can get hidden while the button is still held, eg. by a cutscene or the death sequence
+		if (!trackingWin->IsDisabled() && trackingWin->IsVisible()) {
 			trackingWin->DispatchEvent(event);
 		}
 		return true;
