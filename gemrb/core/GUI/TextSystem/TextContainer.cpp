@@ -829,8 +829,10 @@ void TextContainer::MoveCursorToPoint(const Point& p)
 
 void TextContainer::DidFocus()
 {
-	VideoDriver->SetTextInputRegion(ConvertRegionToScreen(Region(Point(), Dimensions())));
-	VideoDriver->StartTextInput();
+	if (Editable()) {
+    VideoDriver->SetTextInputRegion(ConvertRegionToScreen(Region(Point(), Dimensions())));
+		VideoDriver->StartTextInput();
+	}
 	focused = true;
 }
 
@@ -936,6 +938,9 @@ bool TextContainer::OnKeyPress(const KeyboardEvent& key, unsigned short /*Mod*/)
 
 void TextContainer::OnTextInput(const TextEvent& te)
 {
+	if (Editable() == false)
+		return;
+
 	InsertText(te.text);
 	VideoDriver->SetTextInputRegion(ConvertRegionToScreen(Region(Point(), Dimensions())));
 	VideoDriver->StartTextInput();
