@@ -137,6 +137,8 @@ public:
 	virtual int GetDisplayRefreshRate() const = 0;
 	virtual int GetVirtualRefreshCap() const = 0;
 
+	/** Where the text being edited is on the screen, so an on-screen keyboard can keep clear of it */
+	virtual void SetTextInputRegion(const Region& /*screenRgn*/) {}
 	virtual void StartTextInput() = 0;
 	virtual void StopTextInput() = 0;
 	virtual bool InTextInput() = 0;

@@ -217,6 +217,7 @@ private:
 
 	SDL_GameController* gameController = nullptr;
 	DPadSoftKeyboard dPadSoftKeyboard;
+	Region textInputRegion;
 
 	GLSLProgram* blitRGBAShader = nullptr;
 	float brightness = 1.0;
@@ -244,6 +245,7 @@ public:
 	bool ToggleGrabInput() override;
 	void CaptureMouse(bool enabled) override;
 
+	void SetTextInputRegion(const Region& screenRgn) override;
 	void StartTextInput() override;
 	void StopTextInput() override;
 	bool InTextInput() override;
