@@ -361,8 +361,6 @@ def SpellsDonePress ():
 				# reset the variables
 				GemRB.SetVar ("SpellTopIndex", 0)
 				SpellLevel = i
-				if not (chargen and GameCheck.IsBG1()):
-					SpellBook = [0]*len(Spells[i])
 
 				ScrollBar = SpellsWindow.GetControl (NewScrollBarID)
 				UpdateScrollBar (ScrollBar, len (Spells[i]))
