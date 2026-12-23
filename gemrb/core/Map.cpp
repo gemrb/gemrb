@@ -631,14 +631,14 @@ ResRef Map::ResolveTerrainSound(const ResRef& resref, const Point& p) const
 		{
 			AutoTable tm = gamedata->LoadTable("terrain");
 			assert(tm);
-			TableMgr::index_t rc = tm->GetRowCount() - 2;
-			while (rc--) {
-				ResRef group = tm->GetRowName(rc + 2);
-				refs[group] = {};
-				int i = 0;
-				for (auto& ref : refs[group]) {
-					ref = tm->QueryField(rc + 2, i++);
-				}
+			auto idx = tm->GetRowIndex("SOUND");
+			if (idx == TableMgr::npos) return; // no data
+
+			ResRef group = tm->GetRowName(idx);
+			refs[group] = {};
+			int i = 0;
+			for (auto& ref : refs[group]) {
+				ref = tm->QueryField(idx, i++);
 			}
 		}
 	} static const terrainsounds;
