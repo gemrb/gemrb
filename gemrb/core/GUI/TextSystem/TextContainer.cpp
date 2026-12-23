@@ -829,7 +829,9 @@ void TextContainer::MoveCursorToPoint(const Point& p)
 
 void TextContainer::DidFocus()
 {
-	VideoDriver->StartTextInput();
+	if (Editable()) {
+		VideoDriver->StartTextInput();
+	}
 	focused = true;
 }
 
@@ -934,6 +936,9 @@ bool TextContainer::OnKeyPress(const KeyboardEvent& key, unsigned short /*Mod*/)
 
 void TextContainer::OnTextInput(const TextEvent& te)
 {
+	if (Editable() == false)
+		return;
+
 	InsertText(te.text);
 	VideoDriver->StartTextInput();
 }
