@@ -2152,6 +2152,42 @@ static PyObject* GemRB_View_SetEventProxy(PyObject* self, PyObject* args)
 	Py_RETURN_NONE;
 }
 
+PyDoc_STRVAR(GemRB_View_SetScrollProxy__doc,
+	     "===== View_SetScrollProxy =====\n\
+\n\
+**Prototype:** View_SetScrollProxy (GView, ProxyView)\n\
+\n\
+**Metaclass Prototype:** SetScrollProxy (ProxyView)\n\
+\n\
+**Description:** Set a View that will receive mouse wheel events on behalf of the target View. All other events are unaffected.\n\
+\n\
+**Parameters:**\n\
+  * GView - the control's reference\n\
+  * ProxyView - another View in the same window or None\n\
+\n\
+**Examples:**\n\
+\n\
+    ItemButton.SetScrollProxy (ScrollBarControl)\n\
+\n\
+**Return value:** N/A");
+
+static PyObject* GemRB_View_SetScrollProxy(PyObject* self, PyObject* args)
+{
+	PyObject* pyView = nullptr;
+	PARSE_ARGS(args, "OO", &self, &pyView);
+
+	View* target = GetView<View>(self);
+	ABORT_IF_NULL(target);
+	View* proxy = nullptr;
+	if (pyView != Py_None) {
+		proxy = GetView<View>(pyView);
+		ABORT_IF_NULL(proxy);
+	}
+	target->SetScrollProxy(proxy);
+
+	Py_RETURN_NONE;
+}
+
 PyDoc_STRVAR(GemRB_View_GetFrame__doc,
 	     "===== View_GetFrame =====\n\
 \n\
@@ -13104,6 +13140,7 @@ static PyMethodDef GemRBInternalMethods[] = {
 	METHOD(View_GetFrame, METH_VARARGS),
 	METHOD(View_SetBackground, METH_VARARGS),
 	METHOD(View_SetEventProxy, METH_VARARGS),
+	METHOD(View_SetScrollProxy, METH_VARARGS),
 	METHOD(View_SetFlags, METH_VARARGS),
 	METHOD(View_SetFrame, METH_VARARGS),
 	METHOD(View_SetResizeFlags, METH_VARARGS),

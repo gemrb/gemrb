@@ -34,6 +34,7 @@ def InitInventoryWindow (Window):
 		Button = Window.GetControl (i+68)
 		Button.OnMouseEnter (InventoryCommon.MouseEnterGround)
 		Button.OnMouseLeave (InventoryCommon.MouseLeaveGround)
+		Button.SetScrollProxy (ScrollBar)
 		#This IS different from BG2
 		Button.SetSprites ("STONSLOT",0,0,1,2,3)
 		Button.SetFont ("NUMBER")

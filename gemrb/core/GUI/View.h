@@ -73,6 +73,7 @@ private:
 	mutable bool dirty = true;
 
 	View* eventProxy = nullptr;
+	View* scrollProxy = nullptr; // like eventProxy, but only for the mouse wheel
 
 protected:
 	View* superView = nullptr;
@@ -254,6 +255,8 @@ public:
 	void SetCursor(Holder<Sprite2D> c);
 	View* GetEventProxy() const;
 	void SetEventProxy(View* proxy);
+	View* GetScrollProxy() const { return scrollProxy; }
+	void SetScrollProxy(View* proxy) { scrollProxy = proxy; }
 
 	// GUIScripting
 	const ViewScriptingRef* AssignScriptingRef(ScriptingId id, const ScriptingGroup_t& group);

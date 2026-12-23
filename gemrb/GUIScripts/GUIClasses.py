@@ -79,6 +79,7 @@ class GView:
 	'AddAlias': _GemRB.View_AddAlias,
 	'AddSubview': _GemRB.View_AddSubview,
 	'SetEventProxy': _GemRB.View_SetEventProxy,
+	'SetScrollProxy': _GemRB.View_SetScrollProxy,
 	'GetFrame': _GemRB.View_GetFrame,
 	'SetFrame': _GemRB.View_SetFrame,
 	'SetBackground': _GemRB.View_SetBackground,

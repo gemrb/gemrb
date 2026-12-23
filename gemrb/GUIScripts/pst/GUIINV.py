@@ -89,6 +89,7 @@ def InitInventoryWindow (Window):
 
 		Button.OnMouseEnter (InventoryCommon.MouseEnterGround)
 		Button.OnMouseLeave (InventoryCommon.MouseLeaveGround)
+		Button.SetScrollProxy (Window.GetControl (45))
 
 	ScrollBar = Window.GetControl (45)
 	ScrollBar.OnChange (lambda: RefreshInventoryWindow(Window))

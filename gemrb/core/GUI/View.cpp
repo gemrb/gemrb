@@ -748,6 +748,11 @@ void View::MouseUp(const MouseEvent& me, unsigned short mod)
 
 void View::MouseWheelScroll(const Point& delta)
 {
+	if (scrollProxy) {
+		scrollProxy->MouseWheelScroll(delta);
+		return;
+	}
+
 	if ((eventProxy && !eventProxy->IsPerPixelScrollable()) || (eventProxy == nullptr && !IsPerPixelScrollable())) {
 		Point scaledDelta;
 		int speed = core->GetMouseScrollSpeed();
