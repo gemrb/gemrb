@@ -2224,8 +2224,8 @@ int fx_set_unconscious_state(Scriptable* Owner, Actor* target, Effect* fx)
 	if (fx->TimingMode == FX_DURATION_INSTANT_PERMANENT) {
 		BASE_STATE_SET(STATE_HELPLESS | STATE_SLEEP); //don't awaken on damage
 	} else {
-		STATE_SET(STATE_HELPLESS | STATE_SLEEP); //don't awaken on damage
-		if (fx->Parameter2 || !core->HasFeature(GFFlags::HAS_EE_EFFECTS)) {
+		STATE_SET(STATE_HELPLESS | STATE_SLEEP); // awaken on damage
+		if (fx->Parameter2 || core->HasFeature(GFFlags::GREY_DISABLED_CONTROLS)) {
 			target->SetSpellState(SS_NOAWAKE);
 			EXTSTATE_SET(EXTSTATE_DOESNT_AWAKEN_ON_DAMAGE);
 		}
