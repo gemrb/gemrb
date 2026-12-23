@@ -920,7 +920,11 @@ const std::vector<int>& GameData::GetBonusSpells(int ability)
 		bonusSpells.resize(maxStat); // wastes some memory, but makes addressing easier
 		for (TableMgr::index_t row = 0; row < mxSplBon->GetRowCount(); ++row) {
 			int statValue = atoi(mxSplBon->GetRowName(row).c_str()) - 1;
-			assert(statValue >= 0 && statValue < maxStat);
+			// mods (e.g. IWD2EE) extend the table past the engine's ability cap
+			if (statValue < 0 || statValue >= maxStat) {
+				Log(WARNING, "GameData", "Ignoring bonus spell row '{}': outside of the 1-{} ability range.", mxSplBon->GetRowName(row), maxStat);
+				continue;
+			}
 			std::vector<int> bonuses(splLevels);
 			for (TableMgr::index_t i = 0; i < splLevels; i++) {
 				bonuses[i] = mxSplBon->QueryFieldSigned<int>(row, i);

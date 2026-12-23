@@ -625,11 +625,14 @@ ALPair OpenALBackend::GetBuffers(ResourceHolder<SoundMgr> resource, bool spatial
 
 		// multiply always with 2 because it is in 16 bits
 		auto count = resource->read_samples(memory.data(), numSamples) * 2;
+		// OpenAL rejects a size that is not a whole number of frames (odd sample counts in stereo)
+		count -= count % (channels * 2);
 		// it is always reading the stuff into 16 bits
 		alBufferData(buffers[0], GetFormatEnum(channels, 16), memory.data(), count, sampleRate);
 	}
 
 	if (CheckALError("Unable to fill buffer", ERROR)) {
+		Log(ERROR, "OpenAL", "Rejected sound: {} Hz, {} channel(s), {} samples", sampleRate, channels, numSamples);
 		alDeleteBuffers(spatialStereo ? 2 : 1, buffers.data());
 		CheckALError("Error deleting buffer", WARNING);
 		return { 0, 0 };
