@@ -2550,7 +2550,7 @@ TEST(FindPathTest, AJointIsReachableEvenThoughItIsNotFourConnected)
 namespace {
 	struct SmoverriJoint {
 		std::string area; // the smoverri.2da row this reproduces, for a legible test name
-		int overrideX, overrideY; // that row's (X,Y) columns, i.e. the tile's real map coordinates
+		Point override; // that row's (X,Y) columns, i.e. the tile's real map coordinates
 		std::vector<std::string> rows; // the joint, closed, exactly as smoverri.2da found it
 		SearchmapPoint joint; // rows coordinates of the tile smoverri.2da repainted to floor
 	};
@@ -2558,14 +2558,14 @@ namespace {
 	// for nice printing when test fails
 	void PrintTo(const SmoverriJoint& joint, std::ostream* os)
 	{
-		*os << joint.area << " (" << joint.overrideX << "," << joint.overrideY << ")";
+		*os << joint.area << " (" << joint.override.x << "," << joint.override.y << ")";
 	}
 
 	const std::vector<SmoverriJoint>& SmoverriJoints()
 	{
 		// clang-format off
 	static const std::vector<SmoverriJoint> joints = {
-		{ "ar9106", 29, 22,
+		{ "ar9106", { 29, 22 },
 		  { "XXXXXX.",
 		    "XXX.S..",
 		    "XXXX..X",
@@ -2574,7 +2574,7 @@ namespace {
 		    "X....XX",
 		    "...E..." },
 		  { 3, 3 } },
-		{ "ar1008", 42, 42,
+		{ "ar1008", { 42, 42 },
 		  { ".S.....",
 		    ".......",
 		    "....XXX",
@@ -2583,7 +2583,7 @@ namespace {
 		    "##XX...",
 		    "XX...E." },
 		  { 4, 3 } },
-		{ "ar1008", 56, 35,
+		{ "ar1008", { 56, 35 },
 		  { ".S.....",
 		    ".......",
 		    ".......",
@@ -2592,7 +2592,7 @@ namespace {
 		    "X##X.XX",
 		    "##XX.E." },
 		  { 4, 3 } },
-		{ "ar1012", 11, 20,
+		{ "ar1012", { 11, 20 },
 		  { "XX.XXX.",
 		    "XXX..S.",
 		    "XXXX...",
@@ -2601,7 +2601,7 @@ namespace {
 		    "X.XXXXX",
 		    "X..XXXX" },
 		  { 3, 3 } },
-		{ "ar1014", 10, 23,
+		{ "ar1014", { 10, 23 },
 		  { "XX.....",
 		    "X..S...",
 		    "X......",
@@ -2610,7 +2610,7 @@ namespace {
 		    "XXXX.E.",
 		    "XXXXX.." },
 		  { 3, 4 } },
-		{ "ar2006", 12, 24,
+		{ "ar2006", { 12, 24 },
 		  { "XX.S...",
 		    "X...XXX",
 		    "...XXXX",
@@ -2619,7 +2619,7 @@ namespace {
 		    "X###X.E",
 		    "#####X." },
 		  { 4, 3 } },
-		{ "ar2115", 12, 22,
+		{ "ar2115", { 12, 22 },
 		  { "X#####X",
 		    "XX###X.",
 		    "XX##X.S",
@@ -2628,7 +2628,7 @@ namespace {
 		    ".E.X##X",
 		    "....X##" },
 		  { 4, 4 } },
-		{ "ar2115", 17, 30,
+		{ "ar2115", { 17, 30 },
 		  { "X####X.",
 		    ".X##X.S",
 		    ".XX#X..",
@@ -2691,7 +2691,7 @@ namespace {
 INSTANTIATE_TEST_SUITE_P(AllAreas, SmoverriJointTest, testing::ValuesIn(SmoverriJoints()),
 			 [](const testing::TestParamInfo<SmoverriJoint>& info) {
 				 const SmoverriJoint& j = info.param;
-				 return fmt::format("{}_{}_{}", j.area, j.overrideX, j.overrideY);
+				 return fmt::format("{}_{}_{}", j.area, j.override.x, j.override.y);
 			 });
 
 // === reachability from every pixel ===
@@ -2788,7 +2788,7 @@ TEST(FindPathTest, EveryJointLinksFromEveryPixelOfItsTiles)
 		}
 
 		EXPECT_TRUE(failures.empty())
-			<< joint.area << " (" << joint.overrideX << "," << joint.overrideY << "): "
+			<< joint.area << " (" << joint.override.x << "," << joint.override.y << "): "
 			<< failures.size() << " of " << attempted
 			<< " standing pixels cannot reach through the joint; e.g. "
 			<< (failures.size() > 8 ? failures.front() + " ..." : fmt::format("{}", fmt::join(failures, "; ")));
