@@ -980,6 +980,10 @@ int SDL20VideoDriver::ProcessEvent(const SDL_Event& event)
 					core->GetMusicLoop().Resume(); //this is for ANDROID mostly
 					break;
 				case SDL_WINDOWEVENT_SIZE_CHANGED:
+					// the same region is elsewhere in the resized window
+					if (!textInputRegion.size.IsInvalid()) {
+						SetTextInputRegion(textInputRegion);
+					}
 #if SDL_VERSION_ATLEAST(2, 0, 18)
 					// a switch can resize in several steps, so follow each of them for a while
 					if (!mouseWarpPos.IsInvalid() && SDL_TICKS_PASSED(event.window.timestamp, mouseWarpDeadline)) {
@@ -1054,6 +1058,24 @@ void SDL20VideoDriver::StopTextInput()
 {
 	dPadSoftKeyboard.StopInput();
 	SDL_StopTextInput();
+}
+
+void SDL20VideoDriver::SetTextInputRegion(const Region& screenRgn)
+{
+	textInputRegion = screenRgn;
+	SDL_Rect rect = RectFromRegion(screenRgn);
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+	// SDL wants window coordinates and converts them for the current target
+	SDL_Texture* target = SDL_GetRenderTarget(renderer);
+	SDL_SetRenderTarget(renderer, nullptr);
+	SDL_Point end = { rect.x + rect.w, rect.y + rect.h };
+	SDL_RenderLogicalToWindow(renderer, rect.x, rect.y, &rect.x, &rect.y);
+	SDL_RenderLogicalToWindow(renderer, end.x, end.y, &end.x, &end.y);
+	SDL_SetRenderTarget(renderer, target);
+	rect.w = end.x - rect.x;
+	rect.h = end.y - rect.y;
+#endif
+	SDL_SetTextInputRect(&rect);
 }
 
 void SDL20VideoDriver::StartTextInput()
