@@ -657,7 +657,7 @@ static void DisplayHeadHPNames(bool enable, const Region& vp)
 	if (!area) return;
 
 	if (!enable) {
-		auto actors = area->GetActorsInRect(vp, GA_NO_DEAD | GA_NO_UNSCHEDULED);
+		auto actors = area->GetActorsInRect(vp, GA_NO_UNSCHEDULED);
 		for (Actor* actor : actors) {
 			actor->overHead.Display(false, 0);
 		}
@@ -665,7 +665,7 @@ static void DisplayHeadHPNames(bool enable, const Region& vp)
 	}
 
 	if (core->HasFeature(GFFlags::NAME_EVERYONE_ON_TAB)) {
-		auto actors = area->GetActorsInRect(vp, GA_NO_DEAD | GA_NO_UNSCHEDULED);
+		auto actors = area->GetActorsInRect(vp, GA_NO_UNSCHEDULED);
 		for (Actor* actor : actors) {
 			if (actor->InParty) {
 				actor->DisplayHeadHPRatio(true);
@@ -675,7 +675,7 @@ static void DisplayHeadHPNames(bool enable, const Region& vp)
 		}
 	} else {
 		for (int pm = 0; pm < game->GetPartySize(false); pm++) {
-			Actor* pc = game->GetPC(pm, true);
+			Actor* pc = game->GetPC(pm, false);
 			if (!pc) continue;
 			pc->DisplayHeadHPRatio();
 		}
