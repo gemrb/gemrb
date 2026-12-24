@@ -724,6 +724,44 @@ TEST_F(TraversabilityLiveTest, IsOverConsistentFromEveryPixelOfItsTiles)
 	}
 }
 
+static void ExpectFootprintMatchesCollisionTest(const TestSearchMap& drawn, const Actor* actor)
+{
+	const auto footprint = ComputeActorFootprint(actor->Pos, actor->circleSize, drawn.Width(), drawn.Height());
+	for (int y = 0; y < drawn.Height(); ++y) {
+		for (int x = 0; x < drawn.Width(); ++x) {
+			const SearchmapPoint tile(x, y);
+			const bool inside = x >= footprint.firstX && x <= footprint.lastX && y >= footprint.firstY && y <= footprint.lastY;
+			EXPECT_EQ(inside && footprint.covers(tile), actor->IsOver(tile.ToNavmapCenter()))
+				<< "size " << actor->circleSize << " at " << actor->Pos.x << ',' << actor->Pos.y << ", tile " << x << ',' << y;
+		}
+	}
+}
+
+// The pathfinder and the collision test have to agree on the tiles an actor covers, wherever in its
+// tile it stands. If they don't, a walker keeps getting the same path into a solid actor forever.
+TEST_F(TraversabilityLiveTest, FootprintMatchesTheCollisionTestFromEveryPixelOfTheTile)
+{
+	const TestGameMap live {
+		".......",
+		".......",
+		".......",
+		".1...2.",
+		".......",
+		".......",
+		"......."
+	};
+	const TestSearchMap& drawn = live.Drawing();
+	for (size_t i = 0; i < live.ActorCount(); ++i) {
+		Actor* actor = live.ActorOf(i);
+		ASSERT_NE(actor, nullptr);
+		const Point origin = actor->SMPos.ToNavmapOrigin();
+		for (int pixel = 0; pixel < SEARCHMAP_TILE_WIDTH * SEARCHMAP_TILE_HEIGHT; ++pixel) {
+			actor->SetPos(origin + Point(pixel % SEARCHMAP_TILE_WIDTH, pixel / SEARCHMAP_TILE_WIDTH));
+			ExpectFootprintMatchesCollisionTest(drawn, actor);
+		}
+	}
+}
+
 // === bumping through a crowd ===
 
 // The crowd both bump tests share: a PC with a half-circle of five NPCs around his northern half,
