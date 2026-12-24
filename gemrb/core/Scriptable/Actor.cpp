@@ -8892,7 +8892,7 @@ bool Actor::GetSoundFromFile(ResRef& sound, Verbal index) const
 		if (Modified[IE_STATE_ID] & STATE_CANTLISTEN) return false;
 	}
 
-	if (core->HasFeature(GFFlags::RESDATA_INI)) {
+	if (core->GetResDataINI()) {
 		return GetSoundFromINI(sound, index);
 	} else {
 		return GetSoundFrom2DA(sound, index);
@@ -9076,7 +9076,7 @@ void Actor::GetVerbalConstantSound(ResRef& Sound, Verbal index, bool resolved) c
 
 	Sound.Reset();
 
-	if (core->HasFeature(GFFlags::RESDATA_INI)) {
+	if (core->GetResDataINI()) {
 		GetSoundFromINI(Sound, Verbal(idx));
 	} else {
 		GetSoundFrom2DA(Sound, Verbal(idx));
