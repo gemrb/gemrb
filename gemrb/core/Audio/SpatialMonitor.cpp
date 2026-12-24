@@ -66,7 +66,7 @@ void SpatialMonitor::UpdateSoundForHandle(const Holder<PlaybackHandle>& playback
 
 void SpatialMonitor::EvaluateOcclusion(const SpatialHandle& handle)
 {
-	if (handle.source.expired()) {
+	if (handle.source.expired() || !core->GetGameControl()) {
 		return;
 	}
 
