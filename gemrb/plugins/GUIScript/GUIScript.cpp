@@ -2422,7 +2422,7 @@ static PyObject* GemRB_Button_SetSprites(PyObject* self, PyObject* args)
 PyDoc_STRVAR(GemRB_Button_SetOverlay__doc,
 	     "===== Button_SetOverlay =====\n\
 \n\
-**Metaclass Prototype:** SetOverlay (ratio, r1,g1,b1,a1, r2,g2,b2,a2)\n\
+**Metaclass Prototype:** SetOverlay (ratio, rgba1, rgba2)\n\
 \n\
 **Description:** Sets ratio (0-1.0) of height to which button picture will \n\
 be overlaid in a different colour. The colour will fade from the first rgba \n\
