@@ -768,7 +768,8 @@ def UpdateStoreHealWindow (Window):
 			dead = GemRB.GetPlayerStat (pc, IE_STATE_ID) & STATE_DEAD
 			# toggle raise dead/resurrect based on state
 			# unfortunately the flags are not set properly in iwd
-			if not GameCheck.IsIWD1() and not GameCheck.IsPST() and (  # 3 - non-living
+			badData = GameCheck.IsIWD1 () or GameCheck.IsIWD2 () or GameCheck.IsPST ()
+			if not badData and (  # 3 - non-living
 							 (dead and Spell["SpellTargetType"] != 3) or \
 							 (not dead and Spell["SpellTargetType"] == 3)):
 				# locked and shaded
