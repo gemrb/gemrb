@@ -36,6 +36,10 @@ def SetupDamageInfo (Button):
 	if hp < 1 or (state & STATE_DEAD):
 		c = {'r' : 64, 'g' : 64, 'b' : 64, 'a' : 255}
 		Button.SetOverlay (0, c, c)
+	else:
+		# disable the overlay, needed for resurrected pcs
+		trans = {'r' : 0, 'g' : 0, 'b' : 0, 'a' : 0}
+		Button.SetOverlay (1, trans, trans)
 
 	if ratio == 1.0:
 		band = 0
