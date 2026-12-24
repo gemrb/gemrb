@@ -3905,30 +3905,52 @@ void Actor::PlayExistenceSounds()
 	auto audio = core->GetAudioDrv();
 	auto audioPoint = audio->GetListenerPosition();
 	Point listener = { audioPoint.x, audioPoint.y };
+	auto delayComment = [&]() {
+		Timers.nextComment = time + RAND(delay * 1 / 4, delay * 7 / 4);
+	};
 
-	if (Timers.nextComment && !Immobile() && WithinAudibleRange(this, listener)) {
+	if (Immobile() || !WithinAudibleRange(this, listener)) {
+		delayComment();
+		return;
+	}
+
+	// iwds and pst don't have these stored in the CRE (know list end sooner plus most entries are empty)
+	// they do have (empty) Verbal::Bored, but we play those only for pcs
+	ResRef sound;
+	if (core->HasFeature(GFFlags::RESDATA_INI)) {
+		GetSoundFromFile(sound, Verbal::Existence1);
+	} else if (core->HasFeature(GFFlags::SOUNDS_INI)) {
+		// only happens under fog!? Sort of an ambient to give enemies away
+		// if you stand besides them while invisible, they remain silent (tested in Targos)
+		if (area->IsVisible(Pos)) {
+			delayComment();
+			return;
+		}
+		GetSoundFromFile(sound, Verbal::Existence1);
+	} else {
 		ieStrRef strref = GetVerbalConstant(Verbal::Existence1, 5);
 		if (strref == ieStrRef::INVALID) {
-			Timers.nextComment = time + RAND(delay * 1 / 4, delay * 7 / 4);
+			delayComment();
 			return;
 		}
 
 		StringBlock sb = core->strings->GetStringBlock(strref);
 		if (sb.Sound.IsEmpty()) {
-			Timers.nextComment = time + RAND(delay * 1 / 4, delay * 7 / 4);
+			delayComment();
 			return;
 		}
+		sound = sb.Sound;
+	}
 
-		auto handle = core->GetAudioPlayback().Play(sb.Sound, AudioPreset::SpatialVoice, SFXChannel::Char0, Pos);
-		if (handle) {
-			auto length = handle->GetLengthMs();
-			if (length > 0) {
-				SetAnimatedTalking(length);
-			}
+	auto handle = core->GetAudioPlayback().Play(sound, AudioPreset::SpatialVoice, SFXChannel::Char0, Pos);
+	if (handle) {
+		auto length = handle->GetLengthMs();
+		if (length > 0) {
+			SetAnimatedTalking(length);
 		}
 	}
 
-	Timers.nextComment = time + RAND(delay * 1 / 4, delay * 7 / 4);
+	delayComment();
 }
 
 static void ForceOverrideAction(Actor* actor, std::string actionString)
@@ -8986,14 +9008,11 @@ bool Actor::GetSoundFromINI(ResRef& sound, Verbal index) const
 	 *    1x at2sound for each at1sound
 	 *    2x at3sound
 	 * Others:
-	 *   33x cf1sound (stance (combat) fidget)
 	 *    2x ms1sound (misc; both hammers hitting metal; ambient sounds for idle animations? Likely doesn't fit here)
-	 *   19x sf1sound (stand (normal) fidget)
 	 * 
 	 * TODO: iwd:
 	 *   att2-att4 used for 2nd-4th attack in the round?
 	 *   fall mentioned as optional "falling down" in sndlist.txt
-	 *   fidget (on IE_ANI_HEAD_TURN?)
 	 */
 	StringView resource;
 	switch (index) {
@@ -9015,6 +9034,18 @@ bool Actor::GetSoundFromINI(ResRef& sound, Verbal index) const
 				resource = core->GetResDataINI()->GetKeyAsString(section, "selected");
 			}
 			break;
+		case Verbal::Existence1:
+			// iwd fidget, pst sf1sound / cf1sound
+			if (IWDSound) {
+				resource = core->GetResDataINI()->GetKeyAsString(section, "fidget");
+			} else {
+				if (core->GetGame()->CombatCounter) {
+					resource = core->GetResDataINI()->GetKeyAsString(section, "cf1sound");
+				} else {
+					resource = core->GetResDataINI()->GetKeyAsString(section, "sf1sound");
+				}
+			}
+			break;
 		case Verbal::BattleCry:
 			if (IWDSound) {
 				resource = core->GetResDataINI()->GetKeyAsString(section, "btlcry");
@@ -9033,6 +9064,8 @@ bool Actor::GetSoundFromINI(ResRef& sound, Verbal index) const
 	}
 
 	auto elements = Explode<StringView, ResRef>(resource);
+	// iwd2 has a bunch of "blank" entries — we assume they're there to reduce frequency
+	// and should not be culled
 	size_t soundCount = elements.size();
 	if (soundCount == 0) return false;
 
