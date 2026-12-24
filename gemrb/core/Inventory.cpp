@@ -648,7 +648,7 @@ int Inventory::AddSlotItem(CREItem* item, int slot, int slottype, bool ranged)
 		if (i >= SLOT_MELEE && i <= LAST_MELEE && Owner->GetQuickSlot(i - SLOT_MELEE) == 0xffff) {
 			continue;
 		}
-		int part_res = AddSlotItem(item, i);
+		int part_res = AddSlotItem(item, i, -1, ranged);
 		if (part_res == ASI_SUCCESS)
 			return ASI_SUCCESS;
 		else if (part_res == ASI_PARTIAL)
@@ -2032,6 +2032,9 @@ inline HCStrings Inventory::CanUseShieldSlot(int slot, bool ranged) const
 		}
 	}
 
+	// applies to the new item, so it doesn't matter if the slot is empty
+	if (ranged) return HCStrings::NoRangedOffhand;
+
 	const CREItem* item = GetSlotItem(slot);
 	if (!item) return HCStrings::count;
 
@@ -2039,8 +2042,6 @@ inline HCStrings Inventory::CanUseShieldSlot(int slot, bool ranged) const
 		return HCStrings::TwohandedUsed;
 	} else if (item->Flags & IE_INV_ITEM_NOT_OFFHAND) {
 		return HCStrings::TwohandedUsed;
-	} else if (ranged) {
-		return HCStrings::NoRangedOffhand;
 	}
 	return HCStrings::count;
 }
