@@ -493,6 +493,19 @@ void Movable::DoStep(unsigned int walkScale, ieDword time)
 		wallFaceAt(loX, loY + 1) && wallFaceAt(loX + 1, loY + 1);
 	const Point wallProbe(loX, loY);
 	if (blocksSearch && !core->InCutSceneMode() && insideAWall) {
+		// The path can be outdated (a door closed, we got bumped off it), so first try a new one
+		// from here: Map::UpdateScripts calls NewPath() once the backoff runs out. The number of
+		// tries is limited, since the new path may lead to the same spot.
+		constexpr int MAX_WALL_TRIES = 3;
+		if (actor && wallTries < MAX_WALL_TRIES) {
+			++wallTries;
+			Backoff();
+			LogDebugPathfinder("Movable::DoStep", "{}: WALL RETRY {}/{} at Pos={} probe={} stepTarget={} step {}/{} dest={}, "
+							      "re-pathing in {} ticks",
+					   MoveTag(this), wallTries, MAX_WALL_TRIES, Pos, wallProbe, nmptStep,
+					   path.currentStep, path.Size(), Destination, randomBackoff);
+			return;
+		}
 		LogDebugPathfinder("Movable::DoStep", "{}: WALL ABANDON at Pos={} SM={} probe={} probeFlags={} stepTarget={} "
 						      "delta=({},{}) step {}/{} dest={} bumped={} probeRadiusFlags={} posFlags={} "
 						      "distToDest={} requestedDist={} releasingActionID={}",
@@ -809,6 +822,7 @@ void Movable::WalkTo(const Point& Des, int distance, FindPathRequestType InReque
 	const Actor* actor = Scriptable::As<Actor>(this);
 
 	prevTicks = Ticks;
+	if (Destination != Des) wallTries = 0;
 	Destination = Des;
 	if (pathAbandoned) {
 		LogDebugPathfinder("Movable::WalkTo", "{}: refusing dest={} minDist={}, path was abandoned last step (at {}, dist={}, "
@@ -944,6 +958,7 @@ void Movable::ClearPath(bool resetDestination)
 		// make sure ClearPath doesn't screw Destination (in the rare cases Destination
 		// is set before ClearPath
 		Destination = Pos;
+		wallTries = 0;
 
 		if (StanceID == IE_ANI_WALK || StanceID == IE_ANI_RUN) {
 			SetStanceDirect(IE_ANI_AWAKE);

@@ -300,6 +300,7 @@ TEST_F(MovementTest, StopsAgainstAWallFaceRatherThanWalkingIntoIt)
 	const Point goal = drawn.End();
 	ASSERT_FALSE(PathFinder::IsWalkableTo(drawn.Props(), start, goal, true, actor->circleSize));
 
+	actor->Destination = goal;
 	Path path;
 	path.AppendStep({ goal, GetOrient(start, goal), false });
 	FindPathRequest request;
@@ -322,6 +323,34 @@ TEST_F(MovementTest, StopsAgainstAWallFaceRatherThanWalkingIntoIt)
 	EXPECT_TRUE(bool(PathFinder::GetBlockedTile(drawn.Props(), SearchmapPoint(under.x + 1, under.y)) & PathMapFlags::SIDEWALL))
 		<< "it should have walked up to the wall face, not stopped short of it at ("
 		<< actor->Pos.x << ',' << actor->Pos.y << ')';
+}
+
+// Same, but this time there is a way around: an outdated path into a wall is no reason to give up.
+TEST_F(MovementTest, FindsANewPathWhenTheOldOneRunsIntoAWall)
+{
+	const TestGameMap live {
+		"###############",
+		"#.............#",
+		"#....#####....#",
+		"#1...#####..E.#",
+		"#....#####....#",
+		"#.............#",
+		"###############"
+	};
+	Actor* actor = live.ActorOf(0);
+	ASSERT_NE(actor, nullptr);
+	const Point goal = live.Drawing().End();
+
+	actor->Destination = goal;
+	Path path;
+	path.AppendStep({ goal, GetOrient(actor->Pos, goal), false });
+	FindPathRequest request;
+	request.requestType = FindPathRequestType::WalkTo;
+	request.destination = goal;
+	actor->OnPathCalculated(std::move(path), request);
+
+	WalkUntilStopped(live, actor);
+	EXPECT_EQ(SearchmapPoint(actor->Pos), SearchmapPoint(goal)) << "stopped at (" << actor->Pos.x << ',' << actor->Pos.y << ')';
 }
 
 // BG1's AR0146: open floor one tile from a staircase of wall faces. The route from '2' to E is a

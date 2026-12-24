@@ -71,6 +71,8 @@ private: // these seem to be sensitive, so get protection
 	Point lastFailedDestination;
 	unsigned int prevTicks = 0;
 	int bumpBackTries = 0;
+	// how often the current order was re-pathed because a step would have ended in a wall
+	int wallTries = 0;
 	bool pathAbandoned = false;
 
 protected:
