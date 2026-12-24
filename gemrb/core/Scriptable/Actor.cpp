@@ -8976,6 +8976,11 @@ bool Actor::GetSoundFromINI(ResRef& sound, Verbal index) const
 	}
 
 	std::string section = fmt::to_string(animid);
+	if (IWDSound) {
+		// not labeled by animation id, but by its resref
+		if (!anims) return false;
+		section = anims->ResRefBase.c_str();
+	}
 	/* TODO: pst also has these, but we currently ignore them:
 	 * Another form of randomization for attack animations (random pick of Attack1-3 [if defined] and this is its sound)
 	 *    1x at2sound for each at1sound
