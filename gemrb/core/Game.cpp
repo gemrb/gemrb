@@ -22,6 +22,7 @@
 #include "ScriptEngine.h"
 #include "Spell.h"
 #include "TableMgr.h"
+#include "WorldMap.h"
 
 #include "GUI/GameControl.h"
 #include "GameScript/GSUtils.h"
@@ -700,6 +701,13 @@ Map* Game::GetMap(const ResRef& areaName, bool change)
 	area = GetMap(index);
 	CurrentArea = areaName;
 	if (area->MasterArea) LastMasterArea = areaName;
+
+	// keep the worldmap position in sync, since scripted moves (eg. cutscenes)
+	// bypass Map::MoveToNewArea; areas not on the worldmap retain the old one
+	const WorldMap* worldmap = core->GetWorldMap();
+	const WMPAreaEntry* entry = worldmap ? worldmap->GetArea(areaName) : nullptr;
+	if (entry) WorldMapArea = entry->AreaName;
+
 	// change the tileset if needed
 	area->ChangeMap(IsDay());
 	area->SetupAmbients();
