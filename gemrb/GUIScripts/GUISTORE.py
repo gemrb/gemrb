@@ -1750,7 +1750,9 @@ def GetRealPrice (pc, mode, Item, Slot):
 
 	if Item['MaxStackAmount']>1:
 		price = price * Slot['Usages0']
-	elif Item['MaxCharge']>0:
+	elif Item['MaxCharge'] > 0 and Slot['Usages0'] > 0:
+		# the price for wands and similar depends on their charge depletion
+		# but ignore things like weapons with extra abilities (e.g. iwd2 11swdtws)
 		price = price * Slot['Usages0'] // Item['MaxCharge']
 
 	# modifier from store properties (in percent)
