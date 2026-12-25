@@ -1708,10 +1708,17 @@ void CharAnimations::AddPSTSuffix(ResRef& dest, unsigned char stance,
 	}
 
 	switch (stance) {
+		case IE_ANI_ATTACK_JAB: //there is no third attack animation
+		case IE_ANI_ATTACK_BACKSLASH:
+			Cycle = SixteenToFive[Orient];
+			dest.Format("{}at2{}", ResRefBase[0], ResRefBase.begin() + 1);
+			if (gamedata->Exists(dest, IE_BAM_CLASS_ID, true)) {
+				return;
+			}
+			Prefix = "at1";
+			break;
 		case IE_ANI_ATTACK:
 		case IE_ANI_ATTACK_SLASH:
-		case IE_ANI_ATTACK_JAB:
-		case IE_ANI_ATTACK_BACKSLASH:
 			Cycle = SixteenToFive[Orient];
 			Prefix = "at1";
 			break;

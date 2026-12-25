@@ -10180,10 +10180,14 @@ void Actor::SetUsedWeapon(AnimRef AnimationType, const std::array<ieWord, 3>& me
 
 	const ITMExtHeader* header = GetWeapon(false);
 	if (header && header->AttackType == ITEM_AT_PROJECTILE && !header->ProjectileQualifier) {
-		// that's it, "throw" it! Monsters spit, breathe and so on instead
 		int animType = anims->GetAnimType();
-		bool monster = animType != IE_ANI_CODE_MIRROR && animType != IE_ANI_TWENTYTWO && animType < IE_ANI_PST_ANIMATION_1;
-		AttackStance = monster ? IE_ANI_SHOOT : IE_ANI_ATTACK_SLASH;
+		if (animType >= IE_ANI_PST_ANIMATION_1) {
+			AttackStance = IE_ANI_ATTACK;
+		} else if (animType == IE_ANI_CODE_MIRROR || animType == IE_ANI_TWENTYTWO) {
+			AttackStance = IE_ANI_ATTACK_SLASH; // that's it, "throw" it!
+		} else {
+			AttackStance = IE_ANI_SHOOT; // monsters spit, breathe and so on
+		}
 		return;
 	}
 	if (header && weaponInfo[0].wflags & WEAPON_RANGED) {

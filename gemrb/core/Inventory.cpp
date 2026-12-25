@@ -1966,6 +1966,9 @@ void Inventory::UpdateWeaponAnimation()
 	}
 
 	itm->GetDamagePotential(false, header);
+	if (!header && core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+		header = itm->GetWeaponHeader(true); // Nordom and Ignus shoot
+	}
 	AnimationType = itm->AnimationType;
 	unsigned char WeaponType = IE_ANI_WEAPON_INVALID;
 	// for twohanded flag, you don't need itm
