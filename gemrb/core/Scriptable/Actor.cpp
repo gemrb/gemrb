@@ -8206,7 +8206,7 @@ void Actor::SetColorMod(ieDword location, RGBModifier::Type type, int speed,
 		if (phase >= 0) {
 			mod.phase = phase;
 		} else if (mod.phase > 2 * speed) {
-			mod.phase = 0;
+			mod.phase = speed > 0 ? mod.phase % (2 * speed) : 0;
 		}
 	};
 

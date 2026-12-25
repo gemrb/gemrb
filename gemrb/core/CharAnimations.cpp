@@ -729,7 +729,7 @@ CharAnimations::CharAnimations(unsigned int AnimID, ieDword ArmourLevel)
 	for (size_t i = 0; i < UnderType(PaletteType::MAX) * 8; ++i) {
 		// make initial phase depend on location to make the pulse appear
 		// less even
-		ColorMods[i][RGBModifier::ADD].phase = 5 * i;
+		ColorMods[i][RGBModifier::ADD].phase = (1 << (i % 8)) - 1;
 	}
 
 	AvatarsRowNum = GetAvatarsCount();
@@ -2879,12 +2879,14 @@ void CharAnimations::PulseRGBModifiers()
 {
 	tick_t time = GetMilliseconds();
 
-	if (time - lastModUpdate <= 40)
+	// 30 steps per second
+	constexpr tick_t step = 33;
+	if (time - lastModUpdate <= step)
 		return;
 
-	if (time - lastModUpdate > 400) lastModUpdate = time - 40;
+	if (time - lastModUpdate > 10 * step) lastModUpdate = time - step;
 
-	tick_t inc = (time - lastModUpdate) / 40;
+	tick_t inc = (time - lastModUpdate) / step;
 
 	const auto advance = [inc](RGBModifier& mod) {
 		if (mod.type == RGBModifier::NONE || mod.speed <= 0) return false;
@@ -2919,7 +2921,7 @@ void CharAnimations::PulseRGBModifiers()
 		}
 	}
 
-	lastModUpdate += inc * 40;
+	lastModUpdate += inc * step;
 }
 
 // lightens towards white, so bright colours change less than dark ones
