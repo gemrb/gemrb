@@ -1,10 +1,10 @@
 2DA V1.0
 *
            STANCE     OVERRIDE
-0xE7A0     3          1
+0xE380     2          1
+0xE380     3          1
 0xE7A0     5          16
 0xE7A0     9          16
-0xE760     2          0
 0xEC00     5          16
 
 // This table enables overriding stance animations for specified avatars.

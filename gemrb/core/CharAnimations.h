@@ -263,8 +263,6 @@ private:
 				AnimRef equipRef, bool offhand, const EquipResRefData& equip) const;
 	void AddMMRSuffix(ResRef& dest, unsigned char AnimID,
 			  unsigned char& Cycle, orient_t Orient, bool mirror) const;
-	void AddMMR2Suffix(ResRef& dest, unsigned char AnimID,
-			   unsigned char& Cycle, orient_t Orient) const;
 	void AddTwoFileSuffix(ResRef& dest, unsigned char AnimID,
 			      unsigned char& Cycle, orient_t Orient) const;
 	void AddTwoFiles5Suffix(ResRef& dest, unsigned char AnimID,

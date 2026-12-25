@@ -299,7 +299,7 @@
 0xE350    MWI2      MWI2       MWI2       MWI2       9          2          1          *
 0xE360    MWI3      MWI3       MWI3       MWI3       9          2          1          *
 0xE380    MMUM      MMUM       MMUM       MMUM       9          2          1          *
-0xE380    MMUM      MMUM       MMUM       MMUM       9          2          1          *
+0xE389    MMUM      MMUM       MMUM       MMUM       9          2          1          *
 0xE390    MHIS      MHIS       MHIS       MHIS       9          2          1          *
 0xE3A0    MDRD      MDRD       MDRD       MDRD       9          2          1          *
 0xE3B0    MWAV      MWAV       MWAV       MWAV       9          2          1          *

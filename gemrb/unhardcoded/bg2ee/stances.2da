@@ -4,7 +4,9 @@
 0x2200     12         13
 0x8000     12         13
 0x8200     13         11
-0xeb00      8          7
+0x8000     3          7
+0x8100     3          7
+0x8200     3          7
 
 // This table enables overriding stance animations for specified avatars.
 //
