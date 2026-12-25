@@ -2272,7 +2272,9 @@ static int fx_visual_effect_iwd2(Scriptable* /*Owner*/, Actor* target, Effect* f
 			case OV_GLATH1:
 				target->SetOverlay(OV_GLATH2);
 				break;
-			case OV_BOUNCE: // TODO: blur
+			case OV_BOUNCE: // blur in iwd2, eg. the cloak of displacement
+				STATE_SET(STATE_BLUR);
+				return FX_APPLIED;
 			case OV_BOUNCE2: // TODO: invisibility
 				// why tf is this an overlay in iwd2?
 				return FX_NOT_APPLIED;
