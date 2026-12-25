@@ -224,6 +224,7 @@ public:
 	unsigned int GetFlags() const;
 	bool HasOwnWeapons() const;
 	bool HasGlowLayer() const;
+	bool HasGetUpAnimation() const;
 	const ResRef& GetWalkSound() const;
 	int GetWalkSoundCount() const;
 	const ResRef& GetArmourLevel(int ArmourLevel) const;
