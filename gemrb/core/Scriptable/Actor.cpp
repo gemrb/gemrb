@@ -8452,8 +8452,15 @@ void Actor::DrawActorSprite(const Point& p, BlitFlags flags,
 
 static const int OrientdX[16] = { 0, -4, -7, -9, -10, -9, -7, -4, 0, 4, 7, 9, 10, 9, 7, 4 };
 static const int OrientdY[16] = { 10, 9, 7, 4, 0, -4, -7, -9, -10, -9, -7, -4, 0, 4, 7, 9 };
-static const unsigned int MirrorImageLocation[8] = { 4, 12, 8, 0, 6, 14, 10, 2 };
-static const unsigned int MirrorImageZOrder[8] = { 2, 4, 6, 0, 1, 7, 5, 3 };
+
+// Mirror images form a circle around the actor, but in bg1 a line to both sides.
+// They are listed in the order they get drawn, together with the place's number.
+struct MirrorImage {
+	unsigned int number;
+	Point offset;
+};
+static const MirrorImage MirrorCircle[8] = { { 2, { 0, -25 } }, { 4, { -18, -18 } }, { 6, { 18, -18 } }, { 0, { -25, 0 } }, { 1, { 25, 0 } }, { 7, { -18, 18 } }, { 5, { 18, 18 } }, { 3, { 0, 25 } } };
+static const MirrorImage MirrorLine[8] = { { 7, { -192, 0 } }, { 5, { -144, 0 } }, { 3, { -96, 0 } }, { 1, { -48, 0 } }, { 0, { 48, 0 } }, { 2, { 96, 0 } }, { 4, { 144, 0 } }, { 6, { 192, 0 } } };
 
 bool Actor::HibernateIfAble()
 {
@@ -8714,13 +8721,12 @@ void Actor::UpdateDrawingRegion()
 	// BBox is the the box containing the actor and all its equipment, but nothing else
 	SetBBox(box);
 
-	int mirrorimages = Modified[IE_MIRRORIMAGES];
-	for (int i = 0; i < mirrorimages; ++i) {
-		int dir = MirrorImageLocation[i];
+	for (const auto& image : core->HasFeature(GFFlags::MIRROR_IMAGES_IN_LINE) ? MirrorLine : MirrorCircle) {
+		if (image.number >= Modified[IE_MIRRORIMAGES]) continue;
 
 		Region mirrorBox = BBox;
-		mirrorBox.x += 3 * OrientdX[dir];
-		mirrorBox.y += 3 * OrientdY[dir];
+		mirrorBox.x += image.offset.x;
+		mirrorBox.y += image.offset.y;
 
 		box.ExpandToRegion(mirrorBox);
 	}
@@ -8806,10 +8812,21 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 		trans = std::max<uint8_t>(trans, 180);
 	}
 
+	// Mirror images are opaque, no matter what the actor looks like. The iwds
+	// always make them translucent and the second one also the actor.
+	uint8_t imageTrans = 0;
+	if (core->HasFeature(GFFlags::IWD_REST_SPAWNS) || core->HasFeature(GFFlags::RULES_3ED)) {
+		imageTrans = 96;
+	}
+	if (Modified[IE_MIRRORIMAGES] && core->HasFeature(GFFlags::RULES_3ED)) {
+		trans = std::max(trans, imageTrans);
+	}
+
 	// slimes, air elementals and shadows are half transparent by themselves;
 	// invisibility, blur and other effects come on top of it
 	if (anims->GetFlags() & AV_TRANSLUCENT) {
 		trans = 255 - (255 - trans) / 2;
+		imageTrans = 255 - (255 - imageTrans) / 2;
 	}
 
 	if (anims->GetFlags() & AV_LIGHT_SOURCE) {
@@ -8857,6 +8874,7 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 	// Drawing the actor:
 	// * mirror images:
 	//     Drawn without transparency, unless fully invisible.
+	//     In the iwds they are translucent.
 	//     Order: W, E, N, S, NW, SE, NE, SW
 	// * actor itself
 	// * blurred copies (3 of them)
@@ -8893,27 +8911,33 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 	Point drawPos = Pos - vp.origin;
 	drawPos.y -= GetElevation();
 
-	// mirror images behind the actor
-	for (int i = 0; i < 4; ++i) {
-		unsigned int m = MirrorImageZOrder[i];
-		if (m < Modified[IE_MIRRORIMAGES]) {
-			int dir = MirrorImageLocation[m];
-			int iCx = drawPos.x + 3 * OrientdX[dir];
-			int iCy = drawPos.y + 3 * OrientdY[dir];
-			Point iPos(iCx, iCy);
-			// FIXME: I don't know if GetBlocked() is good enough
-			// consider the possibility the mirror image is behind a wall (walls.second)
-			// GetBlocked might be false, but we still should not draw the image
-			// maybe the mirror image coordinates can never be beyond the width of a wall?
-			if ((area->GetBlocked(iPos + vp.origin) & (PathMapFlags::PASSABLE | PathMapFlags::ACTOR)) != PathMapFlags::IMPASSABLE) {
-				DrawActorSprite(iPos, flags, currentStance.anim, tint);
-			}
-		}
-	}
-
 	// shadows with pictures of their own (bg1) never become translucent
 	Color shadowTint = tint;
 	if (tint.a) shadowTint.a = 255;
+
+	Color imageTint = tint;
+	if (tint.a) imageTint.a = 255 - imageTrans;
+	const bool inLine = core->HasFeature(GFFlags::MIRROR_IMAGES_IN_LINE);
+	const MirrorImage* mirrorImages = inLine ? MirrorLine : MirrorCircle;
+	const int behind = inLine ? 0 : 5;
+	auto DrawMirrorImages = [&](int first, int last) {
+		for (int i = first; i < last; ++i) {
+			if (mirrorImages[i].number >= Modified[IE_MIRRORIMAGES]) continue;
+
+			const Point iPos = drawPos + mirrorImages[i].offset;
+			// FIXME: I don't know if GetBlocked() is good enough
+			// consider the possibility the mirror image is behind or in front of a wall
+			// GetBlocked might be false, but we still should not draw the image
+			// maybe the mirror image coordinates can never be beyond the width of a wall?
+			if ((area->GetBlocked(iPos + vp.origin) & (PathMapFlags::PASSABLE | PathMapFlags::ACTOR)) == PathMapFlags::IMPASSABLE) continue;
+
+			DrawActorSprite(iPos, flags, currentStance.shadow, shadowTint);
+			DrawActorSprite(iPos, flags, currentStance.anim, imageTint);
+		}
+	};
+
+	// mirror images behind the actor
+	DrawMirrorImages(0, behind);
 
 	if (!currentStance.shadow.empty()) {
 		DrawActorSprite(drawPos, flags, currentStance.shadow, shadowTint);
@@ -8935,22 +8959,7 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 	}
 
 	// mirror images in front of the actor
-	for (int i = 4; i < 8; ++i) {
-		unsigned int m = MirrorImageZOrder[i];
-		if (m < Modified[IE_MIRRORIMAGES]) {
-			int dir = MirrorImageLocation[m];
-			int icx = drawPos.x + 3 * OrientdX[dir];
-			int icy = drawPos.y + 3 * OrientdY[dir];
-			Point iPos(icx, icy);
-			// FIXME: I don't know if GetBlocked() is good enough
-			// consider the possibility the mirror image is in front of a wall (walls.first)
-			// GetBlocked might be false, but we still should not draw the image
-			// maybe the mirror image coordinates can never be beyond the width of a wall?
-			if ((area->GetBlocked(iPos + vp.origin) & (PathMapFlags::PASSABLE | PathMapFlags::ACTOR)) != PathMapFlags::IMPASSABLE) {
-				DrawActorSprite(iPos, flags, currentStance.anim, tint);
-			}
-		}
-	}
+	DrawMirrorImages(behind, 8);
 
 	//draw videocells over the actor
 	for (; it != vfxQueue.cend(); ++it) {
