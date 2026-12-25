@@ -99,6 +99,7 @@ namespace GemRB {
 
 //special flags
 #define AV_NO_BODY_HEAT    1
+#define AV_TRANSLUCENT     2
 #define AV_BUFFET_IMMUNITY 0x1000
 #define AV_NO_HELMET       0x2000
 
