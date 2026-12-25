@@ -8362,12 +8362,9 @@ void Actor::DrawActorSprite(const Point& p, BlitFlags flags,
 {
 	if (tint.a == 0) return;
 
-	if (!anims->lockPalette) {
-		flags |= BlitFlags::COLOR_MOD;
-
-		if (tint.a < 255) {
-			flags |= BlitFlags::ALPHA_MOD;
-		}
+	flags |= BlitFlags::COLOR_MOD;
+	if (tint.a < 255) {
+		flags |= BlitFlags::ALPHA_MOD;
 	}
 
 	for (const auto& part : animParts) {
