@@ -1,23 +1,33 @@
 2DA V1.0
 *
-           STANCE     OVERRIDE
+           STANCE     OVERRIDE   ALTERNATIVE
+0x2000     13         11         12
+0x2100     13         11         12
+0x2200     13         11         12
+0x2300     12         8
+0x2300     13         11         12
+0x3000     13         11         12
 0x8000     3          7
+0x8000     13         11         12
 0x8100     3          7
+0x8100     13         11         12
 0x8200     3          7
+0x8200     13         11         12
 0xE388     2          1
 0xE388     3          1
+0xE888     12         11
 0xEF90     8          7
 0xF218     8          11
-0xEC33     12         11
 
 // This table enables overriding stance animations for specified avatars.
 //
 // Columns:
 //   STANCE - the stance ID to override
 //   OVERRIDE - the stance ID to use instead
+//   ALTERNATIVE - optional: a second one; each time one of the two is picked at random
 //
 // Each row can be used to override one stance for one animation. If you need to override
 // multiple stances for the same animations, add one row for each override.
 //
 // Example (Kobold from BG1 - don't use ATTACK_JAB because that animation is for SHOOT):
-// 0x8200     13         12
+// 0x8200     13         11         12

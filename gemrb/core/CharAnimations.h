@@ -143,6 +143,7 @@ struct AvatarStruct {
 
 	/* comes from stances.2da */
 	unsigned char StanceOverride[MAX_ANIMS] {};
+	unsigned char StanceAlternative[MAX_ANIMS] {}; // 0: none
 
 	ResRef ShadowAnimation;
 };
@@ -178,6 +179,8 @@ public:
 	unsigned char previousStanceID = 0;
 	unsigned char nextStanceID = 0;
 	unsigned char stanceID = 0;
+	unsigned char requestedStanceID = 0;
+	bool useAlternative = false; // of two possible overrides
 	bool autoSwitchOnEnd = false;
 	bool asleep = false; // lying already, so there is no need to fall
 	int twitches = -1; // how often a sleeper is still going to twitch

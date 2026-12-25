@@ -125,7 +125,12 @@ CharAnimations::AvatarTableLoader::AvatarTableLoader() noexcept
 		if (missing("sp")) row.StanceOverride[IE_ANI_CAST] = casting;
 		if (missing("ca")) row.StanceOverride[IE_ANI_CONJURE] = casting;
 		if (missing("a4")) row.StanceOverride[IE_ANI_SHOOT] = IE_ANI_READY;
-		if (missing("a2")) row.StanceOverride[IE_ANI_ATTACK_JAB] = IE_ANI_ATTACK_SLASH;
+		// the second and the third attack are the other way round in the iwds
+		if (missing(StringView(iwd ? "a3" : "a2"))) row.StanceOverride[IE_ANI_ATTACK_BACKSLASH] = IE_ANI_ATTACK_SLASH;
+		if (missing(StringView(iwd ? "a2" : "a3"))) {
+			row.StanceOverride[IE_ANI_ATTACK_JAB] = IE_ANI_ATTACK_SLASH;
+			if (!iwd) row.StanceAlternative[IE_ANI_ATTACK_JAB] = IE_ANI_ATTACK_BACKSLASH;
+		}
 	}
 
 	AutoTable blood = gamedata->LoadTable("bloodclr");
@@ -191,12 +196,14 @@ CharAnimations::AvatarTableLoader::AvatarTableLoader() noexcept
 			unsigned int id = 0;
 			unsigned int s1 = 0;
 			unsigned int s2 = 0;
+			unsigned int s3 = 0; // optional
 			valid_unsignednumber(stances->GetRowName(i).c_str(), id);
 			valid_unsignednumber(stances->QueryField(i, 0).c_str(), s1);
 			valid_unsignednumber(stances->QueryField(i, 1).c_str(), s2);
+			valid_unsignednumber(stances->QueryField(i, 2).c_str(), s3);
 
-			if (s1 >= MAX_ANIMS || s2 >= MAX_ANIMS) {
-				Log(ERROR, "CharAnimations", "Invalid stances entry: {:#x} {} {}", id, s1, s2);
+			if (s1 >= MAX_ANIMS || s2 >= MAX_ANIMS || s3 >= MAX_ANIMS) {
+				Log(ERROR, "CharAnimations", "Invalid stances entry: {:#x} {} {} {}", id, s1, s2, s3);
 				continue;
 			}
 
@@ -204,6 +211,7 @@ CharAnimations::AvatarTableLoader::AvatarTableLoader() noexcept
 				if (id < row.AnimID) break;
 				if (id == row.AnimID) {
 					row.StanceOverride[s1] = static_cast<unsigned char>(s2);
+					row.StanceAlternative[s1] = static_cast<unsigned char>(s3);
 					break;
 				}
 			}
@@ -302,7 +310,9 @@ unsigned int CharAnimations::GetFlags() const
 unsigned char CharAnimations::MaybeOverrideStance(unsigned char stance) const
 {
 	if (AvatarsRowNum == ~0u) return stance;
-	return AvatarTable[AvatarsRowNum].StanceOverride[stance];
+	const AvatarStruct& row = AvatarTable[AvatarsRowNum];
+	const unsigned char alternative = useAlternative ? row.StanceAlternative[stance] : 0;
+	return row.StanceOverride[alternative ? alternative : stance];
 }
 /*
  * For some actors (Arundel, FFG, fire giants) a new stance requires a
@@ -1027,6 +1037,11 @@ const CharAnimations::PartAnim* CharAnimations::GetAnimation(unsigned char stanc
 
 	//for paletted dragon animations, we need the stance id
 	stanceID = nextStanceID = stance;
+	if (stance != requestedStanceID) {
+		// eg. a new blow
+		requestedStanceID = stance;
+		useAlternative = RAND(0, 1) == 1;
+	}
 	int AnimType = GetAnimType();
 
 	//alter stance here if it is missing and you know a substitute
@@ -1798,7 +1813,7 @@ void CharAnimations::AddVHR2Suffix(ResRef& dest, unsigned char stance,
 			break;
 
 		case IE_ANI_SHOOT:
-			dest.Append("g24");
+			dest.Append("g23");
 			Cycle += 27;
 			break;
 
@@ -1991,6 +2006,7 @@ void CharAnimations::AddFF2Suffix(ResRef& dest, unsigned char stance,
 
 		case IE_ANI_READY:
 		case IE_ANI_AWAKE:
+		case IE_ANI_SHOOT: // no pictures
 			dest.Append("g102");
 			Cycle += 9;
 			break;
@@ -2210,6 +2226,7 @@ void CharAnimations::AddSixSuffix(ResRef& dest, unsigned char stance,
 			break;
 
 		case IE_ANI_READY:
+		case IE_ANI_SHOOT: // no pictures
 		case IE_ANI_HIDE: //could be wrong
 			dest.Append("g2");
 			Cycle = 16 + Orient;
@@ -2518,17 +2535,21 @@ void CharAnimations::AddLRSuffix2(ResRef& dest, unsigned char stance,
 {
 	switch (stance) {
 		case IE_ANI_ATTACK:
-		case IE_ANI_ATTACK_BACKSLASH:
 		case IE_ANI_ATTACK_SLASH:
-		case IE_ANI_ATTACK_JAB:
+		case IE_ANI_ATTACK_JAB: //there is no third attack animation
 			dest.Append("g2");
 			EquipData.Suffix = "g2";
 			Cycle = Orient / 2;
 			break;
-		case IE_ANI_SHOOT:
+		case IE_ANI_ATTACK_BACKSLASH:
 			dest.Append("g2");
 			EquipData.Suffix = "g2";
 			Cycle = 8 + Orient / 2;
+			break;
+		case IE_ANI_SHOOT:
+			dest.Append("g2");
+			EquipData.Suffix = "g2";
+			Cycle = 16 + Orient / 2;
 			break;
 		case IE_ANI_WALK:
 			dest.Append("g1");
@@ -2574,6 +2595,11 @@ void CharAnimations::AddLRSuffix2(ResRef& dest, unsigned char stance,
 	if (Orient > 9) {
 		dest.Append("e");
 		EquipData.Suffix.Append("e");
+	}
+	// only slimes, basilisks and a few others have pictures of spitting
+	if (stance == IE_ANI_SHOOT) {
+		auto af = gamedata->GetFactoryResourceAs<const AnimationFactory>(dest, IE_BAM_CLASS_ID, true);
+		if (af && af->GetCycleCount() <= Cycle) Cycle -= 16;
 	}
 	EquipData.Cycle = Cycle;
 }
@@ -2642,6 +2668,7 @@ void CharAnimations::AddLRSuffix(ResRef& dest, unsigned char stance,
 	switch (stance) {
 		case IE_ANI_ATTACK:
 		case IE_ANI_ATTACK_SLASH:
+		case IE_ANI_ATTACK_JAB: //there is no third attack animation
 			dest.Append("g2");
 			EquipData.Suffix = "g2";
 			Cycle = Orient / 2;
@@ -2652,7 +2679,6 @@ void CharAnimations::AddLRSuffix(ResRef& dest, unsigned char stance,
 			EquipData.Suffix = "g2";
 			Cycle = 8 + Orient / 2;
 			break;
-		case IE_ANI_ATTACK_JAB:
 		case IE_ANI_SHOOT:
 			dest.Append("g2");
 			EquipData.Suffix = "g2";
@@ -2727,11 +2753,11 @@ void CharAnimations::AddLR3Suffix(ResRef& dest, unsigned char stance,
 	switch (stance) {
 		case IE_ANI_ATTACK:
 		case IE_ANI_ATTACK_SLASH:
+		case IE_ANI_ATTACK_JAB: //there is no third attack animation
 			dest.Append("g2");
 			Cycle = Orient / 2;
 			break;
 		case IE_ANI_ATTACK_BACKSLASH:
-		case IE_ANI_ATTACK_JAB: //there is no third attack animation
 			dest.Append("g2");
 			Cycle = 8 + Orient / 2;
 			break;
@@ -2788,19 +2814,25 @@ void CharAnimations::AddMMRSuffix(ResRef& dest, unsigned char stance,
 		Cycle = Orient / 2;
 	}
 
+	// the second and the third attack are the other way round in the iwds
+	const bool iwd = core->HasFeature(GFFlags::IWD_REST_SPAWNS) || core->HasFeature(GFFlags::RULES_3ED);
+
 	switch (stance) {
 		case IE_ANI_ATTACK:
 		case IE_ANI_ATTACK_SLASH:
-		case IE_ANI_ATTACK_BACKSLASH:
 			dest.Append("a1");
+			break;
+
+		case IE_ANI_ATTACK_BACKSLASH:
+			dest.Append(StringView(iwd ? "a3" : "a2"));
+			break;
+
+		case IE_ANI_ATTACK_JAB:
+			dest.Append(StringView(iwd ? "a2" : "a3"));
 			break;
 
 		case IE_ANI_SHOOT:
 			dest.Append("a4");
-			break;
-
-		case IE_ANI_ATTACK_JAB:
-			dest.Append("a2");
 			break;
 
 		case IE_ANI_AWAKE:
