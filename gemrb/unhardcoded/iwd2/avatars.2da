@@ -416,7 +416,7 @@
 0xEF50     MKG1       MKG1       MKG1       MKG1       9          2          1          *
 0xEF60     MKG2       MKG2       MKG2       MKG2       9          2          1          *
 0xEF70     MKG3       MKG3       MKG3       MKG3       9          2          1          *
-0xEF92     MWIL       MWIL       MWIL       MWIL       9          2          1          *
+0xEF91     MWIL       MWIL       MWIL       MWIL       9          2          1          *
 0xEFA3     MGEN       MGEN       MGEN       MGEN       9          2          1          *
 0xEFB3     MGEN       MGEN       MGEN       MGEN       9          3          1          *
 0xEFC3     MGEN       MGEN       MGEN       MGEN       9          4          1          *
