@@ -353,8 +353,14 @@ int CharAnimations::GetActorPartCount() const
 			}
 			return 4;
 		default:
-			return 1;
+			return HasGlowLayer() ? 2 : 1;
 	}
+}
+
+// the light of some glowing creatures has pictures of its own, which are drawn over the body
+bool CharAnimations::HasGlowLayer() const
+{
+	return GetFlags() & AV_GLOW && AvatarTable[AvatarsRowNum].Prefixes[1] != AvatarTable[AvatarsRowNum].Prefixes[0];
 }
 
 int CharAnimations::GetTotalPartCount() const
@@ -380,7 +386,7 @@ int CharAnimations::GetTotalPartCount() const
 const ResRef& CharAnimations::GetArmourLevel(int ArmourLevel) const
 {
 	//ignore ArmourLevel for the static pst anims (all sprites are displayed)
-	if (AvatarTable[AvatarsRowNum].AnimationType == IE_ANI_PST_GHOST) {
+	if (AvatarTable[AvatarsRowNum].AnimationType == IE_ANI_PST_GHOST || HasGlowLayer()) {
 		ArmourLevel = 0;
 	}
 	return AvatarTable[AvatarsRowNum].Prefixes[ArmourLevel];
@@ -390,7 +396,7 @@ void CharAnimations::SetArmourLevel(int ArmourLevel)
 {
 	if (AvatarsRowNum == ~0u) return;
 	//ignore ArmourLevel for the static pst anims (all sprites are displayed)
-	if (AvatarTable[AvatarsRowNum].AnimationType == IE_ANI_PST_GHOST) {
+	if (AvatarTable[AvatarsRowNum].AnimationType == IE_ANI_PST_GHOST || HasGlowLayer()) {
 		ArmourLevel = 0;
 	}
 	ResRefBase = AvatarTable[AvatarsRowNum].Prefixes[ArmourLevel];
@@ -701,6 +707,8 @@ Holder<Palette> CharAnimations::GetPartPalette(int part) const
 	}
 	// always use unmodified BAM palette for the supporting part
 	else if (GetAnimType() == IE_ANI_TWO_PIECE && part == 1)
+		return nullptr;
+	else if (HasGlowLayer() && part == 1)
 		return nullptr;
 	else if (part == actorPartCount)
 		type = PaletteType::WEAPON;
@@ -1039,7 +1047,7 @@ const CharAnimations::PartAnim* CharAnimations::GetAnimation(unsigned char stanc
 			equipment = EquipResRefData();
 
 			//we need this long for special anims
-			NewResRef = ResRefBase;
+			NewResRef = part && HasGlowLayer() ? AvatarTable[AvatarsRowNum].Prefixes[part] : ResRefBase;
 			GetAnimResRef(stanceID, Orient, NewResRef, Cycle, part, equipment);
 		} else {
 			// Equipment animation parts
@@ -1109,7 +1117,7 @@ const CharAnimations::PartAnim* CharAnimations::GetAnimation(unsigned char stanc
 				if (palette) PartPalettes[ptype] = MakeHolder<Palette>(*palette);
 				// ...and setup the colours properly
 				SetupColors(ptype);
-			} else if (ptype == PaletteType::MAIN) {
+			} else if (ptype == PaletteType::MAIN && !(part && HasGlowLayer())) {
 				MaybeUpdatePalette(PaletteType::MAIN, *newanim);
 			}
 		} else if (part == actorPartCount) {
@@ -1133,6 +1141,9 @@ const CharAnimations::PartAnim* CharAnimations::GetAnimation(unsigned char stanc
 
 		//animation is affected by game flags
 		newanim->gameAnimation = true;
+		if (GetFlags() & AV_GLOW && part >= actorPartCount - 1) {
+			newanim->flags |= Animation::Flags::BlendBlack;
+		}
 		if (lastFrameOnly) {
 			newanim->SetFrame(newanim->GetFrameCount() - 1);
 		} else {

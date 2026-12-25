@@ -239,8 +239,8 @@
 0x7F38     MEYE       MEYE       MEYE       MEYE       19         2          1          *
 0x7F39     MMST       MMST       MMST       MMST       19         2          1          *
 0x7F3A     NIRO       NIRO       NIRO       NIRO       4          2          1          *
-0x7F3B     MSOL       MSOL       MSOL       MSOL       4          2          1          *
-0x7F3C     MASL       MASL       MASL       MASL       4          2          1          *
+0x7F3B     MSOL       MSOG       MSOL       MSOL       4          2          1          +
+0x7F3C     MASL       MASG       MASL       MASL       4          2          1          +
 0x7F3D     MMEL       MMEL       MMEL       MMEL       21         2          1          *
 0x7F3E     MFIG       MFIG       MFIG       MFIG       4          3          1          +
 0x8000     MGNL       MGNL       MGNL       MGNL       2          2          0          +

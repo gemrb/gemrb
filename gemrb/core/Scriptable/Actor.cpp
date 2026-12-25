@@ -8434,14 +8434,23 @@ void Actor::DrawActorSprite(const Point& p, BlitFlags flags,
 		const auto& anim = part.first;
 		auto& palette = part.second;
 
+		BlitFlags partFlags = flags;
+		Color partTint = tint;
+		if (bool(anim->flags & Animation::Flags::BlendBlack)) {
+			partFlags |= BlitFlags::ONE_MINUS_DST;
+			// opacity doesn't matter then, so make it darker instead
+			partTint = Color(tint.r * tint.a / 255, tint.g * tint.a / 255, tint.b * tint.a / 255, tint.a);
+		} else if (anims->HasGlowLayer()) {
+			// their light replaces the colours of the body, it isn't added to them
+			partTint = Color(0, 0, 0, tint.a);
+		}
+
 		Holder<Sprite2D> currentFrame = anim->CurrentFrame();
 		if (currentFrame) {
 			if (palette) {
 				palette->TranslucentShadowColor(CFGCache.translucentShadows);
-				VideoDriver->BlitGameSpriteWithPalette(currentFrame, palette, p, flags, tint);
-			} else {
-				VideoDriver->BlitGameSpriteWithPalette(currentFrame, palette, p, flags, tint);
 			}
+			VideoDriver->BlitGameSpriteWithPalette(currentFrame, palette, p, partFlags, partTint);
 		}
 	}
 }

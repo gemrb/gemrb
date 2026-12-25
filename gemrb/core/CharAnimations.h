@@ -100,6 +100,7 @@ namespace GemRB {
 //special flags
 #define AV_NO_BODY_HEAT    1
 #define AV_TRANSLUCENT     2
+#define AV_GLOW            4 // adds its light to the background
 #define AV_BUFFET_IMMUNITY 0x1000
 #define AV_NO_HELMET       0x2000
 
@@ -216,6 +217,7 @@ public:
 	int GetBloodColor() const;
 	unsigned int GetFlags() const;
 	bool HasOwnWeapons() const;
+	bool HasGlowLayer() const;
 	const ResRef& GetWalkSound() const;
 	int GetWalkSoundCount() const;
 	const ResRef& GetArmourLevel(int ArmourLevel) const;
