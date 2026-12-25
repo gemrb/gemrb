@@ -8669,13 +8669,10 @@ void Actor::UpdateDrawingRegion()
 	}
 
 	if (Modified[IE_STATE_ID] & STATE_BLUR) {
-		orient_t face = GetOrientation();
-		int blurx = (OrientdX[face] * (int) Modified[IE_MOVEMENTRATE]) / 20;
-		int blury = (OrientdY[face] * (int) Modified[IE_MOVEMENTRATE]) / 20;
-
 		Region blurBox = BBox;
-		blurBox.x -= blurx * 3;
-		blurBox.y -= blury * 3;
+		const Point step = GetBlurStep();
+		blurBox.x += step.x * 3;
+		blurBox.y += step.y * 3;
 
 		box.ExpandToRegion(blurBox);
 	}
@@ -8689,6 +8686,31 @@ void Actor::UpdateDrawingRegion()
 
 	// drawingRegion is the the box containing all gfx attached to the actor
 	drawingRegion = box;
+}
+
+// The distance from one copy of a blurred actor to the next. They lie behind
+// the actor and further apart, the faster it can move.
+Point Actor::GetBlurStep() const
+{
+	const orient_t face = GetOrientation();
+	int rate = Modified[IE_MOVEMENTRATE];
+	// haste and slowness only change the distance in iwd2
+	const bool paced = Modified[IE_STATE_ID] & (STATE_HASTED | STATE_SLOWED);
+	if (paced && !core->HasFeature(GFFlags::RULES_3ED)) {
+		rate = BaseStats[IE_MOVEMENTRATE];
+	}
+
+	// north-south distances are foreshortened to three quarters
+	if (IsInMovingStance()) {
+		return Point(-OrientdX[face] * rate / 20, -OrientdY[face] * rate * 3 / 80);
+	}
+
+	// those who stand only use the eight main directions
+	const orient_t main = ReduceToHalf(face);
+	Point step;
+	if (OrientdX[main]) step.x = OrientdX[main] < 0 ? (rate + 1) / 2 : -(rate / 2);
+	if (OrientdY[main]) step.y = OrientdY[main] < 0 ? rate * 3 / 8 : -(rate * 3 / 8);
+	return step;
 }
 
 Region Actor::DrawingRegion() const
@@ -8725,7 +8747,7 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 	} else if (State & STATE_BLUR) {
 		//can't move this, because there is permanent blur state where
 		//there is no effect (just state bit)
-		trans = 160;
+		trans = std::max<uint8_t>(trans, 180);
 	}
 
 	// slimes, air elementals and shadows are half transparent by themselves;
@@ -8773,17 +8795,16 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 		return; // something is wrong, ignore the rest of the vvcs
 	}
 
-	orient_t face = GetOrientation();
 	// Drawing the actor:
 	// * mirror images:
 	//     Drawn without transparency, unless fully invisible.
 	//     Order: W, E, N, S, NW, SE, NE, SW
+	// * actor itself
 	// * blurred copies (3 of them)
 	//     Drawn with transparency.
 	//     distance between copies depends on IE_MOVEMENTRATE
 	//     TODO: actually, the direction is the real movement direction,
 	//	not the (rounded) direction given Face
-	// * actor itself
 	//
 	//comments by Avenger:
 	// currently we don't have a real direction, but the orientation field
@@ -8814,21 +8835,6 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 		}
 	}
 
-	// blur sprites behind the actor
-	int blurdx = (OrientdX[face] * (int) Modified[IE_MOVEMENTRATE]) / 20;
-	int blurdy = (OrientdY[face] * (int) Modified[IE_MOVEMENTRATE]) / 20;
-	Point blurPos = drawPos;
-	if (State & STATE_BLUR) {
-		if (face < 4 || face >= 12) {
-			blurPos -= Point(4 * blurdx, 4 * blurdy);
-			for (int i = 0; i < 3; ++i) {
-				blurPos += Point(blurdx, blurdy);
-				// FIXME: I don't think we ought to draw blurs that are behind a wall that the actor is in front of
-				DrawActorSprite(blurPos, flags, currentStance.anim, tint);
-			}
-		}
-	}
-
 	if (!currentStance.shadow.empty()) {
 		DrawActorSprite(drawPos, flags, currentStance.shadow, tint);
 	}
@@ -8849,13 +8855,14 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 	// actor itself
 	DrawActorSprite(drawPos, flags, currentStance.anim, tint);
 
-	// blur sprites in front of the actor
+	// blur sprites are drawn over the actor, even if they lie behind it
 	if (State & STATE_BLUR) {
-		if (face >= 4 && face < 12) {
-			for (int i = 0; i < 3; ++i) {
-				blurPos -= Point(blurdx, blurdy);
-				DrawActorSprite(blurPos, flags, currentStance.anim, tint);
-			}
+		const Point blurStep = GetBlurStep();
+		Point blurPos = drawPos;
+		for (int i = 0; i < 3; ++i) {
+			blurPos += blurStep;
+			// FIXME: I don't think we ought to draw blurs that are behind a wall that the actor is in front of
+			DrawActorSprite(blurPos, flags, currentStance.anim, tint);
 		}
 	}
 

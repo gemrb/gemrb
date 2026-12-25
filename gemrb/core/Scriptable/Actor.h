@@ -593,6 +593,7 @@ private:
 
 	bool AdvanceAnimations();
 	void UpdateDrawingRegion();
+	Point GetBlurStep() const;
 	/* applies modal spell etc, if needed */
 	void UpdateModalState(ieDword gameTime);
 
