@@ -1432,11 +1432,7 @@ static int fx_shroud_of_flame(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 
 	EXTSTATE_SET(EXTSTATE_SHROUD);
 	//directly modifying the color of the target
-	if (fx->Parameter2 == 1) {
-		target->SetColorMod(0xff, RGBModifier::ADD, -1, Color(0, 0, 0x96, 0));
-	} else {
-		target->SetColorMod(0xff, RGBModifier::ADD, -1, Color(0x96, 0, 0, 0));
-	}
+	target->SetColorMod(0xff, RGBModifier::ADD, -1, Color(0x96, 0, 0, 0));
 
 	//timing
 	if ((fx->Parameter4 == time) || (time % core->Time.round_size)) {
