@@ -186,7 +186,14 @@ void Inventory::AddSlotEffects(ieDword index)
 
 	ieWord gradient = itm->GetWieldedGradient();
 	if (gradient != 0xffff) {
-		Owner->SetBase(IE_COLORS, gradient);
+		// pst: only the colour slot of the weapon, not eg. the hair or the clothes
+		constexpr ieByte weaponLocation = 0x80;
+		for (int i = 0; i < 6; ++i) {
+			if (Owner->ignoredFields.pstColorBytes[3 + i] == weaponLocation) {
+				Owner->SetBase(IE_COLORS + i, gradient);
+				break;
+			}
+		}
 	}
 
 	//get the equipping effects
