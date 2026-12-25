@@ -1003,6 +1003,7 @@ void ChangeAnimationCore(Actor* src, const ResRef& replacement, bool effect)
 	tar->maxWalkDistance = src->maxWalkDistance;
 	// equipping effects don't expire on their own here, so do it manually
 	tar->fxqueue = src->fxqueue;
+	tar->fxqueue.SetOwner(tar);
 	tar->fxqueue.RemoveEquippingEffects(0xffffffff);
 
 	src->DestroySelf();
