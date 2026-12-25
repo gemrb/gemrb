@@ -1441,7 +1441,15 @@ const int* CharAnimations::GetZOrder(unsigned char Orient) const
 		case IE_ANI_TWENTYTWO:
 			return zOrder_8[Orient / 2];
 		case IE_ANI_FOUR_FILES:
-			return nullptr; // FIXME
+		case IE_ANI_FOUR_FILES_2:
+			// there are pictures of only 8 directions
+			Orient &= ~1;
+			// the weapon is behind the body when it is in the far hand or when the actor is seen from behind;
+			// bows are held in the left hand, everything else in the right one
+			if (Orient == 8 || (toupper(WeaponRef[0]) == 'B' ? Orient > 8 : Orient > 2 && Orient < 8)) {
+				return zOrder_TwoPiece;
+			}
+			return nullptr;
 		case IE_ANI_TWO_PIECE:
 			return zOrder_TwoPiece;
 		default:
@@ -2486,8 +2494,15 @@ void CharAnimations::GetLREquipmentRef(ResRef& dest, unsigned char& Cycle,
 				       AnimRef equipRef, bool /*offhand*/,
 				       const EquipResRefData& equip) const
 {
+	// the only swords are long ones (S1) and, in the hands of kobolds, short ones (SS)
+	// there are no pictures for anything else with that letter, eg. slings (SL) or spears (SP)
+	if (equipRef[0] == 'S' && equipRef[1] != (ResRefBase == "MKOB" ? 'S' : '1')) return;
+	// claws and fists (H6) aren't halberds (HB)
+	if (equipRef[0] == 'H' && equipRef[1] != 'B') return;
+
 	Cycle = equip.Cycle;
-	dest.Format("{}{}{}", ResRefBase, equipRef, equip.Suffix);
+	// only the first letter of the look is part of the name, eg. mhobbg1 for a bow (BW)
+	dest.Format("{}{}{}", ResRefBase, equipRef[0], equip.Suffix);
 }
 
 //Only for the ogre animation (MOGR)
