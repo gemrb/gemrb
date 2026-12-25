@@ -73,12 +73,12 @@ void Movable::SetStance(unsigned int arg)
 	SetStanceDirect(arg);
 
 	if (StanceID == IE_ANI_ATTACK) {
-		// Set stance to a random attack animation
+		// Set stance to a random attack animation: overhand, backhand or thrust
 		int random = RAND(0, 99);
 		if (random < AttackMovements[0]) {
-			SetStanceDirect(IE_ANI_ATTACK_BACKSLASH);
-		} else if (random < AttackMovements[0] + AttackMovements[1]) {
 			SetStanceDirect(IE_ANI_ATTACK_SLASH);
+		} else if (random < AttackMovements[0] + AttackMovements[1]) {
+			SetStanceDirect(IE_ANI_ATTACK_BACKSLASH);
 		} else {
 			SetStanceDirect(IE_ANI_ATTACK_JAB);
 		}
