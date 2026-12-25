@@ -962,7 +962,7 @@ public:
 	void SetFeat(Feat feat, BitOp mode);
 	void SetFeatValue(Feat idx, int value, bool init = true);
 	void SetUsedWeapon(AnimRef, const std::array<ieWord, 3>& meleeAnimation,
-			   unsigned char WeaponType = IE_ANI_WEAPON_INVALID);
+			   unsigned char WeaponType = IE_ANI_WEAPON_INVALID, bool leftHanded = false);
 	void SetUsedShield(AnimRef, unsigned char WeaponType = IE_ANI_WEAPON_INVALID);
 	void SetUsedHelmet(AnimRef);
 	void SetupFist();

@@ -1980,7 +1980,9 @@ void Inventory::UpdateWeaponAnimation()
 	if (header) meleeAnimation = header->MeleeAnimation;
 	if (itm)
 		gamedata->FreeItem(itm, Slot->ItemResRef, false);
-	Owner->SetUsedWeapon(AnimationType, meleeAnimation, WeaponType);
+	// bows are held in the left hand
+	bool leftHanded = Slot->Flags & IE_INV_ITEM_BOW;
+	Owner->SetUsedWeapon(AnimationType, meleeAnimation, WeaponType, leftHanded);
 }
 
 //this function will also check disabled slots (if that feature will be imped)

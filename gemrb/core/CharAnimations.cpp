@@ -47,6 +47,18 @@ static const int zOrder_8[8][4] = {
 	{ 2, 0, 3, 1 }
 };
 
+// for weapons that are held in the left hand (bows)
+static const int zOrder_8Left[8][4] = {
+	{ 0, 3, 2, 1 },
+	{ 0, 3, 2, 1 },
+	{ 0, 3, 2, 1 },
+	{ 0, 3, 2, 1 },
+	{ 1, 2, 0, 3 },
+	{ 1, 0, 3, 2 },
+	{ 1, 0, 3, 2 },
+	{ 1, 0, 3, 2 }
+};
+
 struct EquipResRefData {
 	ResRef Suffix;
 	unsigned char Cycle;
@@ -434,9 +446,10 @@ void CharAnimations::SetHelmetRef(AnimRef ref)
 	ModPartPalettes[PaletteType::HELMET] = nullptr;
 }
 
-void CharAnimations::SetWeaponRef(AnimRef ref)
+void CharAnimations::SetWeaponRef(AnimRef ref, bool leftHanded)
 {
 	WeaponRef = ref;
+	leftHandedWeapon = leftHanded;
 
 	// TODO: Only drop weapon anims?
 	DropAnims();
@@ -1486,8 +1499,11 @@ const int* CharAnimations::GetZOrder(unsigned char Orient) const
 {
 	switch (GetAnimType()) {
 		case IE_ANI_CODE_MIRROR:
+			// the eastern orientations are mirrored, so the left hand is always the near one
+			if (leftHandedWeapon && Orient != 8) return zOrder_Mirror16[0];
 			return zOrder_Mirror16[Orient];
 		case IE_ANI_TWENTYTWO:
+			if (leftHandedWeapon) return zOrder_8Left[Orient / 2];
 			return zOrder_8[Orient / 2];
 		case IE_ANI_FOUR_FILES:
 		case IE_ANI_FOUR_FILES_2:

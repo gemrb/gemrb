@@ -183,7 +183,8 @@ public:
 	void SetRangedType(int Ranged);
 	void SetWeaponType(unsigned char WeaponType);
 	void SetHelmetRef(AnimRef ref);
-	void SetWeaponRef(AnimRef ref);
+	void SetWeaponRef(AnimRef ref, bool leftHanded = false);
+	bool IsWeaponLeftHanded() const { return leftHandedWeapon; }
 	void SetOffhandRef(AnimRef ref);
 	void SetColors(const ieDword* Colors);
 	void CheckColorMod();
@@ -292,6 +293,7 @@ private:
 
 	AnimRef HelmetRef;
 	AnimRef WeaponRef;
+	bool leftHandedWeapon = false;
 	AnimRef OffhandRef;
 };
 

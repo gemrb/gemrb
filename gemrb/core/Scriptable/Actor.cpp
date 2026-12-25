@@ -349,8 +349,10 @@ void Actor::SetAnimationID(stat_t animID)
 	//if the palette is locked, then it will be transferred to the new animation
 	Holder<Palette> recover = nullptr;
 	ResRef paletteResRef;
+	bool leftHandedWeapon = false;
 	ClearCurrentStanceAnims();
 	if (anims) {
+		leftHandedWeapon = anims->IsWeaponLeftHanded();
 		if (anims->lockPalette) {
 			recover = anims->PartPalettes[PaletteType::MAIN];
 		}
@@ -379,7 +381,7 @@ void Actor::SetAnimationID(stat_t animID)
 	}
 	anims->SetOffhandRef(ShieldRef);
 	anims->SetHelmetRef(HelmetRef);
-	anims->SetWeaponRef(WeaponRef);
+	anims->SetWeaponRef(WeaponRef, leftHandedWeapon);
 
 	//if we have a recovery palette, then set it back
 	assert(anims->PartPalettes[PaletteType::MAIN] == nullptr);
@@ -10079,13 +10081,13 @@ void Actor::ClearCurrentStanceAnims()
 	currentStance.shadow.clear();
 }
 
-void Actor::SetUsedWeapon(AnimRef AnimationType, const std::array<ieWord, 3>& meleeAnimation, unsigned char wt)
+void Actor::SetUsedWeapon(AnimRef AnimationType, const std::array<ieWord, 3>& meleeAnimation, unsigned char wt, bool leftHanded)
 {
 	WeaponRef = AnimationType;
 	if (!anims)
 		return;
 
-	anims->SetWeaponRef(AnimationType);
+	anims->SetWeaponRef(AnimationType, leftHanded);
 	anims->SetWeaponType(wt);
 	AdvanceAnimations(); // clear and recreate stance anims (the latter is needed for TNO to start on the table)
 	SetAttackMoveChances(meleeAnimation);

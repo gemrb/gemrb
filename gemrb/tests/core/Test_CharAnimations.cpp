@@ -23,6 +23,30 @@ protected:
 	}
 };
 
+// bows are held in the left hand, all the other weapons in the right one
+TEST_F(CharAnimationsTest, BowsAreDrawnInFrontOfTheBody)
+{
+	// is the weapon (1) drawn after the body (0)?
+	auto isInFront = [](const CharAnimations& anims, unsigned char orient) {
+		const int* order = anims.GetZOrder(orient);
+		for (int i = 0; i < 4; i++) {
+			if (order[i] == 0) return true;
+			if (order[i] == 1) return false;
+		}
+		return false;
+	};
+
+	CharAnimations anims(0xc800, 0); // the eastern orientations are the mirrored western ones
+	for (unsigned char orient = 0; orient < MAX_ORIENT; orient++) {
+		anims.SetWeaponRef(AnimRef("S1"), false);
+		bool side = orient > 3 && orient < 13;
+		EXPECT_EQ(isInFront(anims, orient), !side) << int(orient);
+
+		anims.SetWeaponRef(AnimRef("BW"), true);
+		EXPECT_EQ(isInFront(anims, orient), orient != N) << int(orient);
+	}
+}
+
 // each colour stat holds the body gradient in its lowest byte and the weapon,
 // offhand and helmet gradients in the next three (see Actor::SetColor)
 TEST_F(CharAnimationsTest, GearPartsUseTheirOwnColorBytes)
