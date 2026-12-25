@@ -53,7 +53,7 @@
 0x5012     CDMC1      CDMC2      CDMC3      CDMC4      6          2          0          S
 0x5013     CIFC1      CIFC2      CIFC3      CIFC4      6          2          0          S
 0x5100     CHMF1      CHMF2      CHMF3      CHMF4      6          2          0          L
-0x5101     CEMF1      CEMF2      CEMF3      CHMF4      6          2          0          M
+0x5101     CEMF1      CEMF2      CEMF3      CEMF4      6          2          0          M
 0x5102     CDMF1      CDMF2      CDMF3      CDMF4      6          2          0          S
 0x5103     CIMF1      CIMF2      CIMF3      CIMF4      6          2          0          S
 0x5110     CHFF1      CHFF2      CHFF3      CHFF4      6          2          0          L
@@ -125,11 +125,11 @@
 0x6314     CIFT1      CIFT2      CIFT2      CIFT2      6          2          0          S
 0x6315     CHFT1      CHFT2      CHFT2      CHFT2      6          2          0          L
 0x6400     UDRZ1      UDRZ1      UDRZ1      UDRZ1      6          2          0          *
-0x6401     UELM1      UELM1      UELM1      UELM1      6          2          1          *
-0x6402     CMNK1      CMNK1      CMNK1      CMNK1      6          2          0          *
-0x6403     MSKL1      MSKL1      MSKL1      MSKL1      6          2          1          M
+0x6401     UELM1      UELM1      UELM1      UELM1      6          2          1          L
+0x6402     CMNK1      CMNK1      CMNK1      CMNK1      6          2          0          M
+0x6403     MSKL1      MSKL1      MSKL1      MSKL1      6          2          0          M
 0x6404     USAR1      USAR1      USAR1      USAR1      6          2          1          *
-0x6405     MDGU1      MDGU1      MDGU1      MDGU1      6          2          0          M
+0x6405     MDGU1      MDGU1      MDGU1      MDGU1      6          2          0          L
 0x6406     MDGU1      MDGU1      MDGU1      MDGU1      6          2          0          L
 0x6500     CHMM1      CHMC2      CHMC3      CHMC4      0          2          0          *
 0x6510     CHFM1      CHFC2      CHFC3      CHFC4      0          2          0          *
@@ -155,8 +155,8 @@
 0x7501     MDOP       MDOP       MDOP       MDOP       14         2          GR         *
 0x7600     METT       METT       METT       METT       14         2          1          *
 0x7700     MGHL       MGHL       MGHL       MGHL       14         2          1          *
-0x7701     MGHL       MGHL       MGHL       MGHL       14         2          1          *
-0x7702     MGHL       MGHL       MGHL       MGHL       14         2          RE         *
+0x7701     MGHL       MGHL       MGHL       MGHL       14         2          RE         *
+0x7702     MGHL       MGHL       MGHL       MGHL       14         2          GA         *
 0x7703     MGHL       MGHL       MGHL       MGHL       14         2          GA         *
 0x7704     MSHD       MSHD       MSHD       MSHD       4          2          1          *
 0x7800     MGIB       MGIB       MGIB       MGIB       14         2          1          *

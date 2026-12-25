@@ -1023,7 +1023,7 @@ const CharAnimations::PartAnim* CharAnimations::GetAnimation(unsigned char stanc
 					GetEquipmentResRef(OffhandRef, true, NewResRef, Cycle, equipment);
 				}
 			} else if (part == actorPartCount + 2) {
-				if (HelmetRef[0] == 0) continue;
+				if (HelmetRef[0] == 0 || GetFlags() & AV_NO_HELMET) continue;
 				// helmet
 				GetEquipmentResRef(HelmetRef, false, NewResRef, Cycle, equipment);
 			}

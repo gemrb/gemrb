@@ -54,7 +54,7 @@
 0x5012     CDMB1      CDMB2      CDMB3      CDMC4      0          2          0          S
 0x5013     CIFB1      CIFB2      CIFB3      CIFC4      0          2          0          S
 0x5100     CHMB1      CHMB2      CHMB3      CHMF4      0          2          0          L
-0x5101     CEMB1      CEMB2      CEMB3      CHMF4      0          2          0          M
+0x5101     CEMB1      CEMB2      CEMB3      CEMF4      0          2          0          M
 0x5102     CDMB1      CDMB2      CDMB3      CDMF4      0          2          0          S
 0x5103     CIMB1      CIMB2      CIMB3      CIMF4      0          2          0          S
 0x5110     CHFB1      CHFB2      CHFB3      CHFF4      0          2          0          N
@@ -130,7 +130,7 @@
 0x6402     CMNK1      CMNK1      CMNK1      CMNK1      6          2          0          M
 0x6403     MSKL1      MSKL1      MSKL1      MSKL1      6          2          0          M
 0x6404     USAR1      USAR1      USAR1      USAR1      6          2          1          *
-0x6405     MDGU1      MDGU1      MDGU1      MDGU1      6          2          0          M
+0x6405     MDGU1      MDGU1      MDGU1      MDGU1      6          2          0          L
 0x6406     MDGU1      MDGU1      MDGU1      MDGU1      6          2          0          L
 0x6500     CHMM1      CHMB2      CHMB3      CHMC4      0          2          0          L
 0x6510     CHFM1      CHFB2      CHFB3      CHFC4      0          2          0          N
