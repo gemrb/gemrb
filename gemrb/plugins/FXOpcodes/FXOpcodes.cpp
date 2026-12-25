@@ -1333,7 +1333,8 @@ int fx_set_color_pulse_rgb(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 	EffectQueue::HackColorEffects(target, fx);
 	ieDword location = fx->Parameter2 & 0xff;
 	int speed = (fx->Parameter2 >> 16) & 0xFF;
-	target->SetColorMod(location, RGBModifier::ADD, speed, Color::FromBGRA(fx->Parameter1));
+	// without a speed it is a steady glow
+	target->SetColorMod(location, RGBModifier::ADD, speed ? speed : -1, Color::FromBGRA(fx->Parameter1));
 
 	return FX_APPLIED;
 }
@@ -1342,7 +1343,7 @@ int fx_set_color_pulse_rgb(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 int fx_set_color_pulse_rgb_global(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 {
 	int speed = (fx->Parameter2 >> 16) & 0xFF;
-	target->SetColorMod(0xff, RGBModifier::ADD, speed, Color::FromBGRA(fx->Parameter1));
+	target->SetColorMod(0xff, RGBModifier::ADD, speed ? speed : -1, Color::FromBGRA(fx->Parameter1));
 
 	return FX_APPLIED;
 }
