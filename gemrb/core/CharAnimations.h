@@ -179,6 +179,9 @@ public:
 	unsigned char nextStanceID = 0;
 	unsigned char stanceID = 0;
 	bool autoSwitchOnEnd = false;
+	bool asleep = false; // lying already, so there is no need to fall
+	int twitches = -1; // how often a sleeper is still going to twitch
+	ieDword lastTwitchRoll = 0;
 	bool lockPalette = false; // the body has the colors below, no matter what the stats say
 	bool lockEquipment = false; // and so has the equipment
 	const ieDword* lockedColors = nullptr;
@@ -279,6 +282,7 @@ private:
 			   ResRef& dest, unsigned char& Cycle, int Part, EquipResRefData& equip) const;
 	void GetEquipmentResRef(AnimRef equipRef, bool offhand,
 				ResRef& dest, unsigned char& Cycle, const EquipResRefData& equip) const;
+	void Twitch(const PartAnim& anims);
 	unsigned char MaybeOverrideStance(unsigned char stance) const;
 	void MaybeUpdatePalette(PaletteType type, const Animation& anim);
 
