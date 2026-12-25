@@ -7528,8 +7528,9 @@ int fx_teleport_to_target(Scriptable* /*Owner*/, Actor* target, Effect* /*fx*/)
 		Object oC;
 		oC.objectFields[0] = EA_ENEMY;
 		Targets* tgts = GetAllObjects(map, target, &oC, GA_NO_DEAD, false);
-		if (!tgts) {
+		if (!tgts || !tgts->Count()) {
 			// no enemy to jump to
+			delete tgts;
 			return FX_NOT_APPLIED;
 		}
 		unsigned int rnd = RAND<unsigned int>(1, tgts->Count()) - 1;
