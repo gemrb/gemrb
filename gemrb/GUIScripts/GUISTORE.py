@@ -18,6 +18,7 @@ from ie_stats import *
 from ie_slots import *
 from ie_sounds import *
 from ie_feats import FEAT_MERCANTILE_BACKGROUND
+from ie_spells import SP_DEAD_ONLY
 import CommonTables
 
 StoreWindow = None
@@ -766,12 +767,11 @@ def UpdateStoreHealWindow (Window):
 			Button.SetFlags (IE_GUI_BUTTON_NO_IMAGE, OP_NAND)
 			Button.SetFlags (IE_GUI_BUTTON_PICTURE, OP_OR)
 			dead = GemRB.GetPlayerStat (pc, IE_STATE_ID) & STATE_DEAD
-			# toggle raise dead/resurrect based on state
-			# unfortunately the flags are not set properly in iwd
-			badData = GameCheck.IsIWD1 () or GameCheck.IsIWD2 () or GameCheck.IsPST ()
-			if not badData and (  # 3 - non-living
-							 (dead and Spell["SpellTargetType"] != 3) or \
-							 (not dead and Spell["SpellTargetType"] == 3)):
+			# toggle raise dead/resurrect based on state: target type 3 is non-living,
+			# but some games target all living there, so splspec.2da marks them too
+			# pst marks its dead-targeting spells differently (SP_DEAD), so skip it
+			deadOnly = Spell["SpellTargetType"] == 3 or Spell["SpecialFlags"] & SP_DEAD_ONLY
+			if not GameCheck.IsPST () and bool (dead) != bool (deadOnly):
 				# locked and shaded
 				Button.SetDisabled (True)
 				color = {'r' : 200, 'g' : 0, 'b' : 0, 'a' : 100}

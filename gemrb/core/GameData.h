@@ -59,6 +59,7 @@ enum SpecialSpell {
 	AreaTarget = 32, // any spell that requires their ability header targets changed to area (knock)
 	DeadTarget = 64, // any spell that can target dead actors despite its target type being 1 (pst)
 	NoClone = 128, // any spell that shouldn't be copied to simulacra
+	DeadOnly = 256, // any spell that only works on dead actors (raise dead, resurrection)
 };
 
 struct SurgeSpell {

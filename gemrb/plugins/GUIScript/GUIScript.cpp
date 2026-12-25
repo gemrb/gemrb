@@ -8360,6 +8360,7 @@ is set, nothing will be printed to the console.\n\
   * 'NonHostile'      - is the spell considered hostile?\n\
   * 'SpellResRef'     - the spell's resource reference\n\
   * 'SpellLocation'   - the spell's header ability location\n\
+  * 'SpecialFlags'    - the spell's flags from splspec.2da (SP_* in ie_spells.py)\n\
 \n\
 **See also:** [GetItem](GetItem.md), [Button_SetSpellIcon](Button_SetSpellIcon.md), spell_structure(IESDP)\n\
 ");
@@ -8396,6 +8397,7 @@ static PyObject* GemRB_GetSpell(PyObject* /*self*/, PyObject* args)
 	PyDict_SetItemString(dict, "HeaderFlags", DecRef(PyLong_FromLong, spell->Flags));
 	PyDict_SetItemString(dict, "NonHostile", DecRef(PyLong_FromLong, !(spell->Flags & SF_HOSTILE) && !spell->ContainsDamageOpcode()));
 	PyDict_SetItemString(dict, "SpellResRef", DecRef(PyString_FromResRef, spell->Name));
+	PyDict_SetItemString(dict, "SpecialFlags", DecRef(PyLong_FromLong, std::max(0, gamedata->GetSpecialSpell(resref))));
 	gamedata->FreeSpell(spell, resref, false);
 	return dict;
 }

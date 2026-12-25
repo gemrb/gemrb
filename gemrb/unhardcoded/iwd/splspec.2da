@@ -9,6 +9,8 @@ SPPR401 8      17      0
 SPPR502 8      27      0
 SPPR607 8      999     0
 SPWI207 32     0       0
+SPPR504 256    0       0
+SPPR712 256    0       0
 
 // This table lists spells with special properties or extra data.
 // Columns
@@ -21,6 +23,7 @@ SPWI207 32     0       0
 //   32 - spells that require their ability header targets changed to area (knock)
 //   64 - spells that can target dead actors despite its target type being 1 (pst)
 //  128 - spells that should not be copied to simulacra
+//  256 - spells that only work on dead actors (raise dead, resurrection)
 //
 // - AMOUNT and BONUS_LIMIT are currently only used for healing on rest. The
 //  first holds the expected value of the healing die (eg. 2d8), the other
