@@ -276,19 +276,33 @@ unsigned char CharAnimations::MaybeOverrideStance(unsigned char stance) const
 }
 /*
  * For some actors (Arundel, FFG, fire giants) a new stance requires a
- * different palette to use. Presumably, this is relevant for PaletteType::MAIN only.
+ * different palette to use. The same goes for the weapons they hold, if these have colors of their own.
  */
-void CharAnimations::MaybeUpdateMainPalette(const Animation& anim)
+void CharAnimations::MaybeUpdatePalette(PaletteType type, const Animation& anim)
 {
 	if (previousStanceID != stanceID && GetAnimType() != IE_ANI_TWO_PIECE) {
 		// Test if the palette in question is actually different to the one loaded.
 		Holder<Palette> palette = anim.GetFrame(0)->GetPalette();
-		if (!PartPalettes[PaletteType::MAIN] || *PartPalettes[PaletteType::MAIN] != *palette) {
-			PaletteResRef[UnderType(PaletteType::MAIN)].Reset();
+		if (!PartPalettes[type] || *PartPalettes[type] != *palette) {
+			PaletteResRef[UnderType(type)].Reset();
 
-			if (palette) PartPalettes[PaletteType::MAIN] = MakeHolder<Palette>(*palette);
-			SetupColors(PaletteType::MAIN);
+			if (palette) PartPalettes[type] = MakeHolder<Palette>(*palette);
+			SetupColors(type);
 		}
+	}
+}
+
+// the weapons of some monsters have pictures of their own, which are not dyed
+bool CharAnimations::HasOwnWeapons() const
+{
+	switch (GetAnimType()) {
+		case IE_ANI_CODE_MIRROR_2:
+		case IE_ANI_CODE_MIRROR_3:
+		case IE_ANI_TWO_FILES_3:
+		case IE_ANI_TWO_FILES_3B:
+			return true;
+		default:
+			return false;
 	}
 }
 
@@ -337,6 +351,10 @@ int CharAnimations::GetTotalPartCount() const
 	switch (AvatarTable[AvatarsRowNum].AnimationType) {
 		case IE_ANI_FOUR_FILES:
 		case IE_ANI_FOUR_FILES_2:
+		case IE_ANI_CODE_MIRROR_2:
+		case IE_ANI_CODE_MIRROR_3:
+		case IE_ANI_TWO_FILES_3:
+		case IE_ANI_TWO_FILES_3B:
 			return GetActorPartCount() + 1; // only weapon
 		case IE_ANI_CODE_MIRROR:
 			return GetActorPartCount() + 3; // equipment
@@ -542,6 +560,12 @@ void CharAnimations::SetupColors(PaletteType type)
 		return;
 	}
 
+	// tints and light on everything don't reach the weapons of monsters, glows do
+	if (type == PaletteType::WEAPON && HasOwnWeapons() && (GlobalColorMod.type == RGBModifier::TINT || GlobalColorMod.type == RGBModifier::BRIGHTEN)) {
+		ModPartPalettes[type] = nullptr;
+		return;
+	}
+
 	if (!Colors) {
 		return;
 	}
@@ -572,9 +596,9 @@ void CharAnimations::SetupColors(PaletteType type)
 			PartPalettes[PaletteType::MAIN]->CopyColors(dest, pal32.cbegin(), pal32.cend());
 			dest += size;
 		}
-	} else if (type <= PaletteType::MAIN_5 && paletteType != "0" && !paletteType.IsEmpty()) {
+	} else if ((type <= PaletteType::MAIN_5 || HasOwnWeapons()) && paletteType != "0" && !paletteType.IsEmpty()) {
 		//handling special palettes like MBER_BL (black bear)
-		if (paletteType != "1") {
+		if (type <= PaletteType::MAIN_5 && paletteType != "1") {
 			if (GetAnimType() == IE_ANI_NINE_FRAMES) {
 				PaletteResRef[type].Format("{:.4}_{:.2}{:c}", ResRefBase, paletteType, '1' + UnderType(type));
 			} else if (ResRefBase == "MFIE") { // hack for magic golems
@@ -948,7 +972,10 @@ const CharAnimations::PartAnim* CharAnimations::GetAnimation(unsigned char stanc
 	PartAnim& anims = Anims[stanceID][Orient];
 	if (!anims.empty()) {
 		const auto& anim = anims[0];
-		MaybeUpdateMainPalette(*anim);
+		MaybeUpdatePalette(PaletteType::MAIN, *anim);
+		if (HasOwnWeapons() && anims.back()) {
+			MaybeUpdatePalette(PaletteType::WEAPON, *anims.back());
+		}
 		previousStanceID = stanceID;
 
 		if (lastFrameOnly) {
@@ -1046,12 +1073,14 @@ const CharAnimations::PartAnim* CharAnimations::GetAnimation(unsigned char stanc
 				// ...and setup the colours properly
 				SetupColors(ptype);
 			} else if (ptype == PaletteType::MAIN) {
-				MaybeUpdateMainPalette(*newanim);
+				MaybeUpdatePalette(PaletteType::MAIN, *newanim);
 			}
 		} else if (part == actorPartCount) {
 			if (!PartPalettes[PaletteType::WEAPON]) {
 				PartPalettes[PaletteType::WEAPON] = MakeHolder<Palette>(*newanim->GetFrame(0)->GetPalette());
 				SetupColors(PaletteType::WEAPON);
+			} else if (HasOwnWeapons()) {
+				MaybeUpdatePalette(PaletteType::WEAPON, *newanim);
 			}
 		} else if (part == actorPartCount + 1) {
 			if (!PartPalettes[PaletteType::OFFHAND]) {
@@ -1342,10 +1371,14 @@ void CharAnimations::GetAnimResRef(unsigned char stance,
 
 		case IE_ANI_TWO_FILES_3: //IWD style anims
 			AddMMRSuffix(NewResRef, stance, Cycle, Orient, false);
+			EquipData.Suffix = SubStr(NewResRef, ResRefBase.length());
+			EquipData.Cycle = Cycle;
 			break;
 
 		case IE_ANI_TWO_FILES_3B: //IWD style anims
 			AddMMR2Suffix(NewResRef, stance, Cycle, Orient);
+			EquipData.Suffix = SubStr(NewResRef, ResRefBase.length());
+			EquipData.Cycle = Cycle;
 			break;
 
 		case IE_ANI_TWO_FILES_3C: //IWD style anims
@@ -1387,10 +1420,14 @@ void CharAnimations::GetAnimResRef(unsigned char stance,
 
 		case IE_ANI_CODE_MIRROR_2: //9 orientations
 			AddVHR2Suffix(NewResRef, stance, Cycle, Orient);
+			EquipData.Suffix = SubStr(NewResRef, ResRefBase.length(), 2);
+			EquipData.Cycle = Cycle;
 			break;
 
 		case IE_ANI_CODE_MIRROR_3: // like IE_ANI_CODE_MIRROR_2 but with fewer cycles in g26
 			AddVHR3Suffix(NewResRef, stance, Cycle, Orient);
+			EquipData.Suffix = SubStr(NewResRef, ResRefBase.length(), 2);
+			EquipData.Cycle = Cycle;
 			break;
 
 		case IE_ANI_PST_ANIMATION_1:
@@ -1425,6 +1462,18 @@ void CharAnimations::GetEquipmentResRef(AnimRef equipRef, bool offhand,
 		case IE_ANI_CODE_MIRROR:
 			GetVHREquipmentRef(dest, Cycle, equipRef, offhand, equip);
 			break;
+		case IE_ANI_CODE_MIRROR_2:
+		case IE_ANI_CODE_MIRROR_3:
+			// the weapon keeps the cycles of a whole group in one file, eg. msahg1sp for a spear
+			dest.Format("{}{}{}", ResRefBase, equip.Suffix, equipRef);
+			Cycle = equip.Cycle;
+			break;
+		case IE_ANI_TWO_FILES_3:
+		case IE_ANI_TWO_FILES_3B:
+			// only the first letter of the look is part of the name, eg. mskassd for a sword (S1)
+			dest.Format("{}{}{}", ResRefBase, equipRef[0], equip.Suffix);
+			Cycle = equip.Cycle;
+			break;
 		case IE_ANI_TWENTYTWO:
 			GetMHREquipmentRef(dest, Cycle, equipRef, offhand, equip);
 			break;
@@ -1452,6 +1501,13 @@ const int* CharAnimations::GetZOrder(unsigned char Orient) const
 			return nullptr;
 		case IE_ANI_TWO_PIECE:
 			return zOrder_TwoPiece;
+		case IE_ANI_TWO_FILES_3:
+		case IE_ANI_TWO_FILES_3B:
+			// bg2 draws the weapon behind the body when it is in the far hand or when the actor is seen from behind,
+			// the iwds always draw it on top; there are pictures of only 8 directions
+			if (core->HasFeature(GFFlags::IWD_REST_SPAWNS) || core->HasFeature(GFFlags::RULES_3ED)) return nullptr;
+			Orient &= ~1;
+			return Orient > 2 && Orient < 10 ? zOrder_TwoPiece : nullptr;
 		default:
 			return nullptr;
 	}

@@ -266,7 +266,8 @@ private:
 	void GetEquipmentResRef(AnimRef equipRef, bool offhand,
 				ResRef& dest, unsigned char& Cycle, const EquipResRefData& equip) const;
 	unsigned char MaybeOverrideStance(unsigned char stance) const;
-	void MaybeUpdateMainPalette(const Animation&);
+	void MaybeUpdatePalette(PaletteType type, const Animation& anim);
+	bool HasOwnWeapons() const;
 
 	using AvatarTable_t = std::vector<AvatarStruct>;
 	struct AvatarTableLoader final {
