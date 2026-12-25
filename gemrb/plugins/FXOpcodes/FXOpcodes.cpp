@@ -6179,7 +6179,6 @@ int fx_play_visual_effect(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 			}
 			return FX_APPLIED;
 		}
-		if (!fx->FirstApply) return FX_NOT_APPLIED;
 	}
 
 	auto sca = gamedata->GetScriptedAnimation(fx->Resource, false);
@@ -6189,7 +6188,13 @@ int fx_play_visual_effect(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 		return FX_NOT_APPLIED;
 	}
 
-	if (fx->TimingMode != FX_DURATION_INSTANT_PERMANENT) {
+	// it was already played, only the looping ones on a target are still needed, for example after loading
+	if (fx->Parameter2 && !fx->FirstApply && (fx->Parameter2 == 2 || !(sca->SequenceFlags & IE_VVC_LOOP))) {
+		return FX_NOT_APPLIED;
+	}
+
+	// worn and other permanent effects have no end, so their duration means nothing
+	if (fx->TimingMode == FX_DURATION_INSTANT_LIMITED || fx->TimingMode == FX_DURATION_ABSOLUTE) {
 		sca->SetDefaultDuration(fx->Duration - core->GetGame()->GameTime);
 		if (!(sca->SequenceFlags & IE_VVC_LOOP) && sca->anims[P_HOLD * MAX_ORIENT]) {
 			// shorten effect duration to match vvc; Duration is sensible only for looping or frozen looping vvcs
