@@ -436,6 +436,14 @@ void CharAnimations::SetWeaponType(unsigned char wt)
 
 void CharAnimations::SetHelmetRef(AnimRef ref)
 {
+	// iwd1 items still number the helmets like in bg1, but the newer avatars have other pictures
+	// of them, eg. H4 with a plume instead of wings. The original shows the most similar one.
+	static const AnimRef similarHelmets[] = { "H1", "H1", "H2", "H4", "H2", "H2", "H1", "H3" };
+	if (core->HasFeature(GFFlags::IWD_REST_SPAWNS) && GetAnimType() == IE_ANI_CODE_MIRROR) {
+		if (toupper(ref[0]) == 'H' && ref[1] >= '0' && ref[1] <= '7') {
+			ref = similarHelmets[ref[1] - '0'];
+		}
+	}
 	HelmetRef = ref;
 
 	// Only drop helmet anims?
