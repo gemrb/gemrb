@@ -4648,9 +4648,15 @@ int fx_visual_spell_hit(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 //0x8e Icon:Display
 int fx_display_portrait_icon(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 {
+	PI icon = static_cast<PI>(fx->Parameter2);
+
+	// remove these hacks if turns out to be an unfixed data problem or CheckOpcodeImmunity changes
+	// berserker enrage doesn't even use fx_set_berserk_state
+	if (target->fxqueue.HasEffectWithParamPair(fx_protection_from_display_string_ref, 14782, 0) && icon == PI::CONFUSED) return FX_NOT_APPLIED;
+
 	static EffectRef fx_disable_portrait_icon_ref = { "Icon:Disable", -1 };
 	if (!target->fxqueue.HasEffectWithParam(fx_disable_portrait_icon_ref, fx->Parameter2)) {
-		target->AddPortraitIcon(static_cast<PI>(fx->Parameter2));
+		target->AddPortraitIcon(icon);
 	}
 	return FX_APPLIED;
 }
@@ -6128,6 +6134,9 @@ int fx_play_visual_effect(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 	if (!target || STATE_GET(STATE_DEAD)) {
 		return FX_NOT_APPLIED;
 	}
+
+	// remove these hacks if turns out to be an unfixed data problem or CheckOpcodeImmunity changes
+	if (target->fxqueue.HasEffectWithParamPair(fx_protection_from_display_string_ref, 14782, 0) && fx->Resource == "SPCONFUS") return FX_NOT_APPLIED;
 
 	//delay action until area is loaded to avoid crash
 	Map* map = target->GetCurrentArea();
