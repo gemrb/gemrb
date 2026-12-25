@@ -155,6 +155,8 @@ public:
 	void SetBlend();
 	/* sets the opacity of the whole picture */
 	void SetOpacity(int opacity);
+	/* moves it behind the creature it belongs to, while it is still drawn at the same position */
+	void MoveBehind();
 	/* sets the position */
 	void SetPos(const Point& pos);
 	/* sets the effect owned flag */

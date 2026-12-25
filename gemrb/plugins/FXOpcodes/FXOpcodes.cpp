@@ -6204,6 +6204,10 @@ int fx_play_visual_effect(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 	if (fx->Parameter2 == 1) {
 		//play over target (sticky)
 		sca->SetEffectOwned(true);
+		// only those with a positive offset are in front, eg. half of the blades of a blade barrier
+		if (!sca->YOffset) {
+			sca->MoveBehind();
+		}
 		target->AddVVCell(std::move(sca));
 		return FX_APPLIED;
 	}

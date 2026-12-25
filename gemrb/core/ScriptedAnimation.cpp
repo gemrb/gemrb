@@ -670,6 +670,15 @@ Region ScriptedAnimation::DrawingRegion() const
 	return r;
 }
 
+void ScriptedAnimation::MoveBehind()
+{
+	// the order depends only on the y offset
+	if (YOffset >= 0) {
+		ZOffset -= YOffset + 1;
+		YOffset = -1;
+	}
+}
+
 void ScriptedAnimation::SetPos(const Point& pos)
 {
 	Pos = pos;

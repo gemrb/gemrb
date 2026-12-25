@@ -1357,9 +1357,18 @@ static void handle_overlay(Actor* actor, ieDword idx)
 		return;
 	}
 
-	ieDword flag = hcLocations & (1 << idx);
-	if (flag) {
-		sca->ZOffset = -1;
+	// the ones with an offset already know where they belong, the others are one pixel lower in the originals
+	if (!sca->YOffset) {
+		sca->YOffset = 1;
+		if (hcLocations & (1 << idx)) {
+			sca->MoveBehind();
+		}
+	}
+	// the rear half of the iwd2 fire shields
+	auto twin = sca->DetachTwin();
+	if (twin) {
+		twin->MoveBehind();
+		actor->AddVVCell(std::move(twin));
 	}
 	actor->AddVVCell(std::move(sca));
 }
