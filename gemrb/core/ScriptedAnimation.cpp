@@ -233,6 +233,9 @@ ScriptedAnimation::ScriptedAnimation(DataStream* stream)
 
 	stream->ReadDword(tmp); //this doesn't affect visibility
 	ZOffset = int(tmp);
+	if (SequenceFlags & IE_VVC_HEIGHT) {
+		ZOffset += VVC_EXTRA_HEIGHT;
+	}
 
 	stream->ReadDword(LightX); // and Lighting effect radius / width / glow
 	stream->ReadDword(LightY);
@@ -585,10 +588,10 @@ bool ScriptedAnimation::UpdateDrawingState(orient_t orientation)
 }
 
 //it is not sure if we need tint at all
-void ScriptedAnimation::Draw(const Region& vp, Color tint, int height, BlitFlags flags) const
+void ScriptedAnimation::Draw(const Region& vp, Color tint, BlitFlags flags) const
 {
 	if (twin) {
-		twin->Draw(vp, tint, height, flags);
+		twin->Draw(vp, tint, flags);
 	}
 
 	//delayed
@@ -627,7 +630,6 @@ void ScriptedAnimation::Draw(const Region& vp, Color tint, int height, BlitFlags
 	}
 
 	Point p(Pos.x - vp.x + XOffset, Pos.y - vp.y - ZOffset + YOffset);
-	if (SequenceFlags & IE_VVC_HEIGHT) p.y -= height;
 	if (SequenceFlags & IE_VVC_NOCOVER || Transparency & IE_VVC_NOCOVER_2) {
 		flags &= ~BlitFlags::STENCIL_MASK;
 	}

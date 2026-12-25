@@ -157,17 +157,17 @@ bool VEFObject::UpdateDrawingState(int orientation)
 	return false;
 }
 
-void VEFObject::Draw(const Region& vp, const Color& p_tint, int height, BlitFlags flags) const
+void VEFObject::Draw(const Region& vp, const Color& p_tint, BlitFlags flags) const
 {
 	for (const auto& entry : drawQueue) {
 		switch (entry->type) {
 			case VEFTypes::BAM:
 			case VEFTypes::VVC:
-				entry->sptr->Draw(vp, p_tint, height, flags);
+				entry->sptr->Draw(vp, p_tint, flags);
 				break;
 			case VEFTypes::_2DA:
 			case VEFTypes::VEF:
-				entry->vptr->Draw(vp, p_tint, height, flags);
+				entry->vptr->Draw(vp, p_tint, flags);
 				break;
 			default:
 				break;

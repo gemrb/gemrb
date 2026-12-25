@@ -57,7 +57,7 @@ class Sprite2D;
 // originals, bg(2)ee used: IE_VVC_LOOP - IE_VVC_BAM, IE_VVC_NOCOVER - IE_VVC_HIGH_BRIGHTEN
 #define IE_VVC_LOOP      0x00000001
 #define IE_VVC_LIGHTSPOT 0x00000002 //draw lightspot; CVEFVIDCELL_GLOW
-#define IE_VVC_HEIGHT    0x00000004
+#define IE_VVC_HEIGHT    0x00000004 // see VVC_EXTRA_HEIGHT
 #define IE_VVC_BAM       0x00000008
 // #define IE_VVC_OWN_PAL   0x00000010 // unused
 // original: CVEFVIDCELL_DELETED  	0x00000020 //Used by linked effect
@@ -77,6 +77,9 @@ class Sprite2D;
 #define IE_VVC_FACE_TARGET_DIRECTION 0x00000002 // follow target
 #define IE_VVC_FACE_TRAVEL_DIRECTION 0x00000004 // follow path
 #define IE_VVC_FACE_FIXED            0x00000008
+
+// how much IE_VVC_HEIGHT adds, the same for all creatures
+#define VVC_EXTRA_HEIGHT 32
 
 //phases
 #define P_NOTINITED -1
@@ -129,7 +132,7 @@ public:
 public:
 	//draws the next frame of the videocell
 	bool UpdateDrawingState(orient_t orientation);
-	void Draw(const Region& vp, Color tint, int height, BlitFlags flags) const;
+	void Draw(const Region& vp, Color tint, BlitFlags flags) const;
 	Region DrawingRegion() const;
 	//sets phase (0-2)
 	void SetPhase(int arg);
