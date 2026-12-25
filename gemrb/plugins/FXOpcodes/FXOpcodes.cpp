@@ -857,20 +857,27 @@ static void RegisterCoreOpcodes(const CoreSettings&)
 }
 
 
-#define STONE_GRADIENT 14 // for stoneskin, not petrification
-#define ICE_GRADIENT   71
+#define STONE_GRADIENT     72 // also used for petrification
+#define IWD_STONE_GRADIENT 14 // for stoneskin, not petrification
+#define ICE_GRADIENT       71
 static const ieDword fullstone[7] = { STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT };
+static const ieDword iwdfullstone[7] = { IWD_STONE_GRADIENT, IWD_STONE_GRADIENT, IWD_STONE_GRADIENT, IWD_STONE_GRADIENT, IWD_STONE_GRADIENT, IWD_STONE_GRADIENT, IWD_STONE_GRADIENT };
 
-static inline void SetGradient(Actor* target, const ieDword* gradients)
+// colours the body and, if wanted, weapon, shield and helmet as well
+static inline void SetGradient(Actor* target, const ieDword* gradients, bool equipment)
 {
 	for (int i = 0; i < 7; i++) {
-		int gradient = gradients[i];
-		gradient |= (gradient << 16);
-		gradient |= (gradient << 8);
+		ieDword gradient = gradients[i];
+		if (equipment) {
+			gradient |= (gradient << 16);
+			gradient |= (gradient << 8);
+		} else {
+			gradient |= STAT_GET(IE_COLORS + i) & ~0xff;
+		}
 
 		STAT_SET(IE_COLORS + i, gradient);
 	}
-	target->SetLockedPalette(gradients);
+	target->SetLockedPalette(gradients, equipment);
 }
 
 static inline void HandleBonus(Actor* target, int stat, int mod, int mode)
@@ -6284,16 +6291,19 @@ int fx_stoneskin_modifier(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 			fx->Parameter1 = DICE_ROLL((signed) fx->Parameter1);
 		}
 		target->SetSpellState(SS_STONESKIN);
-		SetGradient(target, fullstone);
 	} else {
-		// iwds actually differentiate iron skins
+		// iwds actually differentiate iron skins, but they look the same
 		if (fx->Parameter2) {
 			target->SetSpellState(SS_IRONSKIN);
-			// gradient for iron skins?
 		} else {
 			target->SetSpellState(SS_STONESKIN);
-			SetGradient(target, fullstone);
 		}
+	}
+
+	if (core->HasFeature(GFFlags::IWD_REST_SPAWNS)) {
+		SetGradient(target, iwdfullstone, true);
+	} else {
+		SetGradient(target, fullstone, false);
 	}
 
 	STAT_SET(IE_STONESKINS, fx->Parameter1);
@@ -8024,7 +8034,7 @@ int fx_golem_stoneskin_modifier(Scriptable* /*Owner*/, Actor* target, Effect* fx
 	}
 
 	STAT_SET(IE_STONESKINSGOLEM, fx->Parameter1);
-	SetGradient(target, fullstone);
+	SetGradient(target, fullstone, false);
 	return FX_APPLIED;
 }
 

@@ -196,7 +196,7 @@ static std::array<bool, DAMAGE_LEVELS> damageBlendFlags {};
 static constexpr int BLOOD_GRADIENT = 19;
 static constexpr int FIRE_GRADIENT = 19;
 static constexpr int ICE_GRADIENT = 71;
-static constexpr int STONE_GRADIENT = 93;
+static constexpr int STONE_GRADIENT = 72;
 static std::array<int, DAMAGE_LEVELS> damageGradients = {
 	BLOOD_GRADIENT, BLOOD_GRADIENT, BLOOD_GRADIENT, BLOOD_GRADIENT,
 	FIRE_GRADIENT, FIRE_GRADIENT, FIRE_GRADIENT,
@@ -2306,10 +2306,10 @@ static void InitActorTables()
 	ReadModalStates();
 }
 
-void Actor::SetLockedPalette(const ieDword* gradients)
+void Actor::SetLockedPalette(const ieDword* gradients, bool equipment)
 {
 	if (!anims) return; //cannot apply it (yet)
-	anims->LockPalette(gradients);
+	anims->LockPalette(gradients, equipment);
 }
 
 void Actor::UnlockPalette()
@@ -8122,7 +8122,7 @@ void Actor::SetColor(ieDword idx, ieDword grd)
 	}
 
 	//Don't modify the modified stats if the colors were locked (for this ai cycle)
-	if (anims && anims->lockPalette) {
+	if (anims && anims->lockPalette && (anims->lockEquipment || shift == 0 || shift == 15)) {
 		return;
 	}
 

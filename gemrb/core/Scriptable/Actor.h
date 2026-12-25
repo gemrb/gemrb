@@ -916,7 +916,7 @@ public:
 	/* if it exists (faster than hasvvccell) */
 	ScriptedAnimation* FindOverlay(int index) const;
 
-	void SetLockedPalette(const ieDword* gradients);
+	void SetLockedPalette(const ieDword* gradients, bool equipment = false);
 	void UnlockPalette();
 	void AddAnimation(const ResRef& resource, int gradient, int height, int flags);
 	/* plays damage animation, if hit is not set, then plays only the splash part */

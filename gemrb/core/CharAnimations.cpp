@@ -467,18 +467,19 @@ void CharAnimations::SetOffhandRef(AnimRef ref)
 	ModPartPalettes[PaletteType::OFFHAND] = nullptr;
 }
 
-void CharAnimations::LockPalette(const ieDword* gradients)
+// lasts until the next ai cycle, then CheckColorMod releases it
+void CharAnimations::LockPalette(const ieDword* gradients, bool equipment)
 {
 	if (lockPalette) return;
 	//cannot lock colors for PST animations
 	if (GetAnimType() >= IE_ANI_PST_ANIMATION_1) {
 		return;
 	}
-	//force initialisation of animation
-	SetColors(gradients);
-	GetAnimation(stanceID, S);
-	if (PartPalettes[PaletteType::MAIN]) {
-		lockPalette = true;
+	lockPalette = true;
+	lockEquipment = equipment;
+	lockedColors = gradients;
+	for (bool& c : change) {
+		c = true;
 	}
 }
 
@@ -540,7 +541,12 @@ void CharAnimations::CheckColorMod()
 		}
 	}
 	//this is set by sanctuary and stoneskin (override global colors)
-	lockPalette = false;
+	if (lockPalette) {
+		lockPalette = false;
+		for (bool& c : change) {
+			c = true;
+		}
+	}
 }
 
 // Gradient palettes have 12 shades for each of 7 materials, starting at 0x04. The rest is for pixels
@@ -627,9 +633,11 @@ void CharAnimations::SetupColors(PaletteType type)
 			}
 		}
 	} else {
-		*pal = SetupPaperdollColours(Colors, ColorLocation(type));
-		if (lockPalette) {
-			return;
+		const unsigned int location = ColorLocation(type);
+		if (lockPalette && lockedColors && (location == 0 || lockEquipment)) {
+			*pal = SetupPaperdollColours(lockedColors, 0);
+		} else {
+			*pal = SetupPaperdollColours(Colors, location);
 		}
 		gradients = true;
 	}

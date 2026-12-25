@@ -174,7 +174,9 @@ public:
 	unsigned char nextStanceID = 0;
 	unsigned char stanceID = 0;
 	bool autoSwitchOnEnd = false;
-	bool lockPalette = false;
+	bool lockPalette = false; // the body has the colors below, no matter what the stats say
+	bool lockEquipment = false; // and so has the equipment
+	const ieDword* lockedColors = nullptr;
 
 	CharAnimations(unsigned int AnimID, ieDword ArmourLevel);
 	CharAnimations(const CharAnimations&) = delete;
@@ -191,7 +193,7 @@ public:
 	void SetColors(const ieDword* Colors);
 	void CheckColorMod();
 	void SetupColors(PaletteType type);
-	void LockPalette(const ieDword* Colors);
+	void LockPalette(const ieDword* gradients, bool equipment);
 
 	// returns an array of animations of size GetTotalPartCount()
 	const PartAnim* GetAnimation(unsigned char Stance, orient_t Orient);

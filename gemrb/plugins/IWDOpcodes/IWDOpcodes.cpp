@@ -424,6 +424,14 @@ static int fx_draw_upon_holy_might(Scriptable* /*Owner*/, Actor* target, Effect*
 	return FX_APPLIED;
 }
 
+// both skins of iwd2 colour everything, including weapon, shield and helmet
+static void SetSkinGradient(Actor* target)
+{
+	static const ieDword stone[7] = { 14, 14, 14, 14, 14, 14, 14 };
+	target->SetGradient(stone[0]);
+	target->SetLockedPalette(stone, true);
+}
+
 //0xda IronSkins (iwd2)
 //This is about damage reduction, not full stoneskin like in bg2
 //this effect has no level check in original, but I think, it is a bug
@@ -438,6 +446,7 @@ static int fx_ironskins(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 			STAT_SET(IE_STONESKINS, fx->Parameter1);
 		}
 		target->SetSpellState(SS_IRONSKIN);
+		SetSkinGradient(target);
 		target->AddPortraitIcon(PI::IRONSKIN);
 		return FX_APPLIED;
 	}
@@ -453,7 +462,7 @@ static int fx_ironskins(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 	}
 
 	if (target->SetSpellState(SS_STONESKIN)) return FX_NOT_APPLIED;
-	target->SetGradient(14);
+	SetSkinGradient(target);
 	target->AddPortraitIcon(PI::STONESKIN_IWD);
 	return FX_APPLIED;
 }
