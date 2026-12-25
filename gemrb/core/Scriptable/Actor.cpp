@@ -8745,8 +8745,8 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 	int State = Modified[IE_STATE_ID];
 
 	//adjust invisibility for enemies
-	if (Modified[IE_EA] > EA_GOODCUTOFF && (State & CFGCache.stateInvisible)) {
-		trans = 255;
+	if (State & CFGCache.stateInvisible) {
+		if (Modified[IE_EA] > EA_GOODCUTOFF) trans = 255;
 	} else if (State & STATE_BLUR) {
 		//can't move this, because there is permanent blur state where
 		//there is no effect (just state bit)

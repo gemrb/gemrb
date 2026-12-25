@@ -1790,18 +1790,19 @@ int fx_set_invisible_state(Scriptable* Owner, Actor* target, Effect* fx)
 		HandleBonus(target, IE_SAVEVSSPELL, 4, fx->TimingMode);
 	}
 
+	// party members fade back and forth between 40% and 80% translucency
 	ieDword Trans = fx->Parameter4;
 	if (fx->Parameter3) {
-		if (Trans >= 240) {
+		if (Trans >= 204) {
 			fx->Parameter3 = 0;
 		} else {
-			Trans += 4;
+			Trans += 5;
 		}
 	} else {
-		if (Trans <= 160) {
+		if (Trans <= 102) {
 			fx->Parameter3 = 1;
 		} else {
-			Trans -= 4;
+			Trans -= 5;
 		}
 	}
 	fx->Parameter4 = Trans;
