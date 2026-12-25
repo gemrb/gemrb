@@ -3423,7 +3423,7 @@ bool Interface::ResolveRandomItem(CREItem* itm) const
 			}
 			// try detecting malformed / placeholder items, present in iwd2
 			gamedata->FreeItem(item, itm->ItemResRef, false);
-			return item->ItemName != ieStrRef::INVALID || item->ItemNameIdentified != ieStrRef::INVALID || item->ItemType || item->GetExtHeader(0);
+			return item->ItemName != ieStrRef::INVALID || item->ItemNameIdentified != ieStrRef::INVALID || item->ItemType || item->GetExtHeader(0) || !item->equipping_features.empty();
 		}
 
 		ResRef pickedItem = pickFromRow(itm->ItemResRef);
