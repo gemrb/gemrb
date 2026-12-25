@@ -1435,11 +1435,12 @@ static void pcf_web(Actor* actor, ieDword oldValue, ieDword newValue)
 //de/activates the spell bounce background
 static void pcf_bounce(Actor* actor, ieDword oldValue, ieDword newValue)
 {
-	if (newValue) {
+	// there is none for those that just bounce whole spell levels
+	if (newValue & ~BNC_LEVEL) {
 		handle_overlay(actor, OV_BOUNCE);
 		return;
 	}
-	if (oldValue) {
+	if (oldValue & ~BNC_LEVEL) {
 		actor->RemoveVVCells(OV_BOUNCE);
 	}
 }
