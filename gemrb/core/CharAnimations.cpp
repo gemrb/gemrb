@@ -688,8 +688,7 @@ Holder<Palette> CharAnimations::GetPartPalette(int part) const
 	if (GetAnimType() == IE_ANI_NINE_FRAMES) {
 		//these animations use several palettes
 		type = NINE_FRAMES_PALETTE(stanceID);
-	} else if (GetAnimType() == IE_ANI_FOUR_FRAMES_2)
-		return nullptr;
+	}
 	// always use unmodified BAM palette for the supporting part
 	else if (GetAnimType() == IE_ANI_TWO_PIECE && part == 1)
 		return nullptr;
