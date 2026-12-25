@@ -2877,7 +2877,7 @@ void Actor::RefreshEffects(bool first, const stats_t& previous)
 		ieDword newHP = BaseStats[IE_HITPOINTS];
 		// almost all games start their clocks at 2100 GameTime seconds
 		// only fix up the bonus after character generation, not after every load
-		if (core->GetGame()->GameTime <= core->Time.startingTime * core->Time.defaultTicksPerSec + 1) {
+		if (InParty && core->GetGame()->GameTime <= core->Time.startingTime * core->Time.defaultTicksPerSec + 1) {
 			newHP += Timers.lastConBonus;
 		}
 		if (!(BaseStats[IE_STATE_ID] & STATE_DEAD)) {
@@ -3037,7 +3037,7 @@ void Actor::RefreshHP()
 		bonus = GetHpAdjustment(bonlevel);
 	}
 
-	if (bonus < 0 && (Modified[IE_MAXHITPOINTS] + bonus) <= 0) {
+	if (bonus < 0 && signed(Modified[IE_MAXHITPOINTS]) + bonus <= 0) {
 		bonus = 1 - Modified[IE_MAXHITPOINTS];
 	}
 
@@ -6258,14 +6258,7 @@ int Actor::GetHpAdjustment(int multiplier, bool modified) const
 		val = core->GetConstitutionBonus(STAT_CON_HP_NORMAL, stats[IE_CON]);
 	}
 
-	// ensure the change does not kill the actor
-	if (BaseStats[IE_HITPOINTS] + val * multiplier <= 0) {
-		// leave them with 1hp/level worth of hp
-		// note: we return the adjustment and the actual setting of hp happens later
-		return multiplier - BaseStats[IE_HITPOINTS];
-	} else {
-		return val * multiplier;
-	}
+	return val * multiplier;
 }
 
 void Actor::InitStatsOnLoad()
@@ -6291,8 +6284,14 @@ void Actor::InitStatsOnLoad()
 	}
 	CreateDerivedStats();
 	Modified[IE_CON] = BaseStats[IE_CON]; // used by GetHpAdjustment
-	ieDword hp = BaseStats[IE_HITPOINTS] + GetHpAdjustment(GetXPLevel(false));
-	SetBaseHP(this, hp);
+	int hp = signed(BaseStats[IE_HITPOINTS]);
+	int adjustedHP = hp + GetHpAdjustment(GetXPLevel(false));
+	// ensure the change does not kill the actor
+	if (hp > 0 && adjustedHP <= 0) {
+		// leave them with 1hp/level worth of hp
+		adjustedHP = GetXPLevel(false);
+	}
+	SetBaseHP(this, adjustedHP);
 
 	SetupFist();
 	//initial setup of modified stats
