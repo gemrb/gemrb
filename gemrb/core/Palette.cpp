@@ -75,6 +75,15 @@ Palette::Colors::const_reference Palette::GetColorAt(size_t pos) const
 	return colors[pos];
 }
 
+void Palette::SetOpacity(int opacity)
+{
+	// the first one is never drawn
+	for (size_t i = 1; i < colors.size(); ++i) {
+		colors[i].a = opacity;
+	}
+	updateVersion();
+}
+
 void Palette::TranslucentShadowColor(bool enable)
 {
 	auto shadowColor = colors[1];

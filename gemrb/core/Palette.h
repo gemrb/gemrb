@@ -68,6 +68,7 @@ public:
 	bool IsNamed() const;
 	void SetColor(size_t index, const Color& c);
 	void TranslucentShadowColor(bool enable);
+	void SetOpacity(int opacity);
 
 private:
 	Colors colors;

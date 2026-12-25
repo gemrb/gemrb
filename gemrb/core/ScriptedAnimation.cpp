@@ -694,6 +694,16 @@ void ScriptedAnimation::SetBlend()
 	}
 }
 
+void ScriptedAnimation::SetOpacity(int opacity)
+{
+	Transparency &= ~(IE_VVC_BLENDED | IE_VVC_TRANSPARENT);
+	GetPaletteCopy();
+	if (palette) palette->SetOpacity(opacity);
+	if (twin) {
+		twin->SetOpacity(opacity);
+	}
+}
+
 void ScriptedAnimation::SetFade(ieByte initial, int speed)
 {
 	Tint = Color(255, 255, 255, initial);

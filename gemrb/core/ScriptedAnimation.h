@@ -153,6 +153,8 @@ public:
 	void SetOrientation(orient_t orientation);
 	/* transforms vvc to blended */
 	void SetBlend();
+	/* sets the opacity of the whole picture */
+	void SetOpacity(int opacity);
 	/* sets the position */
 	void SetPos(const Point& pos);
 	/* sets the effect owned flag */

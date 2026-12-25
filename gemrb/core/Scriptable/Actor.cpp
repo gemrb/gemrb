@@ -209,6 +209,8 @@ static std::array<int, DAMAGE_LEVELS> damageGradients = {
 struct HCOverlay {
 	ResRef bam;
 	int flags = 0;
+	int opacity = 0;
+	int gradient = 0;
 };
 static std::array<HCOverlay, OVERLAY_COUNT> hcOverlays;
 static ieDword hcLocations = 0;
@@ -1336,14 +1338,22 @@ static void handle_overlay(Actor* actor, ieDword idx)
 	if (!sca) {
 		return;
 	}
+	const HCOverlay& overlay = hcOverlays[idx];
+	if (overlay.gradient) {
+		sca->SetPalette(overlay.gradient, 4);
+	}
 	// many are stored as bams and can't be translucent by default
-	sca->SetBlend();
+	if (overlay.opacity) {
+		sca->SetOpacity(overlay.opacity);
+	} else {
+		sca->SetBlend();
+	}
 
 	// always draw it for party members; the rest must not be invisible to have it;
 	// this is just a guess, maybe there are extra conditions
 	// IE_AVATARREMOVAL and unscheduled get handled by not drawing anything at all
 	// MC_ENABLED is not perfectly understood
-	if (!actor->InParty && actor->Modified[IE_STATE_ID] & CFGCache.stateInvisible && !(hcOverlays[idx].flags & HC_INVISIBLE)) {
+	if (!actor->InParty && actor->Modified[IE_STATE_ID] & CFGCache.stateInvisible && !(overlay.flags & HC_INVISIBLE)) {
 		return;
 	}
 
@@ -1812,7 +1822,7 @@ static void InitActorTables()
 	if (tm) {
 		ieDword mask = 1;
 		for (int i = 0; i < OVERLAY_COUNT; i++) {
-			hcOverlays[i] = { tm->QueryField(i, 0), tm->QueryFieldSigned<int>(i, 2) };
+			hcOverlays[i] = { tm->QueryField(i, 0), tm->QueryFieldSigned<int>(i, 2), tm->QueryFieldSigned<int>(i, 3), tm->QueryFieldSigned<int>(i, 4) };
 			if (tm->QueryFieldSigned<int>(i, 1)) {
 				hcLocations |= mask;
 			}
