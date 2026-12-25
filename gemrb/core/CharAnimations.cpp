@@ -580,6 +580,24 @@ static void MixMaterials(Palette& pal) noexcept
 	pal.CopyColors(0x58, mixed.cbegin(), mixed.cend());
 }
 
+// how strong it is at the moment, from 0 to 256
+static int GetStrength(const RGBModifier& mod) noexcept
+{
+	if (mod.speed <= 0) return mod.speed ? 256 : 0;
+
+	int phase = mod.phase % (2 * mod.speed);
+	if (phase > mod.speed) return 512 - (256 * phase) / mod.speed;
+	return (256 * phase) / mod.speed;
+}
+
+// how much it outshines the light around the creature, from 0 to 256
+static int GetBrightness(const RGBModifier& mod) noexcept
+{
+	if (mod.type == RGBModifier::BRIGHTEN) return 256;
+	if (mod.type != RGBModifier::ADD || mod.speed == -2) return 0;
+	return GetStrength(mod);
+}
+
 void CharAnimations::SetupColors(PaletteType type)
 {
 	Holder<Palette> pal = PartPalettes[type];
@@ -660,26 +678,42 @@ void CharAnimations::SetupColors(PaletteType type)
 		modified = true;
 	};
 
+	const auto darken = [&](size_t first, size_t last, int brightness) {
+		if (!darkenedPalettes || brightness == 256) return;
+		RGBModifier mod;
+		mod.type = RGBModifier::TINT;
+		mod.speed = -1;
+		mod.rgb.r = light.r + ((255 - light.r) * brightness) / 256;
+		mod.rgb.g = light.g + ((255 - light.g) * brightness) / 256;
+		mod.rgb.b = light.b + ((255 - light.b) * brightness) / 256;
+		modify(first, last, mod);
+	};
+
 	if (gradients) {
 		// a dark tint, a light one and a glow add up
 		constexpr unsigned int numMaterials = 7;
 		constexpr size_t numCols = 12;
-		for (auto kind : { RGBModifier::TINT, RGBModifier::BRIGHTEN, RGBModifier::ADD }) {
-			for (unsigned int material = 0; material < numMaterials; ++material) {
+		for (unsigned int material = 0; material < numMaterials; ++material) {
+			const size_t first = 0x04 + material * numCols;
+			int brightness = 0;
+			for (auto kind : { RGBModifier::TINT, RGBModifier::BRIGHTEN, RGBModifier::ADD }) {
 				const RGBModifier& mod = getMod(material, kind);
 				if (mod.type == RGBModifier::NONE) continue;
-				modify(0x04 + material * numCols, 0x04 + (material + 1) * numCols, mod);
+				modify(first, first + numCols, mod);
+				brightness = std::max(brightness, GetBrightness(mod));
 			}
+			darken(first, first + numCols, brightness);
 		}
 	} else {
 		// palettes that aren't made of the creature's colours have no materials, so they are changed as a whole,
 		// no matter which location the effects ask for; a glow hides the tints and a light tint a dark one
+		RGBModifier shown;
 		for (auto kind : { RGBModifier::ADD, RGBModifier::BRIGHTEN, RGBModifier::TINT }) {
-			const RGBModifier& mod = getMod(lastColorMods[location][kind], kind);
-			if (mod.type == RGBModifier::NONE) continue;
-			modify(2, colors.size(), mod);
-			break;
+			shown = getMod(lastColorMods[location][kind], kind);
+			if (shown.type != RGBModifier::NONE) break;
 		}
+		darken(2, colors.size(), GetBrightness(shown));
+		if (shown.type != RGBModifier::NONE) modify(2, colors.size(), shown);
 	}
 
 	if (!modified) {
@@ -2925,6 +2959,18 @@ void CharAnimations::PulseRGBModifiers()
 		}
 	}
 
+	const auto shines = [](const RGBModifier& mod) {
+		return mod.type == RGBModifier::BRIGHTEN || mod.type == RGBModifier::ADD;
+	};
+	bool bright = shines(flash);
+	for (const auto& mods : ColorMods) {
+		bright = bright || std::any_of(std::begin(mods), std::end(mods), shines);
+	}
+	if (bright != darkenedPalettes) {
+		darkenedPalettes = bright;
+		std::fill(change.begin(), change.end(), true);
+	}
+
 	for (const PaletteType i : EnumIterator<PaletteType>()) {
 		if (change[i]) {
 			change[i] = false;
@@ -2933,6 +2979,16 @@ void CharAnimations::PulseRGBModifiers()
 	}
 
 	lastModUpdate += inc * step;
+}
+
+// returns true if the palettes take care of it, so there's no need to do that when drawing
+bool CharAnimations::SetLight(const Color& color)
+{
+	if (darkenedPalettes && color != light) {
+		std::fill(change.begin(), change.end(), true);
+	}
+	light = color;
+	return darkenedPalettes;
 }
 
 // lightens towards white, so bright colours change less than dark ones
@@ -2945,7 +3001,7 @@ static inline void applyMod(const Color& src, Color& dest, const RGBModifier& mo
 {
 	dest.a = src.a;
 
-	if (mod.speed == -1) {
+	if (mod.speed < 0) {
 		if (mod.type == RGBModifier::TINT) {
 			dest.r = ((unsigned int) src.r * mod.rgb.r) >> 8;
 			dest.g = ((unsigned int) src.g * mod.rgb.g) >> 8;
@@ -2971,12 +3027,7 @@ static inline void applyMod(const Color& src, Color& dest, const RGBModifier& mo
 		}
 	} else if (mod.speed > 0) {
 		// TODO: a sinewave will probably look better
-		int phase = (mod.phase % (2 * mod.speed));
-		if (phase > mod.speed) {
-			phase = 512 - (256 * phase) / mod.speed;
-		} else {
-			phase = (256 * phase) / mod.speed;
-		}
+		int phase = GetStrength(mod);
 
 		if (mod.type == RGBModifier::TINT) {
 			dest.r = ((unsigned int) src.r * (256 * 256 + phase * mod.rgb.r - 256 * phase)) >> 16;

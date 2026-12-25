@@ -18,7 +18,7 @@ namespace GemRB {
 
 struct RGBModifier {
 	Color rgb;
-	int speed = 0;
+	int speed = 0; // of a pulse; steady glows are negative: -1 stays bright in the dark, -2 doesn't
 	int phase = 0;
 	// in the order they are applied
 	enum Type {

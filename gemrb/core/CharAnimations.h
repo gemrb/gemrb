@@ -164,6 +164,8 @@ public:
 	uint8_t lastColorMods[4][RGBModifier::NONE] = {}; // the material of the last effect; for the body, weapon, offhand and helmet
 	tick_t lastModUpdate = 0;
 	RGBModifier flash; // short glow of everything, replaces the others until it is over
+	bool darkenedPalettes = false; // they already contain the light, since it doesn't reach everything
+	Color light = ColorWhite;
 
 	EnumArray<PaletteType, bool> change;
 	EnumArray<PaletteType, Holder<Palette>> PartPalettes;
@@ -223,6 +225,7 @@ public:
 	int GetWalkSoundCount() const;
 	const ResRef& GetArmourLevel(int ArmourLevel) const;
 	void PulseRGBModifiers();
+	bool SetLight(const Color& color);
 
 private:
 	void DropAnims();

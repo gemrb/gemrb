@@ -203,5 +203,31 @@ TEST_F(CharAnimationsTest, ColorModsOfDifferentTypesAddUp)
 		EXPECT_EQ(pal[0x4c + shade].r, plain[0x4c + shade].r / 2);
 	}
 }
+
+// the light around the creature reaches everything but the glowing skin
+TEST_F(CharAnimationsTest, GlowsStayBrightInTheDark)
+{
+	CharAnimations anims(0xc800, 0);
+	anims.PartPalettes[PaletteType::MAIN] = MakeHolder<Palette>();
+	RGBModifier& mod = anims.ColorMods[3][RGBModifier::ADD];
+	mod.type = RGBModifier::ADD;
+	mod.rgb = Color(0x40, 0x40, 0x40, 0xff);
+	mod.speed = -1;
+	anims.SetColors(gradients);
+
+	const Color dark(0x80, 0x80, 0x80, 0xff);
+	EXPECT_FALSE(anims.SetLight(dark));
+	anims.lastModUpdate = GetMilliseconds() - 100;
+	anims.PulseRGBModifiers();
+	EXPECT_TRUE(anims.SetLight(dark));
+	ASSERT_TRUE(anims.ModPartPalettes[PaletteType::MAIN]);
+
+	const Palette& plain = *anims.PartPalettes[PaletteType::MAIN];
+	const Palette& pal = *anims.ModPartPalettes[PaletteType::MAIN];
+	for (size_t shade = 0; shade < 12; ++shade) {
+		EXPECT_EQ(pal[0x28 + shade].r, 255 - (((255 - plain[0x28 + shade].r) * (255 - 0x40)) >> 8));
+		EXPECT_EQ(pal[0x4c + shade].r, plain[0x4c + shade].r / 2);
+	}
+}
 }
 #endif

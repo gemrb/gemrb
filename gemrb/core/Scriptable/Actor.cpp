@@ -8891,6 +8891,23 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 
 	if (AppearanceFlags & APP_HALFTRANS) flags |= BlitFlags::HALFTRANS;
 
+	// infravision, independent of light map and global light
+	if (HasBodyHeat() &&
+	    game->PartyHasInfravision() &&
+	    !game->IsDay() &&
+	    (area->AreaType & AT_OUTDOOR) && !(area->AreaFlags & AF_DREAM)) {
+		tint = Color(255, 120, 120, tint.a);
+
+		/* IWD2: infravision is white, not red. */
+		if (core->HasFeature(GFFlags::RULES_3ED)) {
+			tint = Color(255, 255, 255, tint.a);
+		}
+	}
+
+	if (anims->SetLight(tint)) {
+		tint = Color(255, 255, 255, tint.a);
+	}
+
 	Point drawPos = Pos - vp.origin;
 	drawPos.y -= GetElevation();
 
@@ -8918,19 +8935,6 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 
 	if (!currentStance.shadow.empty()) {
 		DrawActorSprite(drawPos, flags, currentStance.shadow, shadowTint);
-	}
-
-	// infravision, independent of light map and global light
-	if (HasBodyHeat() &&
-	    game->PartyHasInfravision() &&
-	    !game->IsDay() &&
-	    (area->AreaType & AT_OUTDOOR) && !(area->AreaFlags & AF_DREAM)) {
-		tint = Color(255, 120, 120, tint.a);
-
-		/* IWD2: infravision is white, not red. */
-		if (core->HasFeature(GFFlags::RULES_3ED)) {
-			tint = Color(255, 255, 255, tint.a);
-		}
 	}
 
 	// actor itself
