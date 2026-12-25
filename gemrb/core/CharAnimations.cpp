@@ -512,6 +512,28 @@ void CharAnimations::CheckColorMod()
 	lockPalette = false;
 }
 
+// Gradient palettes have 12 shades for each of 7 materials, starting at 0x04. The rest is for pixels
+// that show two materials at once: 8 shades for each of the 21 pairs, half of either material.
+static void MixMaterials(Palette& pal) noexcept
+{
+	constexpr size_t numMaterials = 7;
+	constexpr size_t numCols = 12;
+	std::array<Color, 21 * 8> mixed;
+
+	size_t pos = 0;
+	for (size_t i = 0; i < numMaterials; ++i) {
+		for (size_t j = i + 1; j < numMaterials; ++j) {
+			// skip the two brightest and the two darkest shades
+			for (size_t shade = 2; shade < numCols - 2; ++shade) {
+				const Color& a = pal[0x04 + i * numCols + shade];
+				const Color& b = pal[0x04 + j * numCols + shade];
+				mixed[pos++] = Color((a.r + b.r) / 2, (a.g + b.g) / 2, (a.b + b.b) / 2, a.a);
+			}
+		}
+	}
+	pal.CopyColors(0x58, mixed.cbegin(), mixed.cend());
+}
+
 void CharAnimations::SetupColors(PaletteType type)
 {
 	Holder<Palette> pal = PartPalettes[type];
@@ -525,6 +547,7 @@ void CharAnimations::SetupColors(PaletteType type)
 	}
 
 	const ResRef& paletteType = GetPaletteType();
+	bool gradients = false;
 
 	if (GetAnimType() >= IE_ANI_PST_ANIMATION_1) {
 		// Only do main palette
@@ -571,6 +594,7 @@ void CharAnimations::SetupColors(PaletteType type)
 		if (lockPalette) {
 			return;
 		}
+		gradients = true;
 	}
 
 	// handle color mods
@@ -595,6 +619,10 @@ void CharAnimations::SetupColors(PaletteType type)
 			*ModPartPalettes[type] = SetupGlobalRGBModification(PartPalettes[type], GlobalColorMod);
 		} else {
 			*ModPartPalettes[type] = SetupRGBModification(PartPalettes[type], ColorMods, type);
+			if (gradients) {
+				// the materials are modified first and mixed last
+				MixMaterials(*ModPartPalettes[type]);
+			}
 		}
 	} else {
 		ModPartPalettes[type] = nullptr;
@@ -2966,42 +2994,16 @@ Palette SetupPaperdollColours(const ieDword* colors, unsigned int type) noexcept
 
 	for (uint8_t idx = 0; idx < UnderType(PALETTES::END); ++idx) {
 		const auto& pal16 = core->GetPalette16(colors[idx] >> s);
-		// FIXME: is this 0x04 an error? sizeof Color is 4, so that only skips the transparency color
-		// the shadow color we manually reset below, but doesn't this offset all the palettes by 1 slot?
 		std::copy(&pal16[0], &pal16[numCols], buffer.begin() + 0x04 + (idx * 12));
 	}
 
-	//minor
-	memcpy(&buffer[0x58], &buffer[0x11], 8 * sizeof(Color));
-	//major
-	memcpy(&buffer[0x60], &buffer[0x1d], 8 * sizeof(Color));
-	//minor
-	memcpy(&buffer[0x68], &buffer[0x11], 8 * sizeof(Color));
-	//metal
-	memcpy(&buffer[0x70], &buffer[0x05], 8 * sizeof(Color));
-	//leather
-	memcpy(&buffer[0x78], &buffer[0x35], 8 * sizeof(Color));
-	//leather
-	memcpy(&buffer[0x80], &buffer[0x35], 8 * sizeof(Color));
-	//minor
-	memcpy(&buffer[0x88], &buffer[0x11], 8 * sizeof(Color));
-
-	for (int i = 0x90; i < 0xA8; i += 0x08) {
-		//leather
-		memcpy(&buffer[i], &buffer[0x35], 8 * sizeof(Color));
-	}
-
-	//skin
-	memcpy(&buffer[0xB0], &buffer[0x29], 8 * sizeof(Color));
-
-	for (int i = 0xB8; i < 0xFF; i += 0x08) {
-		//leather
-		memcpy(&buffer[i], &buffer[0x35], 8 * sizeof(Color));
-	}
-
 	buffer[1] = Color(0, 0, 0, 255); // shadows, will be half-trans'ed when required
+	// just black, but in use: eg. at the knees of CEFC4 in bg2
+	buffer[2] = Color(0, 0, 0, 255);
+	buffer[3] = Color(0, 0, 0, 255);
 
 	pal.CopyColors(buffer);
+	MixMaterials(pal);
 	return pal;
 }
 
