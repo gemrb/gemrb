@@ -3582,7 +3582,10 @@ int fx_protection_spelllevel(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 
 	int value = fx->Parameter1;
 	if (value <= 9) {
-		STAT_BIT_OR(IE_MINORGLOBE, 1 << value);
+		// bit 0 shows the globe, so level 0 must not set it
+		if (value > 0) {
+			STAT_BIT_OR(IE_MINORGLOBE, 1 << value);
+		}
 		STAT_BIT_OR(IE_IMMUNITY, IMM_LEVEL);
 		return FX_APPLIED;
 	}
