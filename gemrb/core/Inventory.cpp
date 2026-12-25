@@ -1046,7 +1046,10 @@ bool Inventory::EquipItem(ieDword slot)
 		case SLOT_EFFECT_ITEM:
 			//adjusting armour level if needed
 			if (armorLevel >= IE_ANI_NO_ARMOR && armorLevel <= IE_ANI_HEAVY_ARMOR) {
-				if (Owner->GetBase(IE_ARMOR_TYPE) == ieDword(armorLevel)) {
+				// mages only change their look with robes, everybody else only with armour
+				const bool robe = itm->AnimationType[1] == 'W';
+				const bool mage = (Owner->GetBase(IE_ANIMATION_ID) & 0xF00) == 0x200;
+				if (robe != mage || Owner->GetBase(IE_ARMOR_TYPE) == ieDword(armorLevel)) {
 					ret = false;
 					goto final;
 				}
