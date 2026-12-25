@@ -5862,7 +5862,7 @@ void GameScript::UseContainer(Scriptable* Sender, Holder<Action> parameters)
 			return;
 		}
 		actor->SetModal(Modal::None);
-		if (container->Trapped) {
+		if (container->Trapped || container->Scripts[0]) {
 			container->AddTrigger(TriggerEntry(trigger_opened, actor->GetGlobalID()));
 		} else {
 			container->AddTrigger(TriggerEntry(trigger_harmlessopened, actor->GetGlobalID()));

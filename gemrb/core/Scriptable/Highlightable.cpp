@@ -67,7 +67,7 @@ bool Highlightable::TriggerTrap(int /*skill*/, ieDword ID)
 	// should we always send Entered instead, also when !Trapped? Does not appear so, see history of InfoPoint::TriggerTrap
 	if (TrapResets()) {
 		AddTrigger(TriggerEntry(trigger_reset, GetGlobalID()));
-	} else if (core->HasFeature(GFFlags::RULES_3ED) || scriptName != "muck") {
+	} else if (Type != ST_CONTAINER && (core->HasFeature(GFFlags::RULES_3ED) || scriptName != "muck")) {
 		Trapped = false;
 	}
 
