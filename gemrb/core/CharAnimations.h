@@ -158,6 +158,7 @@ public:
 
 	const ieDword* Colors = nullptr; // these are the custom color indices
 	RGBModifier ColorMods[UnderType(PaletteType::MAX) * 8]; // color modification effects
+	uint8_t lastColorMods[4] = {}; // the material of the effect that wins, if there is only one colour to change; for the body, weapon, offhand and helmet
 	tick_t lastModUpdate = 0;
 	RGBModifier GlobalColorMod; // global color modification effect
 

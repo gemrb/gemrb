@@ -8117,7 +8117,7 @@ void Actor::SetColor(ieDword idx, ieDword grd)
 	ieDword value;
 
 	//invalid value, would crash original IE
-	if (index > 6) {
+	if (index > 6 && shift != 15) {
 		return;
 	}
 
@@ -8169,6 +8169,9 @@ void Actor::SetColorMod(ieDword location, RGBModifier::Type type, int speed,
 	if (location & 0xffffffc8) return; //invalid location
 	location = (location & 7) | ((location >> 1) & 0x18);
 	if (phase && ca->ColorMods[location].locked) return;
+	// nothing hides a glow
+	uint8_t& last = ca->lastColorMods[location >> 3];
+	if (type == RGBModifier::ADD || ca->ColorMods[(location & 0x18) | last].type != RGBModifier::ADD) last = location & 7;
 	ca->ColorMods[location].type = type;
 	ca->ColorMods[location].speed = speed;
 	ca->ColorMods[location].rgb = color;

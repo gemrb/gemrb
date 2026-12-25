@@ -635,16 +635,15 @@ void CharAnimations::SetupColors(PaletteType type)
 	}
 
 	// handle color mods
-	bool needMod = false;
-	if (GlobalColorMod.type != RGBModifier::NONE) {
-		needMod = true;
-	} else {
-		for (size_t i = 0; i < UnderType(PaletteType::MAX); ++i) {
-			if (ColorMods[i + 8 * ColorLocation(type)].type != RGBModifier::NONE) {
-				needMod = true;
-				break;
-			}
-		}
+	const RGBModifier* mods = ColorMods + 8 * ColorLocation(type);
+	const auto isSet = [](const RGBModifier& mod) { return mod.type != RGBModifier::NONE; };
+	const bool needMod = isSet(GlobalColorMod) || std::any_of(mods, mods + 8, isSet);
+	RGBModifier wholeMod = GlobalColorMod;
+	if (needMod && !isSet(wholeMod) && !gradients) {
+		// palettes that aren't made of the creature's colours have no materials, so they are changed
+		// as a whole, no matter which location the effects ask for; the last effect wins, or the last glow
+		wholeMod = mods[lastColorMods[ColorLocation(type)]];
+		if (!isSet(wholeMod)) wholeMod = *std::find_if(mods, mods + 8, isSet);
 	}
 
 	if (needMod) {
@@ -652,8 +651,8 @@ void CharAnimations::SetupColors(PaletteType type)
 			ModPartPalettes[type] = MakeHolder<Palette>();
 		}
 
-		if (GlobalColorMod.type != RGBModifier::NONE) {
-			*ModPartPalettes[type] = SetupGlobalRGBModification(PartPalettes[type], GlobalColorMod);
+		if (wholeMod.type != RGBModifier::NONE) {
+			*ModPartPalettes[type] = SetupGlobalRGBModification(PartPalettes[type], wholeMod);
 		} else {
 			*ModPartPalettes[type] = SetupRGBModification(PartPalettes[type], ColorMods, type);
 			if (gradients) {
@@ -2905,6 +2904,12 @@ void CharAnimations::PulseRGBModifiers()
 	lastModUpdate += inc * 40;
 }
 
+// lightens towards white, so bright colours change less than dark ones
+static inline uint8_t AddGlow(uint8_t src, unsigned int glow) noexcept
+{
+	return 255 - (((255 - src) * (255 - glow)) >> 8);
+}
+
 static inline void applyMod(const Color& src, Color& dest, const RGBModifier& mod) noexcept
 {
 	dest.a = src.a;
@@ -2927,17 +2932,9 @@ static inline void applyMod(const Color& src, Color& dest, const RGBModifier& mo
 			if (b & (~0x7FF)) b = 0x7FF;
 			dest.b = b >> 3;
 		} else if (mod.type == RGBModifier::ADD) {
-			unsigned int r = (unsigned int) src.r + mod.rgb.r;
-			if (r & (~0xFF)) r = 0xFF;
-			dest.r = r;
-
-			unsigned int g = (unsigned int) src.g + mod.rgb.g;
-			if (g & (~0xFF)) g = 0xFF;
-			dest.g = g;
-
-			unsigned int b = (unsigned int) src.b + mod.rgb.b;
-			if (b & (~0xFF)) b = 0xFF;
-			dest.b = b;
+			dest.r = AddGlow(src.r, mod.rgb.r);
+			dest.g = AddGlow(src.g, mod.rgb.g);
+			dest.b = AddGlow(src.b, mod.rgb.b);
 		} else {
 			dest = src;
 		}
@@ -2967,17 +2964,9 @@ static inline void applyMod(const Color& src, Color& dest, const RGBModifier& mo
 			if (b & (~0x7FFFF)) b = 0x7FFFF;
 			dest.b = b >> 11;
 		} else if (mod.type == RGBModifier::ADD) {
-			unsigned int r = src.r + ((phase * mod.rgb.r) >> 8);
-			if (r & (~0xFF)) r = 0xFF;
-			dest.r = r;
-
-			unsigned int g = src.g + ((phase * mod.rgb.g) >> 8);
-			if (g & (~0xFF)) g = 0xFF;
-			dest.g = g;
-
-			unsigned int b = src.b + ((phase * mod.rgb.b) >> 8);
-			if (b & (~0xFF)) b = 0xFF;
-			dest.b = b;
+			dest.r = AddGlow(src.r, (phase * mod.rgb.r) >> 8);
+			dest.g = AddGlow(src.g, (phase * mod.rgb.g) >> 8);
+			dest.b = AddGlow(src.b, (phase * mod.rgb.b) >> 8);
 		} else {
 			dest = src;
 		}
