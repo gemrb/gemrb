@@ -3148,7 +3148,7 @@ static void MergePiles(Container* donorPile, Container* pile)
 		// ensure slots are stacked fully before adding new ones
 		int skipped = count;
 		while (count) {
-			int slot = pile->inventory.FindItem(item->ItemResRef, 0, --count);
+			int slot = pile->inventory.FindItem(item->ItemResRef, IE_INV_ITEM_UNDROPPABLE, --count);
 			assert(slot != -1);
 			const CREItem* otheritem = pile->inventory.GetSlotItem(slot);
 			if (otheritem->Usages[0] == otheritem->MaxStackAmount) {
