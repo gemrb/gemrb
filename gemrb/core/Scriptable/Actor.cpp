@@ -8830,6 +8830,9 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 		trans = 255 - (255 - trans) / 2;
 	}
 
+	if (anims->GetFlags() & AV_LIGHT_SOURCE) {
+		tint = ColorWhite;
+	}
 	tint.a = 255 - trans;
 
 	//draw videocells under the actor
