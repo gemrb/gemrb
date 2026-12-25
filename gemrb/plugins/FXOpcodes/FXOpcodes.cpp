@@ -859,7 +859,6 @@ static void RegisterCoreOpcodes(const CoreSettings&)
 
 #define STONE_GRADIENT     72 // also used for petrification
 #define IWD_STONE_GRADIENT 14 // for stoneskin, not petrification
-#define ICE_GRADIENT       71
 static const ieDword fullstone[7] = { STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT };
 static const ieDword iwdfullstone[7] = { IWD_STONE_GRADIENT, IWD_STONE_GRADIENT, IWD_STONE_GRADIENT, IWD_STONE_GRADIENT, IWD_STONE_GRADIENT, IWD_STONE_GRADIENT, IWD_STONE_GRADIENT };
 
@@ -5018,24 +5017,13 @@ int fx_play_movie(Scriptable* /*Owner*/, Actor* /*target*/, Effect* fx)
 // 0x99 Overlay:Sanctuary
 // iwd and bg are a bit different, but we solve the whole stuff in a single opcode
 // ees added external resource support to overlay opcodes, which we handle in Actor (OverrideVVC)
-int fx_set_sanctuary_state(Scriptable* /*Owner*/, Actor* target, Effect* fx)
+int fx_set_sanctuary_state(Scriptable* /*Owner*/, Actor* target, Effect* /*fx*/)
 {
-	static const ieDword fullwhite[7] = { ICE_GRADIENT, ICE_GRADIENT, ICE_GRADIENT, ICE_GRADIENT, ICE_GRADIENT, ICE_GRADIENT, ICE_GRADIENT };
-
 	// don't set the state twice
 	// SetSpellState will also check if it is already set first
 	if (target->SetSpellState(SS_SANCTUARY)) return FX_NOT_APPLIED;
 
-	if (!fx->Parameter2) {
-		fx->Parameter2 = 1;
-	}
-	// this effect needs the pcf to be ran immediately, but we do it manually
-	STAT_SET(IE_SANCTUARY, fx->Parameter2);
-	//a rare event, but this effect gives more in bg2 than in iwd2
-	//so we use this flag
-	if (!core->HasFeature(GFFlags::ENHANCED_EFFECTS)) {
-		target->SetLockedPalette(fullwhite);
-	}
+	target->SetOverlay(OV_SANCTUARY);
 	return FX_APPLIED;
 }
 

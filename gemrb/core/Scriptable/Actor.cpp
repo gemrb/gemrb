@@ -215,6 +215,7 @@ struct HCOverlay {
 static std::array<HCOverlay, OVERLAY_COUNT> hcOverlays;
 static ieDword hcLocations = 0;
 constexpr int HC_INVISIBLE = 1;
+constexpr int HC_ICY = 2;
 
 EnumArray<Modal, ModalStatesStruct> ModalStates;
 
@@ -10453,6 +10454,9 @@ void Actor::SetOverlay(unsigned int overlay)
 	if (overlay >= OVERLAY_COUNT) return;
 	// need to run the pcf, so the vvcs get loaded
 	SetStat(IE_SANCTUARY, Modified[IE_SANCTUARY] | (1 << overlay), 0);
+	if (hcOverlays[overlay].flags & HC_ICY) {
+		SetLockedPalette(fullwhite);
+	}
 }
 
 //returns true if spell state is already set or illegal
