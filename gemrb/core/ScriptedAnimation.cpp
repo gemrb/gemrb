@@ -590,6 +590,8 @@ bool ScriptedAnimation::UpdateDrawingState(orient_t orientation)
 //it is not sure if we need tint at all
 void ScriptedAnimation::Draw(const Region& vp, Color tint, BlitFlags flags) const
 {
+	if (hidden) return;
+
 	if (twin) {
 		twin->Draw(vp, tint, flags);
 	}

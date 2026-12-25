@@ -213,6 +213,7 @@ struct HCOverlay {
 	int gradient = 0;
 };
 static std::array<HCOverlay, OVERLAY_COUNT> hcOverlays;
+static std::map<int, int> rankedOverlays; // only the first one is drawn
 static ieDword hcLocations = 0;
 constexpr int HC_INVISIBLE = 1;
 constexpr int HC_ICY = 2;
@@ -1406,6 +1407,19 @@ static void pcf_sanctuary(Actor* actor, ieDword oldValue, ieDword newValue)
 	}
 }
 
+// some overlays hide others, eg. the globe of invulnerability the one against missiles
+static void HideOverlays(const Actor* actor)
+{
+	const ScriptedAnimation* best = nullptr;
+	for (const auto& ranked : rankedOverlays) {
+		ScriptedAnimation* sca = actor->FindOverlay(ranked.second);
+		// they can share their graphics with each other or with plain visual effects
+		if (!sca || sca == best || sca->effect_owned) continue;
+		sca->hidden = best != nullptr;
+		if (!best) best = sca;
+	}
+}
+
 //de/activates the prot from missiles overlay
 static void pcf_shieldglobe(Actor* actor, ieDword oldValue, ieDword newValue)
 {
@@ -1836,6 +1850,8 @@ static void InitActorTables()
 			if (tm->QueryFieldSigned<int>(i, 1)) {
 				hcLocations |= mask;
 			}
+			int rank = tm->QueryFieldSigned<int>(i, 5);
+			if (rank) rankedOverlays[rank] = i;
 			mask <<= 1;
 		}
 	}
@@ -2908,6 +2924,7 @@ void Actor::RefreshEffects(bool first, const stats_t& previous)
 	if (Modified[IE_SANCTUARY] != BaseStats[IE_SANCTUARY]) {
 		pcf_sanctuary(this, BaseStats[IE_SANCTUARY], Modified[IE_SANCTUARY]);
 	}
+	if (!vfxQueue.empty()) HideOverlays(this);
 
 	AddBonusSpells(this);
 

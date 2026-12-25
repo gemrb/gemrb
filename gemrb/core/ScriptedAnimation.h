@@ -126,6 +126,7 @@ public:
 	std::unique_ptr<ScriptedAnimation> twin;
 	bool active = true;
 	bool effect_owned = false;
+	bool hidden = false;
 	Holder<PlaybackHandle> soundHandle;
 	tick_t starttime = 0;
 
