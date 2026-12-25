@@ -533,18 +533,11 @@ static void MarkLocationChanged(EnumArray<PaletteType, bool>& change, size_t loc
 
 void CharAnimations::CheckColorMod()
 {
-	if (!GlobalColorMod.locked && GlobalColorMod.type != RGBModifier::NONE) {
-		GlobalColorMod.type = RGBModifier::NONE;
-		GlobalColorMod.speed = 0;
-		for (bool& c : change) {
-			c = true;
-		}
-	}
-
 	for (unsigned int location = 0; location < UnderType(PaletteType::MAX) * 8; ++location) {
-		if (!ColorMods[location].phase && ColorMods[location].type != RGBModifier::NONE) {
-			ColorMods[location].type = RGBModifier::NONE;
-			ColorMods[location].speed = 0;
+		for (RGBModifier& mod : ColorMods[location]) {
+			if (mod.phase || mod.type == RGBModifier::NONE) continue;
+			mod.type = RGBModifier::NONE;
+			mod.speed = 0;
 			MarkLocationChanged(change, location >> 3);
 		}
 	}
@@ -556,6 +549,8 @@ void CharAnimations::CheckColorMod()
 		}
 	}
 }
+
+static inline void applyMod(const Color& src, Color& dest, const RGBModifier& mod) noexcept;
 
 // Gradient palettes have 12 shades for each of 7 materials, starting at 0x04. The rest is for pixels
 // that show two materials at once: 8 shades for each of the 21 pairs, half of either material.
@@ -587,17 +582,12 @@ void CharAnimations::SetupColors(PaletteType type)
 		return;
 	}
 
-	// tints and light on everything don't reach the weapons of monsters, glows do
-	if (type == PaletteType::WEAPON && HasOwnWeapons() && (GlobalColorMod.type == RGBModifier::TINT || GlobalColorMod.type == RGBModifier::BRIGHTEN)) {
-		ModPartPalettes[type] = nullptr;
-		return;
-	}
-
 	if (!Colors) {
 		return;
 	}
 
 	const ResRef& paletteType = GetPaletteType();
+	const unsigned int location = ColorLocation(type);
 	bool gradients = false;
 
 	if (GetAnimType() >= IE_ANI_PST_ANIMATION_1) {
@@ -641,7 +631,6 @@ void CharAnimations::SetupColors(PaletteType type)
 			}
 		}
 	} else {
-		const unsigned int location = ColorLocation(type);
 		if (lockPalette && lockedColors && (location == 0 || lockEquipment)) {
 			*pal = SetupPaperdollColours(lockedColors, 0);
 		} else {
@@ -651,33 +640,54 @@ void CharAnimations::SetupColors(PaletteType type)
 	}
 
 	// handle color mods
-	const RGBModifier* mods = ColorMods + 8 * ColorLocation(type);
-	const auto isSet = [](const RGBModifier& mod) { return mod.type != RGBModifier::NONE; };
-	const bool needMod = isSet(GlobalColorMod) || std::any_of(mods, mods + 8, isSet);
-	RGBModifier wholeMod = GlobalColorMod;
-	if (needMod && !isSet(wholeMod) && !gradients) {
-		// palettes that aren't made of the creature's colours have no materials, so they are changed
-		// as a whole, no matter which location the effects ask for; the last effect wins, or the last glow
-		wholeMod = mods[lastColorMods[ColorLocation(type)]];
-		if (!isSet(wholeMod)) wholeMod = *std::find_if(mods, mods + 8, isSet);
-	}
+	const auto getMod = [&](unsigned int material, RGBModifier::Type kind) -> const RGBModifier& {
+		return kind == RGBModifier::ADD && flash.type != RGBModifier::NONE ? flash : ColorMods[8 * location + material][kind];
+	};
 
-	if (needMod) {
-		if (!ModPartPalettes[type]) {
-			ModPartPalettes[type] = MakeHolder<Palette>();
+	Palette::Colors colors;
+	std::copy(pal->cbegin(), pal->cend(), colors.begin());
+	bool modified = false;
+	const auto modify = [&](size_t first, size_t last, const RGBModifier& mod) {
+		for (size_t i = first; i < last; ++i) {
+			applyMod(colors[i], colors[i], mod);
 		}
+		modified = true;
+	};
 
-		if (wholeMod.type != RGBModifier::NONE) {
-			*ModPartPalettes[type] = SetupGlobalRGBModification(PartPalettes[type], wholeMod);
-		} else {
-			*ModPartPalettes[type] = SetupRGBModification(PartPalettes[type], ColorMods, type);
-			if (gradients) {
-				// the materials are modified first and mixed last
-				MixMaterials(*ModPartPalettes[type]);
+	if (gradients) {
+		// a dark tint, a light one and a glow add up
+		constexpr unsigned int numMaterials = 7;
+		constexpr size_t numCols = 12;
+		for (auto kind : { RGBModifier::TINT, RGBModifier::BRIGHTEN, RGBModifier::ADD }) {
+			for (unsigned int material = 0; material < numMaterials; ++material) {
+				const RGBModifier& mod = getMod(material, kind);
+				if (mod.type == RGBModifier::NONE) continue;
+				modify(0x04 + material * numCols, 0x04 + (material + 1) * numCols, mod);
 			}
 		}
 	} else {
+		// palettes that aren't made of the creature's colours have no materials, so they are changed as a whole,
+		// no matter which location the effects ask for; a glow hides the tints and a light tint a dark one
+		for (auto kind : { RGBModifier::ADD, RGBModifier::BRIGHTEN, RGBModifier::TINT }) {
+			const RGBModifier& mod = getMod(lastColorMods[location][kind], kind);
+			if (mod.type == RGBModifier::NONE) continue;
+			modify(2, colors.size(), mod);
+			break;
+		}
+	}
+
+	if (!modified) {
 		ModPartPalettes[type] = nullptr;
+		return;
+	}
+
+	if (!ModPartPalettes[type]) {
+		ModPartPalettes[type] = MakeHolder<Palette>();
+	}
+	ModPartPalettes[type]->CopyColors(colors);
+	if (gradients) {
+		// the materials are modified first and mixed last
+		MixMaterials(*ModPartPalettes[type]);
 	}
 }
 
@@ -719,7 +729,7 @@ CharAnimations::CharAnimations(unsigned int AnimID, ieDword ArmourLevel)
 	for (size_t i = 0; i < UnderType(PaletteType::MAX) * 8; ++i) {
 		// make initial phase depend on location to make the pulse appear
 		// less even
-		ColorMods[i].phase = 5 * i;
+		ColorMods[i][RGBModifier::ADD].phase = 5 * i;
 	}
 
 	AvatarsRowNum = GetAvatarsCount();
@@ -2876,33 +2886,29 @@ void CharAnimations::PulseRGBModifiers()
 
 	tick_t inc = (time - lastModUpdate) / 40;
 
-	if (GlobalColorMod.type != RGBModifier::NONE &&
-	    GlobalColorMod.speed > 0) {
-		GlobalColorMod.phase += inc;
+	const auto advance = [inc](RGBModifier& mod) {
+		if (mod.type == RGBModifier::NONE || mod.speed <= 0) return false;
+
+		mod.phase += inc;
+		// reset if done
+		if (mod.phase > 2 * mod.speed) {
+			mod.type = RGBModifier::NONE;
+			mod.phase = 0;
+			mod.speed = 0;
+		}
+		return true;
+	};
+
+	if (advance(flash)) {
 		for (bool& c : change) {
 			c = true;
 		}
-
-		// reset if done
-		if (GlobalColorMod.phase > 2 * GlobalColorMod.speed) {
-			GlobalColorMod.type = RGBModifier::NONE;
-			GlobalColorMod.phase = 0;
-			GlobalColorMod.speed = 0;
-			GlobalColorMod.locked = false;
-		}
 	}
 
+	// only glows pulse
 	for (size_t i = 0; i < UnderType(PaletteType::MAX) * 8; ++i) {
-		if (ColorMods[i].type != RGBModifier::NONE &&
-		    ColorMods[i].speed > 0) {
+		if (advance(ColorMods[i][RGBModifier::ADD])) {
 			MarkLocationChanged(change, i >> 3);
-			ColorMods[i].phase += inc;
-			if (ColorMods[i].phase > 2 * ColorMods[i].speed) {
-				ColorMods[i].type = RGBModifier::NONE;
-				ColorMods[i].phase = 0;
-				ColorMods[i].speed = 0;
-				ColorMods[i].locked = false;
-			}
 		}
 	}
 
@@ -2985,61 +2991,6 @@ static inline void applyMod(const Color& src, Color& dest, const RGBModifier& mo
 	} else {
 		dest = src;
 	}
-}
-
-Palette SetupRGBModification(const Holder<Palette>& src, const RGBModifier* mods,
-			     PaletteType type) noexcept
-{
-	Palette pal;
-	Palette::Colors buffer;
-
-	const RGBModifier* tmods = mods + (8 * ColorLocation(type));
-	int i;
-
-	std::copy(src->cbegin(), src->cbegin() + 4, buffer.begin());
-	auto srcData = src->ColorData();
-
-	for (i = 0; i < 12; ++i)
-		applyMod(srcData[0x04 + i], buffer[0x04 + i], tmods[0]);
-	for (i = 0; i < 12; ++i)
-		applyMod(srcData[0x10 + i], buffer[0x10 + i], tmods[1]);
-	for (i = 0; i < 12; ++i)
-		applyMod(srcData[0x1c + i], buffer[0x1c + i], tmods[2]);
-	for (i = 0; i < 12; ++i)
-		applyMod(srcData[0x28 + i], buffer[0x28 + i], tmods[3]);
-	for (i = 0; i < 12; ++i)
-		applyMod(srcData[0x34 + i], buffer[0x34 + i], tmods[4]);
-	for (i = 0; i < 12; ++i)
-		applyMod(srcData[0x40 + i], buffer[0x40 + i], tmods[5]);
-	for (i = 0; i < 12; ++i)
-		applyMod(srcData[0x4c + i], buffer[0x4c + i], tmods[6]);
-	for (i = 0; i < 8; ++i)
-		applyMod(srcData[0x58 + i], buffer[0x58 + i], tmods[1]);
-	for (i = 0; i < 8; ++i)
-		applyMod(srcData[0x60 + i], buffer[0x60 + i], tmods[2]);
-	for (i = 0; i < 8; ++i)
-		applyMod(srcData[0x68 + i], buffer[0x68 + i], tmods[1]);
-	for (i = 0; i < 8; ++i)
-		applyMod(srcData[0x70 + i], buffer[0x70 + i], tmods[0]);
-	for (i = 0; i < 8; ++i)
-		applyMod(srcData[0x78 + i], buffer[0x78 + i], tmods[4]);
-	for (i = 0; i < 8; ++i)
-		applyMod(srcData[0x80 + i], buffer[0x80 + i], tmods[4]);
-	for (i = 0; i < 8; ++i)
-		applyMod(srcData[0x88 + i], buffer[0x88 + i], tmods[1]);
-	for (i = 0; i < 24; ++i)
-		applyMod(srcData[0x90 + i], buffer[0x90 + i], tmods[4]);
-
-	std::copy(src->cbegin() + 0xA8, src->cbegin() + 0xA8 + 8, buffer.begin() + 0xA8);
-
-	for (i = 0; i < 8; ++i)
-		applyMod(srcData[0xB0 + i], buffer[0xB0 + i], tmods[3]);
-	for (i = 0; i < 72; ++i)
-		applyMod(srcData[0xB8 + i], buffer[0xB8 + i], tmods[4]);
-
-	pal.CopyColors(buffer);
-
-	return pal;
 }
 
 Palette SetupGlobalRGBModification(const Holder<Palette>& src, const RGBModifier& mod) noexcept

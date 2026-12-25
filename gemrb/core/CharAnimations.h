@@ -157,10 +157,11 @@ public:
 	using StanceAnim = std::array<OrientAnim, MAX_ANIMS>;
 
 	const ieDword* Colors = nullptr; // these are the custom color indices
-	RGBModifier ColorMods[UnderType(PaletteType::MAX) * 8]; // color modification effects
-	uint8_t lastColorMods[4] = {}; // the material of the effect that wins, if there is only one colour to change; for the body, weapon, offhand and helmet
+	// color modification effects, the last one of each type counts
+	RGBModifier ColorMods[UnderType(PaletteType::MAX) * 8][RGBModifier::NONE];
+	uint8_t lastColorMods[4][RGBModifier::NONE] = {}; // the material of the last effect; for the body, weapon, offhand and helmet
 	tick_t lastModUpdate = 0;
-	RGBModifier GlobalColorMod; // global color modification effect
+	RGBModifier flash; // short glow of everything, replaces the others until it is over
 
 	EnumArray<PaletteType, bool> change;
 	EnumArray<PaletteType, Holder<Palette>> PartPalettes;
@@ -214,6 +215,7 @@ public:
 	char GetSize() const;
 	int GetBloodColor() const;
 	unsigned int GetFlags() const;
+	bool HasOwnWeapons() const;
 	const ResRef& GetWalkSound() const;
 	int GetWalkSoundCount() const;
 	const ResRef& GetArmourLevel(int ArmourLevel) const;
@@ -273,7 +275,6 @@ private:
 				ResRef& dest, unsigned char& Cycle, const EquipResRefData& equip) const;
 	unsigned char MaybeOverrideStance(unsigned char stance) const;
 	void MaybeUpdatePalette(PaletteType type, const Animation& anim);
-	bool HasOwnWeapons() const;
 
 	using AvatarTable_t = std::vector<AvatarStruct>;
 	struct AvatarTableLoader final {
@@ -302,7 +303,6 @@ private:
 };
 
 GEM_EXPORT Palette SetupPaperdollColours(const ieDword* Colors, unsigned int type) noexcept;
-GEM_EXPORT Palette SetupRGBModification(const Holder<Palette>& src, const RGBModifier* mods, PaletteType type) noexcept;
 GEM_EXPORT Palette SetupGlobalRGBModification(const Holder<Palette>& src, const RGBModifier& mod) noexcept;
 
 GEM_EXPORT Holder<Sprite2D> GetPaperdollImage(const ResRef& resref, const ieDword* colors, Holder<Sprite2D>& picture2, unsigned int type);

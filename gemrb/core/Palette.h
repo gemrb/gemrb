@@ -20,13 +20,13 @@ struct RGBModifier {
 	Color rgb;
 	int speed = 0;
 	int phase = 0;
+	// in the order they are applied
 	enum Type {
-		NONE,
-		ADD,
 		TINT,
-		BRIGHTEN
+		BRIGHTEN,
+		ADD,
+		NONE
 	} type = NONE;
-	bool locked = false;
 };
 
 class GEM_EXPORT Palette {

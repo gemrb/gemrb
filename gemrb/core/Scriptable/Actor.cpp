@@ -8199,35 +8199,36 @@ void Actor::SetColorMod(ieDword location, RGBModifier::Type type, int speed,
 	CharAnimations* ca = GetAnims();
 	if (!ca) return;
 
-	if (location == 0xff) {
-		if (phase && ca->GlobalColorMod.locked) return;
-		ca->GlobalColorMod.locked = !phase;
-		ca->GlobalColorMod.type = type;
-		ca->GlobalColorMod.speed = speed;
-		ca->GlobalColorMod.rgb = color;
+	const auto setMod = [&](RGBModifier& mod) {
+		mod.type = type;
+		mod.speed = speed;
+		mod.rgb = color;
 		if (phase >= 0) {
-			ca->GlobalColorMod.phase = phase;
-		} else if (ca->GlobalColorMod.phase > 2 * speed) {
-			ca->GlobalColorMod.phase = 0;
+			mod.phase = phase;
+		} else if (mod.phase > 2 * speed) {
+			mod.phase = 0;
+		}
+	};
+
+	if (location == 0xff) {
+		if (!phase) {
+			if (speed > 0) setMod(ca->flash);
+			return;
+		}
+		// the same on every part, but tints don't reach the weapons of monsters
+		for (ieDword part = 0; part < 4; ++part) {
+			if (part == 1 && type != RGBModifier::ADD && ca->HasOwnWeapons()) continue;
+			for (ieDword material = 0; material < 8; ++material) {
+				SetColorMod((part << 4) | material, type, speed, color, phase);
+			}
 		}
 		return;
 	}
 	//00xx0yyy-->000xxyyy
 	if (location & 0xffffffc8) return; //invalid location
 	location = (location & 7) | ((location >> 1) & 0x18);
-	if (phase && ca->ColorMods[location].locked) return;
-	// nothing hides a glow
-	uint8_t& last = ca->lastColorMods[location >> 3];
-	if (type == RGBModifier::ADD || ca->ColorMods[(location & 0x18) | last].type != RGBModifier::ADD) last = location & 7;
-	ca->ColorMods[location].type = type;
-	ca->ColorMods[location].speed = speed;
-	ca->ColorMods[location].rgb = color;
-	if (phase >= 0)
-		ca->ColorMods[location].phase = phase;
-	else {
-		if (ca->ColorMods[location].phase > 2 * speed)
-			ca->ColorMods[location].phase = 0;
-	}
+	setMod(ca->ColorMods[location][type]);
+	ca->lastColorMods[location >> 3][type] = location & 7;
 }
 
 void Actor::SetLeader(const Actor* actor, int offset)

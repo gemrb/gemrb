@@ -78,7 +78,7 @@ TEST_F(CharAnimationsTest, GearColorModsChangeTheirOwnPart)
 		anims.PartPalettes[type] = MakeHolder<Palette>();
 	}
 
-	RGBModifier& weaponMod = anims.ColorMods[8];
+	RGBModifier& weaponMod = anims.ColorMods[8][RGBModifier::TINT];
 	weaponMod.type = RGBModifier::TINT;
 	weaponMod.rgb = Color(0xff, 0, 0, 0xff);
 	weaponMod.phase = 1;
@@ -110,7 +110,7 @@ TEST_F(CharAnimationsTest, GearColorModPulseUpdatesItsOwnPart)
 		anims.PartPalettes[type] = MakeHolder<Palette>();
 	}
 
-	RGBModifier& weaponMod = anims.ColorMods[8];
+	RGBModifier& weaponMod = anims.ColorMods[8][RGBModifier::ADD];
 	weaponMod.type = RGBModifier::ADD;
 	weaponMod.rgb = Color(0xff, 0, 0, 0);
 	weaponMod.speed = 1;
@@ -159,7 +159,7 @@ TEST_F(CharAnimationsTest, ColorModsApplyBeforeMixing)
 	CharAnimations anims(0xc800, 0);
 	anims.PartPalettes[PaletteType::MAIN] = MakeHolder<Palette>();
 
-	RGBModifier& hairMod = anims.ColorMods[6];
+	RGBModifier& hairMod = anims.ColorMods[6][RGBModifier::TINT];
 	hairMod.type = RGBModifier::TINT;
 	hairMod.rgb = Color(0xff, 0, 0, 0xff);
 	hairMod.speed = -1;
@@ -173,6 +173,34 @@ TEST_F(CharAnimationsTest, ColorModsApplyBeforeMixing)
 		EXPECT_EQ(hair.g, 0);
 		EXPECT_EQ(pal[0xa8 + shade], Half(plain[0x10 + 2 + shade], hair)); // minor cloth and hair
 		EXPECT_EQ(pal[0x58 + shade], plain[0x58 + shade]); // metal and minor cloth
+	}
+}
+
+// a dark tint, a light one and a glow add up
+TEST_F(CharAnimationsTest, ColorModsOfDifferentTypesAddUp)
+{
+	CharAnimations anims(0xc800, 0);
+	anims.PartPalettes[PaletteType::MAIN] = MakeHolder<Palette>();
+
+	const auto setMod = [&anims](unsigned int material, RGBModifier::Type type, uint8_t value) {
+		RGBModifier& mod = anims.ColorMods[material][type];
+		mod.type = type;
+		mod.rgb = Color(value, value, value, 0xff);
+		mod.speed = -1;
+	};
+	setMod(3, RGBModifier::ADD, 0x40); // skin
+	setMod(3, RGBModifier::BRIGHTEN, 0x10); // twice as bright
+	setMod(3, RGBModifier::TINT, 0x80);
+	setMod(6, RGBModifier::TINT, 0x80); // hair
+	anims.SetColors(gradients);
+	ASSERT_TRUE(anims.ModPartPalettes[PaletteType::MAIN]);
+
+	const Palette& plain = *anims.PartPalettes[PaletteType::MAIN];
+	const Palette& pal = *anims.ModPartPalettes[PaletteType::MAIN];
+	for (size_t shade = 0; shade < 12; ++shade) {
+		int skin = plain[0x28 + shade].r / 2 * 2;
+		EXPECT_EQ(pal[0x28 + shade].r, 255 - (((255 - skin) * (255 - 0x40)) >> 8));
+		EXPECT_EQ(pal[0x4c + shade].r, plain[0x4c + shade].r / 2);
 	}
 }
 }
