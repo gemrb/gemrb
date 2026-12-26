@@ -208,6 +208,7 @@ ENDIF(VITA)
 # Tests
 IF (BUILD_TESTING)
   ADD_EXECUTABLE(Test_gemrb_core
+    tests/core/GameScript/Test_ParseText.cpp
     tests/core/Test_BucketPriorityQueue.cpp
     tests/core/Test_CharAnimations.cpp
     tests/core/Test_EventMgr.cpp
@@ -220,7 +221,7 @@ IF (BUILD_TESTING)
     tests/core/Test_Palette.cpp
     tests/core/Test_PathFinder.cpp
     tests/core/Test_SaveGame.cpp
-    tests/core/GameScript/Test_ParseText.cpp
+    tests/core/Test_WorldMap.cpp
     tests/core/Streams/Test_DataStream.cpp
     tests/core/Strings/Test_CString.cpp
     tests/core/Strings/Test_String.cpp

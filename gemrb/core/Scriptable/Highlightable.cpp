@@ -52,7 +52,7 @@ void Highlightable::SetCursor(unsigned char cursorIndex)
 // set some triggers so trap scripts can deliver their payload
 bool Highlightable::TriggerTrap(int /*skill*/, ieDword ID)
 {
-	if (!Trapped) {
+	if (!Trapped && Type != ST_CONTAINER) { // containers always run their scripts
 		return false;
 	}
 	// actually this could be script name[0]
@@ -67,7 +67,7 @@ bool Highlightable::TriggerTrap(int /*skill*/, ieDword ID)
 	// should we always send Entered instead, also when !Trapped? Does not appear so, see history of InfoPoint::TriggerTrap
 	if (TrapResets()) {
 		AddTrigger(TriggerEntry(trigger_reset, GetGlobalID()));
-	} else if (core->HasFeature(GFFlags::RULES_3ED) || scriptName != "muck") {
+	} else if (Type != ST_CONTAINER && (core->HasFeature(GFFlags::RULES_3ED) || scriptName != "muck")) {
 		Trapped = false;
 	}
 

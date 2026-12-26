@@ -748,6 +748,9 @@ static int CheckOpcodeImmunity(const Effect* fx, const Actor* target)
 	const auto& globals = Globals::Get();
 	// opcode immunity
 	// TODO: research, maybe the whole check_resistance should be skipped on caster != actor (selfapplication)
+	// perhaps this one should also return FX_ABORT:
+	// berserker rage otherwise does not block udumb02.cre's spin839 alone,
+	// so the visual effect and icon can persist beyond the duration of the rage
 	if (target->fxqueue.HasEffectWithParam(fx_opcode_immunity_ref, fx->Opcode)) {
 		Log(MESSAGE, "EffectQueue", "{} is immune to effect: {}", fmt::WideToChar { target->GetName() }, globals.Opcodes[fx->Opcode].Name);
 		return FX_NOT_APPLIED;
