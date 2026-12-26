@@ -34,6 +34,12 @@ class Scriptable;
 struct Element {
 	int state = -1;
 	Point pos;
+	// the rest is only needed for fragments
+	Point speed;
+	int height = 0;
+	int rise = 0;
+	int shape = 0;
+	int frame = 0;
 };
 
 /**
@@ -50,7 +56,8 @@ struct Element {
 #define SP_PATH_FOUNT 1 //going up and down
 #define SP_PATH_FLIT  2 //flitting
 #define SP_PATH_RAIN  3 //falling and vanishing quickly
-#define SP_PATH_EXPL  4 //explosion (mostly used with fragments)
+#define SP_PATH_EXPL  4 //explosion
+#define SP_PATH_THROW 5 //thrown up and out, bouncing, then lying on the ground until they fade (fragments)
 
 #define SP_SPAWN_NONE 0 //don't create new sparks
 #define SP_SPAWN_FULL 1 //fill all at setup, then switch to none
@@ -104,11 +111,15 @@ public:
 	bool AddNew(const Point& point);
 	void Draw(Point p);
 	void AddParticles(int count);
+	void Throw();
 	/* returns true if it could be destroyed (didn't draw anything) */
 	int Update();
 	int GetHeight() const { return pos.y + pos.h; }
 
 private:
+	void DrawFragment(const Element& piece, const Point& p) const;
+	bool UpdateFragments();
+
 	std::vector<Element> points;
 	ieDword timetolive = 0;
 	tick_t lastUpdate = 0;

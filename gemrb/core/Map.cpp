@@ -3356,6 +3356,12 @@ void Map::Sparkle(ieDword duration, ieDword color, ieDword type, const Point& po
 			path = SP_PATH_EXPL;
 			grow = SP_SPAWN_SOME;
 			size = 10;
+			// the originals only have it for fragments, eg. the bones of skull traps
+			if (FragAnimID) {
+				path = SP_PATH_THROW;
+				grow = SP_SPAWN_NONE;
+				size = RAND(15, 25);
+			}
 			width = 40;
 			ttl = core->GetGame()->GameTime + Zpos;
 			break;
@@ -3375,6 +3381,7 @@ void Map::Sparkle(ieDword duration, ieDword color, ieDword type, const Point& po
 	sparkles->SetType(style, path, grow);
 	sparkles->SetColorIndex(color);
 	sparkles->SetPhase(P_GROW);
+	if (path == SP_PATH_THROW) sparkles->Throw();
 
 	spaIterator iter;
 	for (iter = particles.begin(); (iter != particles.end()) && ((*iter)->GetHeight() < pos.y); iter++);

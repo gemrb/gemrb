@@ -1463,7 +1463,7 @@ void Projectile::Draw(const Region& viewport, BlitFlags flags)
 			}
 
 			if (state == ProjectileState::EXPLODING || state == ProjectileState::EXPLODING_AGAIN) {
-				DrawExplosion(viewport, flags);
+				DrawChildren(viewport, flags);
 			}
 			return;
 		case ProjectileState::TRAVELLING:
@@ -1555,6 +1555,11 @@ void Projectile::SpawnFragments(const Holder<ProjectileExtension>& extension) co
 void Projectile::InitExplodingPhase1() const
 {
 	core->GetAudioPlayback().Play(Extension->SoundRes, AudioPreset::Spatial, SFXChannel::Missile, Pos);
+
+	// pieces fly in all directions, eg. bones
+	if (Extension->AFlags & PAF_FRAGMENT) {
+		area->Sparkle(0, Extension->ExplColor, SPARKLE_EXPLOSION, Pos, Extension->FragAnimID, ZPos);
+	}
 
 	// play VVC in center
 	if (!(Extension->AFlags & PAF_VVC)) {
@@ -2009,22 +2014,6 @@ ProjectileState Projectile::GetNextExplosionState()
 	}
 
 	return nextState;
-}
-
-void Projectile::DrawExplosion(const Region& vp, BlitFlags flags)
-{
-	DrawChildren(vp, flags);
-
-	//draw fragment graphics animation at the explosion center
-	if (Extension->AFlags & PAF_FRAGMENT) {
-		//there is a character animation in the center of the explosion
-		//which will go towards the edges (flames, etc)
-		//Extension->ExplColor fake color for single shades (blue,green,red flames)
-		//Extension->FragAnimID the animation id for the character animation
-		//This color is not used in the original game
-		Point pos = Pos - vp.origin;
-		area->Sparkle(0, Extension->ExplColor, SPARKLE_EXPLOSION, pos, Extension->FragAnimID, ZPos);
-	}
 }
 
 int Projectile::GetTravelPos(orient_t face) const

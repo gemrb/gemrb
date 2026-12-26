@@ -1,6 +1,7 @@
 2DA V1.0
 0
            VALUE      MIN        MAX        FLAGS
+RUNES      0x2f       0x0410     0x0410     4
 NORMAL     0x2f       0x1000     0xffff     0
 PURPLE     0x2d       0x4300     0x43ff     0
 NOHELMET   0x2f       0x5300     0x53ff     0x2000

@@ -120,6 +120,83 @@ bool Particles::AddNew(const Point& point)
 	return true;
 }
 
+// how long fragments lie around (ticks) and how long they take to vanish afterwards
+static constexpr int FragmentRest = 75;
+static constexpr int FragmentFade = 30;
+
+// all of them start at the center
+void Particles::Throw()
+{
+	for (auto& piece : points) {
+		piece.state = FragmentRest + FragmentFade;
+		piece.pos = Point(pos.w / 2, pos.h);
+		piece.speed = Point(RAND(-5, 5), RAND(-5, 5));
+		piece.height = pos.h;
+		piece.rise = RAND(2, 13);
+		piece.shape = RAND(0, MAX_ORIENT - 1);
+		piece.frame = RAND(0, 15);
+	}
+}
+
+bool Particles::UpdateFragments()
+{
+	bool drawn = false;
+	for (auto& piece : points) {
+		if (piece.state == -1) continue;
+		drawn = true;
+
+		// it already lies on the ground
+		if (!piece.height && !piece.rise) {
+			piece.state--;
+			continue;
+		}
+
+		piece.pos += piece.speed;
+		piece.height += piece.rise;
+		piece.rise--;
+		piece.frame++;
+		if (piece.height <= 0) {
+			piece.height = 0;
+			piece.rise = -piece.rise * RAND(1, 3) / 4;
+			if (piece.rise == 1) piece.rise = 0;
+		}
+	}
+	return drawn;
+}
+
+void Particles::DrawFragment(const Element& piece, const Point& p) const
+{
+	//IE_ANI_CAST stance has a simple looping animation
+	const auto* anims = fragments->GetAnimation(IE_ANI_CAST, ClampToOrientation(piece.shape));
+	if (!anims || anims->empty()) return;
+
+	const auto& anim = anims->at(0);
+	Holder<Sprite2D> frame = anim->GetFrame(piece.frame % anim->GetFrameCount());
+	if (!frame) return;
+
+	Color tint(255, 255, 255, 255);
+	BlitFlags flags = BlitFlags::BLENDED;
+	if (piece.state < FragmentFade) {
+		tint.a = uint8_t(255 * piece.state / FragmentFade);
+		flags |= BlitFlags::ALPHA_MOD;
+	}
+
+	Holder<Palette> palette = fragments->GetPartPalette(0);
+	Point ground = piece.pos - p;
+	if (fragments->GetFlags() & AV_GLOW) {
+		// eg. the runes of the iwds, which don't add their light
+		palette = MakeHolder<Palette>(*(palette ? palette : frame->GetPalette()));
+		palette->SetBrightnessAsOpacity();
+	} else {
+		Color black(0, 0, 0, tint.a);
+		VideoDriver->BlitGameSprite(frame, ground, flags | BlitFlags::COLOR_MOD | BlitFlags::HALFTRANS, black);
+	}
+
+	const Game* game = core->GetGame();
+	if (game) game->ApplyGlobalTint(tint, flags);
+	VideoDriver->BlitGameSpriteWithPalette(frame, palette, ground - Point(0, piece.height), flags, tint);
+}
+
 void Particles::Draw(Point p)
 {
 	const Game* game = core->GetGame();
@@ -127,6 +204,14 @@ void Particles::Draw(Point p)
 	if (owner) {
 		p -= pos.origin;
 	}
+
+	if (path == SP_PATH_THROW) {
+		for (const auto& piece : points) {
+			if (piece.state != -1) DrawFragment(piece, p);
+		}
+		return;
+	}
+
 	ieWord i = size;
 	while (i--) {
 		if (points[i].state == -1) {
@@ -246,6 +331,12 @@ int Particles::Update()
 	tick_t time = GetMilliseconds();
 	if (time - lastUpdate < 1000 / 30) return drawn;
 	lastUpdate = time;
+
+	if (path == SP_PATH_THROW) {
+		drawn = UpdateFragments();
+		if (!drawn) phase = P_EMPTY;
+		return drawn;
+	}
 
 	if (timetolive) {
 		if (timetolive < core->GetGame()->GameTime) {
