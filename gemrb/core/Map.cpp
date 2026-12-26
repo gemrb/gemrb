@@ -2010,7 +2010,8 @@ void Map::PurgeArea(bool items)
 		//we're going to drop the map from memory so clear the reference
 		ac->SetMap(nullptr);
 
-		if (ac->Modified[IE_STATE_ID] & STATE_NOSAVE) {
+		// petrified actors aren't dead, eg. Branwen's script-created statue in bgt ar3800
+		if (ac->Modified[IE_STATE_ID] & (STATE_NOSAVE & ~STATE_PETRIFIED)) {
 			if (ac->Modified[IE_MC_FLAGS] & MC_KEEP_CORPSE) {
 				continue;
 			}
