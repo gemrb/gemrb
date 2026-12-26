@@ -125,7 +125,6 @@ def GetPortraitButtons (Window, ExtraSlots=0, Mode="vertical"):
 	windowWidth = windowRect["w"]
 	limit = limitStep = 0
 	scale = 0
-	portraitGap = 0
 	if Mode ==  "horizontal":
 		xOffset += 3*buttonWidth  # width of other controls in party reform; we'll draw on the other side (at least in guiw8, guiw10 has no need for this)
 		maxWidth = windowWidth - xOffset
@@ -137,16 +136,13 @@ def GetPortraitButtons (Window, ExtraSlots=0, Mode="vertical"):
 		maxHeight = windowHeight - buttonHeight * PartySize - buttonHeight // 2
 		if windowHeight != ScreenHeight:
 			maxHeight += buttonHeight // 2
-		limit = maxHeight
+		# maxHeight already excludes the buttons created below
+		limit = maxHeight + buttonHeight * (PartySize - len(portraitList))
 		# for framed views, limited to 6, we downscale the buttons to fit, clipping their portraits
 		if maxHeight < buttonHeight:
-			unused = -40 if GameCheck.IsBG1() else 20 # remaining unused space below the portraits
 			scale = 1
-			portraitGap = buttonHeight
-			buttonHeight = (windowHeight + unused) // PartySize
-			if portraitGap == buttonHeight:
-				scale = 0 # ensure idempotence, eg. when this gets called on click
-			portraitGap = portraitGap - buttonHeight - 2 # 2 for a quasi border
+			unused = -40 # space for the controls below the portraits
+			buttonHeight = min(buttonHeight, (windowHeight + unused) // PartySize - 2) # 2 for a quasi border
 			limit = windowHeight - buttonHeight * 6 + unused
 		limitStep = buttonHeight
 
@@ -170,17 +166,12 @@ def GetPortraitButtons (Window, ExtraSlots=0, Mode="vertical"):
 		portraitList.append(button)
 		limit -= limitStep
 
-	# move the buttons back up, to combine the freed space
+	# resize and reposition all the buttons, to combine the freed space
 	if scale:
-		for i in range(PartySize - 1):
-			button = portraitList[i]
+		for i, button in enumerate(portraitList):
 			button.SetSize (buttonWidth, buttonHeight)
-			if i == 0:
-				continue # don't move the first portrait
-			rect = button.GetFrame ()
-			x = rect["x"]
-			y = rect["y"]
-			button.SetPos (x, y-portraitGap*i)
+			button.SetPos (xOffset, yOffset + i * (buttonHeight + 2))
+			SetupButtonBorders (button)
 
 	return portraitList
 
@@ -209,10 +200,12 @@ def SetupPortraitButton (Button, pcID, needControls = 0):
 	Button.SetAction (lambda btn: GemRB.GameControlLocateActor(btn.Value), IE_ACT_MOUSE_ENTER);
 	Button.SetAction (lambda: GemRB.GameControlLocateActor(-1), IE_ACT_MOUSE_LEAVE)
 
-	AddStatusFlagLabel (Button, pcID)
 	SetupButtonBorders (Button)
-	if GameCheck.IsIWD1 () or GameCheck.IsIWD2 ():
-		AddHPLabel (Button, pcID)
+	# extra portraits (7+) get set up twice when the window opens
+	if not Button.Window.GetControl (199 + pcID):
+		AddStatusFlagLabel (Button, pcID)
+		if GameCheck.IsIWD1 () or GameCheck.IsIWD2 ():
+			AddHPLabel (Button, pcID)
 
 	# if you're using bigger parties, you probably don't care about the
 	# pairwise hotkeys and would prefer the individual ones — so override
@@ -398,6 +391,12 @@ def UpdatePortraitWindow ():
 			Button.SetVisible(False)
 		else:
 			EnablePortrait(Button)
+
+	# hide the extra portraits (7+) of members that left
+	for i in range(max(6, GemRB.GetPartySize()), MAX_PARTY_SIZE):
+		Button = Window.GetControl (1000 + i)
+		if Button:
+			Button.SetVisible(False)
 
 	return
 
