@@ -1763,6 +1763,10 @@ int fx_set_invisible_state(Scriptable* Owner, Actor* target, Effect* fx)
 			// regular invisibility is gone, but not spell attacks
 			// this is done in Actor::CureInvisibility in case any user would care about the Parameter2 difference
 			STATE_SET(STATE_INVIS2);
+			// it hides even without the other opcode, eg. those who only wear bg2's impinvis
+			if (!core->HasFeature(GFFlags::HAS_EE_EFFECTS) && !core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+				STATE_SET(STATE_INVISIBLE);
+			}
 			break;
 		case 2: // EE: weak invisibility, like improved after being revealed (no backstabbing)
 			// iwd2 sets the main state instead
