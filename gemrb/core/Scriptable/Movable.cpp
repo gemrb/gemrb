@@ -559,6 +559,8 @@ void Movable::DoStep(unsigned int walkScale, ieDword time)
 	}
 
 	SetOrientation(step.orient, false);
+	const float_t stepLength = std::hypot(dx, dy * 4 / 3);
+	lastStep = Point(std::lround(dx * 100 / stepLength), std::lround(dy * 100 / stepLength));
 	timeStartStep = time;
 	if (Pos == nmptStep) {
 		AdvancePastReachedStep();

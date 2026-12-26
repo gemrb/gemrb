@@ -7997,6 +7997,12 @@ void Actor::UpdateActorState()
 		area->ClearTrap(this, InTrap - 1);
 	}
 
+	// those who haven't walked yet are blurred along one of the eight main directions
+	if (lastStep.IsZero() && !core->HasFeature(GFFlags::RULES_3ED)) {
+		const Point facing = OrientedOffset(ReduceToHalf(GetOrientation()), 100);
+		lastStep = Point(facing.x, facing.y * 3 / 4);
+	}
+
 	Game* game = core->GetGame();
 
 	//make actor unselectable and unselected when it is not moving
@@ -8470,9 +8476,6 @@ void Actor::DrawActorSprite(const Point& p, BlitFlags flags,
 }
 
 
-static const int OrientdX[16] = { 0, -4, -7, -9, -10, -9, -7, -4, 0, 4, 7, 9, 10, 9, 7, 4 };
-static const int OrientdY[16] = { 10, 9, 7, 4, 0, -4, -7, -9, -10, -9, -7, -4, 0, 4, 7, 9 };
-
 // Mirror images form a circle around the actor, but in bg1 a line to both sides.
 // They are listed in the order they get drawn, together with the place's number.
 struct MirrorImage {
@@ -8771,25 +8774,19 @@ void Actor::UpdateDrawingRegion()
 	drawingRegion = box;
 }
 
-// The distance from one copy of a blurred actor to the next. They lie behind
-// the actor and further apart, the faster it can move.
+// The distance from one copy of a blurred actor to the next. They trail behind
+// the last step of the actor and further apart, the faster it can move.
 Point Actor::GetBlurStep() const
 {
-	const orient_t face = GetOrientation();
 	// haste and slowness only change the distance in iwd2, where they are part of the rate
 	const int rate = Modified[IE_MOVEMENTRATE];
 
-	// north-south distances are foreshortened to three quarters
-	if (IsInMovingStance()) {
-		return Point(-OrientdX[face] * rate / 20, -OrientdY[face] * rate * 3 / 80);
-	}
-
-	// those who stand only use the eight main directions
-	const orient_t main = ReduceToHalf(face);
-	Point step;
-	if (OrientdX[main]) step.x = OrientdX[main] < 0 ? (rate + 1) / 2 : -(rate / 2);
-	if (OrientdY[main]) step.y = OrientdY[main] < 0 ? rate * 3 / 8 : -(rate * 3 / 8);
-	return step;
+	// half of what it covers in one step
+	const auto halfBack = [rate](int part) {
+		const int covered = part * rate / 100;
+		return covered < 0 ? (1 - covered) / 2 : -covered / 2;
+	};
+	return Point(halfBack(lastStep.x), halfBack(lastStep.y));
 }
 
 Region Actor::DrawingRegion() const
@@ -8964,7 +8961,8 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 	DrawActorSprite(drawPos, flags, currentStance.anim, tint);
 
 	// blur sprites are drawn over the actor, even if they lie behind it
-	if (State & STATE_BLUR) {
+	// in iwd2 there are none before the first step
+	if (State & STATE_BLUR && !lastStep.IsZero()) {
 		const Point blurStep = GetBlurStep();
 		Point blurPos = drawPos;
 		for (int i = 0; i < 3; ++i) {
