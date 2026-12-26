@@ -1487,6 +1487,7 @@ void Projectile::UpdateChildren()
 	constexpr int lifetime = 80;
 	constexpr int absence = 45;
 	bool regrow = Extension->APFlags & APF_PLAYONCE && !(Extension->APFlags & APF_CYCLE);
+	size_t missing = 0;
 
 	for (auto it = children.begin(); it != children.end();) {
 		if (it->onset > 0) {
@@ -1511,7 +1512,15 @@ void Projectile::UpdateChildren()
 		if (it->IsStillIntact()) {
 			++it;
 		} else {
+			if (it->ExtFlags & PEF_FREEZE) missing++;
 			it = children.erase(it);
+		}
+	}
+
+	// there is always the same number of clouds or falling ice
+	if (Extension->APFlags & APF_WANDER && core->GetGame()->GameTime < duration) {
+		for (size_t i = 0; i < missing; ++i) {
+			SpawnChild(Extension->Spread, i, missing, Extension->APFlags, true);
 		}
 	}
 }
@@ -1710,7 +1719,7 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 	// an ellipse like the area that is affected (see Feet2Pixels)
 	int rad = Extension->ExplosionRadius;
 	// eg. stars, ice and meteors come down when the explosion passes, see UpdateChildren
-	bool falling = apFlags & APF_FILL && (apFlags & APF_FALL || !Extension->Delay);
+	bool falling = apFlags & APF_FILL && (apFlags & (APF_FALL | APF_WANDER) || !Extension->Delay);
 	if (apFlags & APF_FILL) {
 		if (apFlags & APF_EDGE && RAND(0, 1)) {
 			rad = RAND(rad * 6 / 7, rad * 24 / 25);
@@ -1784,7 +1793,7 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 		}
 		// this needs to be commented out for ToB horrid wilting
 		//if(ExtFlags&PEF_FREEZE) {
-		delay += Extension->Delay;
+		if (!(apFlags & APF_WANDER)) delay += Extension->Delay;
 		//}
 		int pace = std::max(1, speed);
 		if (apFlags & APF_RETREAT && (!extensionExplosionCount || apFlags & APF_PLAYONCE)) {
@@ -1797,6 +1806,8 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 		pro->SetDelay(delay);
 		// they appear when the explosion passes
 		if (apFlags & APF_SCATTER && firstExplosion) pro->onset = rad / pace;
+		// at first within a second, later ones follow almost at once
+		if (apFlags & APF_WANDER) pro->onset = RAND(0, duration ? 3 : 14);
 		if (apFlags & APF_CYCLE) pro->ExtFlags |= PEF_CYCLE;
 	}
 
@@ -1908,14 +1919,16 @@ void Projectile::SpawnChildren()
 			childCount *= 2;
 			ringCount *= 3;
 		}
+		// ten clouds, but the ice differs from storm to storm
+		if (apFlags & APF_WANDER) childCount = apFlags & APF_BOTH ? 10 : core->Roll(2, 6, 4);
 	}
 
 	// expire children, so they don't accumulate
 	// good for web, holy blight, horrid wilting and more
 	bool firstExplosion = true;
 	if (apFlags & APF_FILL) {
-		// webs are still there
-		if (apFlags & APF_PLAYONCE && !children.empty()) return;
+		// webs are still there, and new clouds appear on their own
+		if (apFlags & (APF_PLAYONCE | APF_WANDER) && !children.empty()) return;
 		children.clear();
 		if (childLocations.size() == childCount && !(apFlags & APF_FALL)) {
 			firstExplosion = false;
@@ -2016,6 +2029,9 @@ ProjectileState Projectile::GetNextExplosionState()
 
 	if (Extension->Spread) {
 		SpawnChildren();
+	}
+	if (Extension->APFlags & APF_WANDER && !duration) {
+		duration = core->GetGame()->GameTime + Extension->Delay * (extensionExplosionCount + 1);
 	}
 
 	if (ExtFlags & PEF_WALL) {

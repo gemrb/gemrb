@@ -33,6 +33,7 @@ Values for the FLAGS bitfield -
    0x40000 - a spreading circle (or cone) starts with a few pieces, the others appear on the way to the edge
    0x80000 - at the end the filler graphics vanish one after the other, from the edge to the center
    0x100000 - the explosion spreads slower than the projectile flies
+   0x200000 - just a few filler graphics, each starts again at another place when its animation is over
 
 areapro.2da data could be completely incorporated into the projectile file, it is supplied
 only for some BG2 spells that don't use the extended projectile format.

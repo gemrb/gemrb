@@ -156,6 +156,8 @@ enum class ProjectileState {
 #define APF_RETREAT 524288
 // the explosion spreads slower than the projectile flies (example: bg1 fireball)
 #define APF_SLOW 1048576
+// just a few filler pieces, each starts again at another place when its animation is over (example: iwd ice storm)
+#define APF_WANDER 2097152
 
 struct ConeShape {
 	int minDeg = 0;
