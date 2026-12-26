@@ -1059,6 +1059,8 @@ void Projectile::LineTarget(Path::const_iterator beg, Path::const_iterator end)
 		const Point s = first->point;
 		const Point d = last->point;
 		Region bbox = Region::RegionFromPoints(s, d);
+		// a level line has no height; the exact distance is checked below
+		bbox.ExpandAllSides(Selectable::CircleSize2Radius(MAX_CIRCLESIZE) * 4);
 		const std::vector<Actor*>& actors = area->GetActorsInRect(bbox, targetFlags);
 
 		for (Actor* target : actors) {
