@@ -8343,14 +8343,26 @@ int fx_iwd_visual_spell_hit(Scriptable* Owner, Actor* target, Effect* fx)
 	} else {
 		pro = core->GetProjectileServer()->GetProjectileByIndex(0x1001 + fx->Parameter2);
 	}
-	pro->SetCaster(fx->CasterID, fx->CasterLevel);
 
-	if (target && !fx->Parameter4) {
-		// I believe the spell hit projectiles don't follow anyone
-		map->AddProjectile(std::move(pro), target->Pos, target->GetGlobalID(), true);
+	// I believe the spell hit projectiles don't follow anyone
+	Point pos = target && !fx->Parameter4 ? target->Pos : fx->Pos;
+	// they are on the ground (no caster, so ZPos is 0) and in front of the target
+	// these hardcoded a -100 y offset to be behind it:
+	// 69 RIGHTEOUS_WRATH_OF_THE_FAITHFUL_GROUND
+	// 74 BLADE_BARRIER_BACK
+	// 76 CIRCLE_OF_BONES_BACK
+	// 98 UNDEAD_WARD
+	// 104 MONSTER_SUMMONING_CIRCLE
+	// 105 ANIMAL_SUMMONING_CIRCLE
+	// 106 EARTH_SUMMONING_CIRCLE
+	// 107 FIRE_SUMMONING_CIRCLE
+	// 108 WATER_SUMMONING_CIRCLE
+	if (pro->ExtFlags & PEF_BACKGROUND) {
+		pos.y -= 100;
 	} else {
-		map->AddProjectile(std::move(pro), fx->Pos, fx->Pos);
+		pos.y += pro->ExtFlags & PEF_PILLAR ? 13 : 1;
 	}
+	map->AddProjectile(std::move(pro), pos, pos);
 	return FX_NOT_APPLIED;
 }
 

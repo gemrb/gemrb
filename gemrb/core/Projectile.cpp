@@ -2007,7 +2007,7 @@ void Projectile::DrawTravel(const Region& viewport, BlitFlags flags)
 		//draw all frames simultaneously on top of each other
 		for (int i = 0; i < Aim; i++) {
 			if (travelData.anim[i]) {
-				Holder<Sprite2D> frame = travelData.anim[i].NextFrame();
+				Holder<Sprite2D> frame = i ? travelData.anim[i].GetSyncedNextFrame(travelData.anim[0]) : travelData.anim[0].NextFrame();
 				Draw(frame, pos, flags, tint2);
 				pos.y -= frame->Frame.y;
 			}
