@@ -1993,14 +1993,16 @@ void Projectile::DrawTravel(const Region& viewport, BlitFlags flags)
 
 	pos.y -= ZPos;
 
-	if (travelData.flags & TravelData::PTF_TRANS) {
-		flags |= BlitFlags::ONE_MINUS_DST;
-	}
-	if (travelData.flags & TravelData::PTF_BLEND) {
-		flags |= BlitFlags::DST;
-	}
-	if (travelData.flags & TravelData::PTF_TRANS_BLEND) {
-		flags |= BlitFlags::SRC;
+	switch (travelData.flags & TravelData::PTF_TRANS_BLEND) {
+		case TravelData::PTF_TRANS:
+			flags |= BlitFlags::ONE_MINUS_DST;
+			break;
+		case TravelData::PTF_BLEND:
+			flags |= BlitFlags::DST;
+			break;
+		case TravelData::PTF_TRANS_BLEND:
+			flags |= BlitFlags::SRC;
+			break;
 	}
 
 	if (ExtFlags & PEF_PILLAR) {
