@@ -396,8 +396,8 @@ WMPAreaLink* WorldMap::GetEncounterLink(const ResRef& areaName, bool& encounter)
 }
 
 //adds a temporary AreaEntry to the world map
-//this entry has two links for each direction, leading to the two areas
-//we were travelling between when using the supplied link
+//this entry has links for each direction, leading to the destination of the
+//supplied link and, unless the route is one-way, back to where we came from
 void WorldMap::SetEncounterArea(const ResRef& area, const WMPAreaLink* link)
 {
 	if (GetArea(area)) {
@@ -434,27 +434,24 @@ void WorldMap::SetEncounterArea(const ResRef& area, const WMPAreaLink* link)
 
 	//setup the area links
 
-	link = GetLink(dest.AreaName, src.AreaName);
-	if (!link) {
-		Log(ERROR, "WorldMap", "Could not find link from {} to {}",
-		    dest.AreaName, src.AreaName);
-		return;
-	}
+	ieDword idx = Clamp<ieDword>(area_links.size());
 
 	WMPAreaLink ldest = *link;
 	ldest.DistanceScale /= 2;
 	ldest.EncounterChance = 0;
 
-	WMPAreaLink lsrc = *link;
-	lsrc.DistanceScale /= 2;
-	lsrc.EncounterChance = 0;
-
-	ieDword idx = Clamp<ieDword>(area_links.size());
+	// there is no way back on one-way routes, eg. bg1 ar4800 to ar5400
+	link = GetLink(dest.AreaName, src.AreaName);
+	if (link) {
+		WMPAreaLink lsrc = *link;
+		lsrc.DistanceScale /= 2;
+		lsrc.EncounterChance = 0;
+		AddAreaLink(std::move(lsrc));
+	}
 	AddAreaLink(std::move(ldest));
-	AddAreaLink(std::move(lsrc));
 
 	for (WMPDirection dir : EnumIterator<WMPDirection>()) {
-		ae.AreaLinksCount[dir] = 2;
+		ae.AreaLinksCount[dir] = Clamp<ieDword>(area_links.size()) - idx;
 		ae.AreaLinksIndex[dir] = idx;
 	}
 
