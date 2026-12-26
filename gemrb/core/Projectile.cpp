@@ -33,6 +33,15 @@ static const ieByte SixteenToFive2[MAX_ORIENT] = { 0, 1, 2, 3, 4, 3, 2, 1, 0, 1,
 
 static ProjectileServer* server = nullptr;
 
+static const Color& GetTint(uint8_t gradient)
+{
+	// only pst has a palette of 32 shades, the others tint with the brightest one of 12
+	if (core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+		return core->GetPalette32(gradient)[PALSIZE / 2];
+	}
+	return core->GetPalette12(gradient)[0];
+}
+
 Projectile::Projectile() noexcept
 {
 	if (!server) {
@@ -277,13 +286,7 @@ void Projectile::Setup()
 
 	//set any static tint
 	if (ExtFlags & PEF_TINT) {
-		uint8_t idx = PALSIZE / 2;
-		const auto& pal32 = core->GetPalette32(Gradients[0]);
-		const Color& tmpColor = pal32[idx];
-		// PALSIZE is usually 12, but pst has it at 32, which is now the default, so make sure we're not trying to read an empty (black) entry
-
-		if (tmpColor.r + tmpColor.g + tmpColor.b == 0) idx = 6;
-		StaticTint(pal32[idx]);
+		StaticTint(GetTint(Gradients[0]));
 	}
 
 	// the flames of a fireball already have theirs, see SpawnChild
@@ -671,8 +674,7 @@ int Projectile::AddTrail(const ResRef& BAM, const ieByte* pal) const
 
 	if (pal) {
 		if (ExtFlags & PEF_TINT) {
-			const auto& pal32 = core->GetPalette32(pal[0]);
-			sca->Tint = pal32[PALSIZE / 2];
+			sca->Tint = GetTint(pal[0]);
 			sca->Transparency |= BlitFlags::COLOR_MOD;
 		} else {
 			for (int i = 0; i < 7; i++) {
@@ -1532,8 +1534,7 @@ void Projectile::InitExplodingPhase1() const
 	if (Extension->APFlags & APF_VVCPAL) {
 		// if the palette is used as tint (as opposed to clown colorset) tint the vvc
 		if (Extension->APFlags & APF_TINT) {
-			const auto& pal32 = core->GetPalette32(Extension->ExplColor);
-			vvc->Tint = pal32[PALSIZE / 2];
+			vvc->Tint = GetTint(Extension->ExplColor);
 			vvc->Transparency |= BlitFlags::COLOR_MOD;
 		} else {
 			vvc->SetPalette(Extension->ExplColor);
