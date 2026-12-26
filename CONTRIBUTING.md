@@ -28,7 +28,11 @@ Please stay friendly and constructive, we are not robots. I promise.
 ### Programmers
 
 If you don't trust your skills, take a look at the `good first issue` 
-[subset of reports](https://github.com/gemrb/gemrb/labels/good%20first%20issue), ranging from trivial to simple.
+[subset of reports](https://github.com/gemrb/gemrb/labels/good%20first%20issue),
+ranging from trivial to simple.
+**NOTE**: these issues are meant as learning experiences for humans to get familiar
+with the codebase, so if you plan to just throw an AI model at ot, please choose a
+different issue or feature to do that with (guidance available, just ask).
 
 Instructions on building and IDE setup can be found in INSTALL or the
 [online developer docs](https://gemrb.org/Dev-docs.html).
@@ -215,9 +219,9 @@ You can check what we're working towards in the current release by reading the
 NEWS file and, as far as bugtracker backlog goes, by looking at the version's
 [milestone](https://github.com/gemrb/gemrb/milestones).
 
-The plan for 0.9.6 is to work on polishing, improving moddability, maybe getting
-bg2ee support out of experimental stage, deal with some postponed issues, and
-whatever piques the contributor's fancy.
+The plan for 0.9.7 is to work on polishing, missing pst features, maybe getting
+bg2ee support out of experimental stage, deal with some postponed issues and
+unfinished work, plus whatever piques the contributor's fancy.
 
 We're looking for ninjas to help with replacing FreeType (with SDL_ttf) and libvlc,
 [GLESv2 support](https://github.com/gemrb/gemrb/issues/938)), general Enhanced Edition
