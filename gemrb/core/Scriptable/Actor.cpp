@@ -2869,6 +2869,11 @@ void Actor::RefreshEffects(bool first, const stats_t& previous)
 		}
 	}
 
+	// new avatars, eg. after a change of shape, start with the base colours
+	if (anims && anims->Colors != &Modified[IE_COLORS]) {
+		anims->SetColors(&Modified[IE_COLORS]);
+	}
+
 	// manually update the overlays
 	// we make sure to set them without pcfs, since they would trample each other otherwise
 	if (Modified[IE_SANCTUARY] != BaseStats[IE_SANCTUARY]) {
