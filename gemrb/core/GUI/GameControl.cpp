@@ -2771,6 +2771,11 @@ void GameControl::ChangeMap(const Actor* pc, bool forced)
 		/*this is loadmap, because we need the index, not the pointer*/
 		if (pc) {
 			game->GetMap(pc->AreaName, true);
+			// scripted travel (eg. LeaveAreaLUA) doesn't go through Map::MoveToNewArea
+			const WMPAreaEntry* entry = core->GetWorldMap()->FindNearestEntry(pc->AreaName);
+			if (entry) {
+				game->WorldMapArea = entry->AreaName;
+			}
 		} else {
 			ResRef oldMaster = game->LastMasterArea; // only update it for party travel
 			game->GetMap(game->CurrentArea, true);
