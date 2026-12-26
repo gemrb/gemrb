@@ -25,6 +25,10 @@ These flags reside in the .pro format on offset 0x2c
 0x100000 Display string in setup (string reference is stored on offset 0x30)
 0x200000 Random movement instead of path
 
+Other fields:
+0x54 - Word - for how many ticks an animation without travel path is there, if its cycles are the beginning,
+              the middle (repeated) and the end (0: just the first cycle, once)
+
 These fields are in the .pro format in the Extension structure:
 0x228 - ResRef - spread animation (RESOURCE2 in areapro.2da)
 0x230 - ResRef - secondary animation (RESOURCE3 in areapro.2da)

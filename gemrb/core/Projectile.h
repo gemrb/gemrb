@@ -254,6 +254,7 @@ public:
 	ieWord IDSValue2 = 0;
 	ResRef failureSpell;
 	ResRef successSpell;
+	ieWord StayTime = 0; // for how many ticks an animation with a beginning, a repeating middle and an end is there
 	////// gap
 	TravelData travelData;
 	ResRef BAMRes1;
@@ -395,6 +396,7 @@ public:
 	//handle phases, return 0 when expired
 	void Update();
 	void UpdateChildren();
+	void UpdateStay();
 	Region DrawingRegion(const Region& viewPort) const;
 	//draw object
 	void Draw(const Region& screen, BlitFlags flags);

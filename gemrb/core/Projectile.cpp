@@ -71,7 +71,7 @@ AnimArray Projectile::CreateAnimations(const ResRef& bam, ieByte seq)
 	//reporting bigger face count than possible by the animation
 	if (Aim > maxCycle) Aim = maxCycle;
 
-	if (ExtFlags & PEF_PILLAR) {
+	if (ExtFlags & PEF_PILLAR || StayTime) {
 		Aim = maxCycle;
 		return CreateCompositeAnimation(*af, seq);
 	} else {
@@ -314,8 +314,9 @@ void Projectile::Setup()
 				shadowAnim[0].flags |= Animation::Flags::Once;
 			}
 		} else if (travelData.anim[0]) {
-			extensionDelay = travelData.anim[0].GetFrameCount();
+			extensionDelay = StayTime ? StayTime : travelData.anim[0].GetFrameCount();
 			travelData.anim[0].flags |= Animation::Flags::Once;
+			if (StayTime) SetOrientation(S, false);
 		}
 	}
 
@@ -1370,6 +1371,7 @@ void Projectile::Update()
 		case ProjectileState::TRAVELLING:
 		case ProjectileState::HIT:
 			state = DoStep();
+			if (StayTime) UpdateStay();
 			break;
 		case ProjectileState::AWAITING_TRIGGER:
 			state = CheckTrigger(Extension->TriggerRadius);
@@ -1641,6 +1643,20 @@ void Projectile::SetupChild(Projectile& child) const
 	if (child.ExtFlags & PEF_FREEZE && !child.extensionDelay) {
 		child.SetDelay(int(child.travelData.anim[child.Orientation].GetFrameCount()));
 	}
+}
+
+// eg. blade barriers rise (first cycle), turn for a while (second cycle) and sink again (third cycle)
+void Projectile::UpdateStay()
+{
+	int phase = 1;
+	if (StayTime - extensionDelay < int(travelData.anim[0].GetFrameCount())) {
+		phase = 0;
+	} else if (extensionDelay <= int(travelData.anim[2].GetFrameCount())) {
+		phase = 2;
+	}
+	if (phase == Orientation) return;
+	SetOrientation(orient_t(phase), false);
+	travelData.anim[phase].SetFrame(0);
 }
 
 // eg. ice and meteors appear in the air (first cycle), fall down (second cycle) and hit the ground (third cycle)
