@@ -1969,7 +1969,7 @@ void Projectile::DrawTravel(const Region& viewport, BlitFlags flags)
 
 	if (shadowAnim[face]) {
 		Holder<Sprite2D> frame = shadowAnim[face].NextFrame();
-		Draw(frame, pos, flags, tint2);
+		Draw(frame, pos, flags | BlitFlags::HALFTRANS, tint2);
 	}
 
 	pos.y -= ZPos;
