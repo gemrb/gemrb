@@ -3085,8 +3085,8 @@ Palette SetupPaperdollColours(const ieDword* colors, unsigned int type) noexcept
 	};
 
 	for (uint8_t idx = 0; idx < UnderType(PALETTES::END); ++idx) {
-		const auto& pal16 = core->GetPalette16(colors[idx] >> s);
-		std::copy(&pal16[0], &pal16[numCols], buffer.begin() + 0x04 + (idx * 12));
+		const auto& pal12 = core->GetPalette12(colors[idx] >> s);
+		std::copy(pal12.begin(), pal12.end(), buffer.begin() + 0x04 + (idx * numCols));
 	}
 
 	buffer[1] = Color(0, 0, 0, 255); // shadows, will be half-trans'ed when required

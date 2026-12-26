@@ -166,14 +166,14 @@ Color DisplayMessage::GetSpeakerColor(String& name, const Scriptable* speaker) c
 		case ST_ACTOR:
 			name = Scriptable::As<Actor>(speaker)->GetDefaultName();
 			{
-				auto pal16 = core->GetPalette16(((const Actor*) speaker)->GetBase(IE_MAJOR_COLOR));
+				auto pal12 = core->GetPalette12(((const Actor*) speaker)->GetBase(IE_MAJOR_COLOR));
 				// cmleat4 from dark horizons sets all the colors to pitch black, so work around too dark results
-				if (pal16[4].r + pal16[4].g + pal16[4].b < 75) {
-					pal16[4].r = 75;
-					pal16[4].g = 75;
-					pal16[4].b = 75;
+				if (pal12[4].r + pal12[4].g + pal12[4].b < 75) {
+					pal12[4].r = 75;
+					pal12[4].g = 75;
+					pal12[4].b = 75;
 				}
-				speaker_color = pal16[4];
+				speaker_color = pal12[4];
 			}
 			break;
 		case ST_TRIGGER:

@@ -135,13 +135,14 @@ Name of INI file from the original game. This file is searched for in
 the game root directory.
 
 
-Palette16 = <resref>
+Palette12 = <resref>
 Palette32 = <resref>
 Palette256 = <resref>
 - - - - - - - - - - -
 Palette bitmap resources for various number of colors in a gradient.
 Each pixel line in these files is for one base color. Pixels in the
 row then define the gradient of that color.
+Palette16 is the old name of Palette12 and is used if Palette12 is not set.
 
 
 TextScreenSpeed = <number>
