@@ -789,7 +789,8 @@ ProjectileState Projectile::DoStep()
 	if (ExtFlags & PEF_CONTINUE) {
 		// check for every step along the way
 		// the test case is lightning bolt, its a long projectile,
-		LineTarget(start, std::next(step));
+		auto from = std::max(start, path.begin() + firstHit);
+		if (from <= step) LineTarget(from, std::next(step));
 	}
 
 	SetOrientation(step->orient, false);
@@ -867,7 +868,23 @@ void Projectile::NextTarget(const Point& p)
 void Projectile::SetTarget(const Point& p)
 {
 	Target = 0;
-	NextTarget(p);
+	firstHit = 0;
+	if (!(ExtFlags & PEF_CONTINUE) || ExtFlags & PEF_LIMITPATH || p == Origin) {
+		NextTarget(p);
+		return;
+	}
+
+	// fly on to the end of the range
+	float_t angle = AngleFromPoints(p, Origin);
+	float_t distance = std::max<float_t>(Feet2Pixels(Range, angle), Distance(p, Origin));
+	NextTarget(Point(Origin.x + distance * std::cos(angle), Origin.y + distance * std::sin(angle)));
+
+	// bouncing lightning bolts spare everybody in front of the target, but not in the EEs
+	if (!(ExtFlags & PEF_BOUNCE) || core->HasFeature(GFFlags::HAS_EE_EFFECTS)) return;
+	auto nearer = [&p](const PathNode& a, const PathNode& b) { return SquaredDistance(a.point, p) < SquaredDistance(b.point, p); };
+	firstHit = std::min_element(path.begin(), path.end(), nearer) - path.begin();
+	// don't miss the target by a rounding error
+	if (firstHit) firstHit--;
 }
 
 void Projectile::SetTarget(ieDword tar, bool fake)
@@ -889,12 +906,7 @@ void Projectile::SetTarget(ieDword tar, bool fake)
 	}
 
 	if (ExtFlags & PEF_CONTINUE) {
-		const Point& A = Origin;
-		const Point& B = target->Pos;
-		float_t angle = AngleFromPoints(B, A);
-		float_t adjustedRange = Feet2Pixels(Range, angle);
-		Point C(A.x + adjustedRange * std::cos(angle), A.y + adjustedRange * std::sin(angle));
-		SetTarget(C);
+		SetTarget(target->Pos);
 	} else {
 		//replan the path in case the target moved
 		if (target->Pos != Destination) {
@@ -1051,13 +1063,15 @@ void Projectile::SetEffectsCopy(const EffectQueue& eq, const Point& source)
 bool Projectile::HasBeenHitRecently(ieDword targetID, uint32_t time) const
 {
 	// not relevant
-	if (!(ExtFlags & (PEF_LINE | PEF_WALL))) return false;
+	if (!(ExtFlags & (PEF_CONTINUE | PEF_LINE | PEF_WALL))) return false;
 
 	auto targeted = lineTargets.find(targetID);
 	if (targeted == lineTargets.end()) {
 		// not hit
 		return false;
 	}
+	// passes everybody only once
+	if (ExtFlags & PEF_CONTINUE) return true;
 	// hit recently?
 	uint32_t threshold = targeted->second + Extension->Delay;
 	if (ExtFlags & PEF_LINE) threshold -= Extension->Delay / 2;

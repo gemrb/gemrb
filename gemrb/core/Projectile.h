@@ -92,6 +92,7 @@ enum class ProjectileState {
 #define PEF_NOTIDS2   0x4000000 //negate secondary IDS check
 #define PEF_BOTH      0x8000000 //both IDS check must succeed
 #define PEF_DELAY     0x10000000 //delay payload until travel projectile cycle ends
+#define PEF_LIMITPATH 0x20000000 //PEF_CONTINUE projectiles end at the target (lance of disruption)
 
 //projectile area flags
 #define PAF_VISIBLE    1 //the travel projectile is visible until explosion; CPROJECTILEAREAFILEFORMAT_FLAGS_CENTERBAM
@@ -285,6 +286,7 @@ private:
 	orient_t Orientation = S;
 	orient_t NewOrientation = S;
 	Path path; // whole path
+	size_t firstHit = 0; // PEF_CONTINUE projectiles hit nobody before this step of the path
 	//similar to normal actors
 	Map* area = nullptr;
 	Point Pos = Point(-1, -1);
