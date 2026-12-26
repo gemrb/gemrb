@@ -343,7 +343,17 @@ def SetupEquipment (pc, button, size, stats):
 		if item['AnimationType'] != '':
 			button.SetPLT ("WP" + size + item['AnimationType'] + "INV", stats, 1)
 
-	# Shield
+	# Helmet
+	slotItem = GemRB.GetSlotItem (pc, 1)
+	if slotItem:
+		# halflings use gnome helmet files
+		# only weapons exist with H, so this is fine for everyone
+		helmetSize = "S" if size == "H" else size
+		item = GemRB.GetItem (slotItem["ItemResRef"])
+		if item['AnimationType'] != '':
+			button.SetPLT ("WP" + helmetSize + item['AnimationType'] + "INV", stats, 3)
+
+	# Shield, partly covers the helmet of small people
 	slotItem = GemRB.GetSlotItem (pc, 3)
 	if slotItem:
 		itemname = slotItem["ItemResRef"]
@@ -355,14 +365,3 @@ def SetupEquipment (pc, button, size, stats):
 			else:
 				# shield
 				button.SetPLT ("WP" + size + item['AnimationType'] + "INV", stats, 2)
-
-	# Helmet
-	slotItem = GemRB.GetSlotItem (pc, 1)
-	if slotItem:
-		# halflings use gnome helmet files
-		# only weapons exist with H, so this is fine for everyone
-		if size == "H":
-			size = "S"
-		item = GemRB.GetItem (slotItem["ItemResRef"])
-		if item['AnimationType'] != '':
-			button.SetPLT ("WP" + size + item['AnimationType'] + "INV", stats, 3)
