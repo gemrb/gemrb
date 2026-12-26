@@ -351,7 +351,9 @@ def SetupEquipment (pc, button, size, stats):
 
 	# Helmet
 	slotItem = GemRB.GetSlotItem (pc, 1)
-	if slotItem:
+	# thieves and bards never show theirs
+	isThief = (animID & 0xF00) == 0x300
+	if slotItem and not isThief:
 		# halflings use gnome helmet files
 		# only weapons exist with H, so this is fine for everyone
 		helmetSize = "S" if size == "H" else size
