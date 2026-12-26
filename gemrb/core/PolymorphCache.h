@@ -7,11 +7,14 @@
 
 #include "ie_types.h"
 
+#include <array>
+
 namespace GemRB {
 
 struct GEM_EXPORT PolymorphCache {
 	ResRef Resource;
 	std::vector<ieDword> stats;
+	std::array<ieDword, 7> colors {};
 };
 
 }

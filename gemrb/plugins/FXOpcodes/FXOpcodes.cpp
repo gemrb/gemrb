@@ -4407,6 +4407,8 @@ static void CopyPolymorphStats(Actor* source, Actor* target)
 	for (size_t i = 0; i < polystats.size(); ++i) {
 		target->polymorphCache->stats[i] = source->Modified[polystats[i]];
 	}
+	auto& colors = target->polymorphCache->colors;
+	std::copy_n(&source->Modified[IE_COLORS], colors.size(), colors.begin());
 	// reset stance since some polymorph targets don't have conjuration animations
 	// eg. spin141 from iwd1
 	target->SetStance(IE_ANI_AWAKE);
@@ -4467,6 +4469,10 @@ int fx_polymorph(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 		for (size_t i = 0; i < polystats.size(); ++i) {
 			target->SetStat(polystats[i], target->polymorphCache->stats[i], 1);
 		}
+	}
+	// only the colours of the body, held items keep theirs
+	for (ieDword i = 0; i < target->polymorphCache->colors.size(); ++i) {
+		target->SetColor(i, target->polymorphCache->colors[i]);
 	}
 
 	return FX_APPLIED;
