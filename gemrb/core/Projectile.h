@@ -34,8 +34,7 @@ class AnimationFactory;
 // various special heights/Zs hardcoded in the originals
 enum class ProHeights {
 	None = 0, // pst casting glows
-	Flying = 50, // this is the height of the projectile when Spark Flag Fly = 1
-	Normal = 0x23,
+	Normal = 0x23, // also when Spark Flag Fly = 1
 	Dragon = 0x90,
 	Background = 50 // this is supposed to move the projectile to the background
 };

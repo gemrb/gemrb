@@ -2245,7 +2245,7 @@ void Projectile::SetupZPos()
 	}
 
 	if (ZPos != int(ProHeights::Dragon) && SFlags & PSF_FLYING) {
-		ZPos = int(ProHeights::Flying);
+		ZPos = int(ProHeights::Normal);
 	}
 }
 
