@@ -186,7 +186,14 @@ void Inventory::AddSlotEffects(ieDword index)
 
 	ieWord gradient = itm->GetWieldedGradient();
 	if (gradient != 0xffff) {
-		Owner->SetBase(IE_COLORS, gradient);
+		// pst: only the colour slot of the weapon, not eg. the hair or the clothes
+		constexpr ieByte weaponLocation = 0x80;
+		for (int i = 0; i < 6; ++i) {
+			if (Owner->ignoredFields.pstColorBytes[3 + i] == weaponLocation) {
+				Owner->SetBase(IE_COLORS + i, gradient);
+				break;
+			}
+		}
 	}
 
 	//get the equipping effects
@@ -1980,7 +1987,9 @@ void Inventory::UpdateWeaponAnimation()
 	if (header) meleeAnimation = header->MeleeAnimation;
 	if (itm)
 		gamedata->FreeItem(itm, Slot->ItemResRef, false);
-	Owner->SetUsedWeapon(AnimationType, meleeAnimation, WeaponType);
+	// bows are held in the left hand
+	bool leftHanded = Slot->Flags & IE_INV_ITEM_BOW;
+	Owner->SetUsedWeapon(AnimationType, meleeAnimation, WeaponType, leftHanded);
 }
 
 //this function will also check disabled slots (if that feature will be imped)

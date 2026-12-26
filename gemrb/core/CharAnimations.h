@@ -99,7 +99,9 @@ namespace GemRB {
 
 //special flags
 #define AV_NO_BODY_HEAT    1
+#define AV_TRANSLUCENT     2
 #define AV_BUFFET_IMMUNITY 0x1000
+#define AV_NO_HELMET       0x2000
 
 enum class PaletteType : uint8_t {
 	MAIN,
@@ -156,6 +158,7 @@ public:
 
 	const ieDword* Colors = nullptr; // these are the custom color indices
 	RGBModifier ColorMods[UnderType(PaletteType::MAX) * 8]; // color modification effects
+	uint8_t lastColorMods[4] = {}; // the material of the effect that wins, if there is only one colour to change; for the body, weapon, offhand and helmet
 	tick_t lastModUpdate = 0;
 	RGBModifier GlobalColorMod; // global color modification effect
 
@@ -171,7 +174,9 @@ public:
 	unsigned char nextStanceID = 0;
 	unsigned char stanceID = 0;
 	bool autoSwitchOnEnd = false;
-	bool lockPalette = false;
+	bool lockPalette = false; // the body has the colors below, no matter what the stats say
+	bool lockEquipment = false; // and so has the equipment
+	const ieDword* lockedColors = nullptr;
 
 	CharAnimations(unsigned int AnimID, ieDword ArmourLevel);
 	CharAnimations(const CharAnimations&) = delete;
@@ -182,12 +187,13 @@ public:
 	void SetRangedType(int Ranged);
 	void SetWeaponType(unsigned char WeaponType);
 	void SetHelmetRef(AnimRef ref);
-	void SetWeaponRef(AnimRef ref);
+	void SetWeaponRef(AnimRef ref, bool leftHanded = false);
+	bool IsWeaponLeftHanded() const { return leftHandedWeapon; }
 	void SetOffhandRef(AnimRef ref);
 	void SetColors(const ieDword* Colors);
 	void CheckColorMod();
 	void SetupColors(PaletteType type);
-	void LockPalette(const ieDword* Colors);
+	void LockPalette(const ieDword* gradients, bool equipment);
 
 	// returns an array of animations of size GetTotalPartCount()
 	const PartAnim* GetAnimation(unsigned char Stance, orient_t Orient);
@@ -266,7 +272,8 @@ private:
 	void GetEquipmentResRef(AnimRef equipRef, bool offhand,
 				ResRef& dest, unsigned char& Cycle, const EquipResRefData& equip) const;
 	unsigned char MaybeOverrideStance(unsigned char stance) const;
-	void MaybeUpdateMainPalette(const Animation&);
+	void MaybeUpdatePalette(PaletteType type, const Animation& anim);
+	bool HasOwnWeapons() const;
 
 	using AvatarTable_t = std::vector<AvatarStruct>;
 	struct AvatarTableLoader final {
@@ -290,6 +297,7 @@ private:
 
 	AnimRef HelmetRef;
 	AnimRef WeaponRef;
+	bool leftHandedWeapon = false;
 	AnimRef OffhandRef;
 };
 

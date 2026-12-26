@@ -47,6 +47,18 @@ static const int zOrder_8[8][4] = {
 	{ 2, 0, 3, 1 }
 };
 
+// for weapons that are held in the left hand (bows)
+static const int zOrder_8Left[8][4] = {
+	{ 0, 3, 2, 1 },
+	{ 0, 3, 2, 1 },
+	{ 0, 3, 2, 1 },
+	{ 0, 3, 2, 1 },
+	{ 1, 2, 0, 3 },
+	{ 1, 0, 3, 2 },
+	{ 1, 0, 3, 2 },
+	{ 1, 0, 3, 2 }
+};
+
 struct EquipResRefData {
 	ResRef Suffix;
 	unsigned char Cycle;
@@ -276,19 +288,33 @@ unsigned char CharAnimations::MaybeOverrideStance(unsigned char stance) const
 }
 /*
  * For some actors (Arundel, FFG, fire giants) a new stance requires a
- * different palette to use. Presumably, this is relevant for PaletteType::MAIN only.
+ * different palette to use. The same goes for the weapons they hold, if these have colors of their own.
  */
-void CharAnimations::MaybeUpdateMainPalette(const Animation& anim)
+void CharAnimations::MaybeUpdatePalette(PaletteType type, const Animation& anim)
 {
 	if (previousStanceID != stanceID && GetAnimType() != IE_ANI_TWO_PIECE) {
 		// Test if the palette in question is actually different to the one loaded.
 		Holder<Palette> palette = anim.GetFrame(0)->GetPalette();
-		if (!PartPalettes[PaletteType::MAIN] || *PartPalettes[PaletteType::MAIN] != *palette) {
-			PaletteResRef[UnderType(PaletteType::MAIN)].Reset();
+		if (!PartPalettes[type] || *PartPalettes[type] != *palette) {
+			PaletteResRef[UnderType(type)].Reset();
 
-			if (palette) PartPalettes[PaletteType::MAIN] = MakeHolder<Palette>(*palette);
-			SetupColors(PaletteType::MAIN);
+			if (palette) PartPalettes[type] = MakeHolder<Palette>(*palette);
+			SetupColors(type);
 		}
+	}
+}
+
+// the weapons of some monsters have pictures of their own, which are not dyed
+bool CharAnimations::HasOwnWeapons() const
+{
+	switch (GetAnimType()) {
+		case IE_ANI_CODE_MIRROR_2:
+		case IE_ANI_CODE_MIRROR_3:
+		case IE_ANI_TWO_FILES_3:
+		case IE_ANI_TWO_FILES_3B:
+			return true;
+		default:
+			return false;
 	}
 }
 
@@ -337,6 +363,10 @@ int CharAnimations::GetTotalPartCount() const
 	switch (AvatarTable[AvatarsRowNum].AnimationType) {
 		case IE_ANI_FOUR_FILES:
 		case IE_ANI_FOUR_FILES_2:
+		case IE_ANI_CODE_MIRROR_2:
+		case IE_ANI_CODE_MIRROR_3:
+		case IE_ANI_TWO_FILES_3:
+		case IE_ANI_TWO_FILES_3B:
 			return GetActorPartCount() + 1; // only weapon
 		case IE_ANI_CODE_MIRROR:
 			return GetActorPartCount() + 3; // equipment
@@ -406,6 +436,14 @@ void CharAnimations::SetWeaponType(unsigned char wt)
 
 void CharAnimations::SetHelmetRef(AnimRef ref)
 {
+	// iwd1 items still number the helmets like in bg1, but the newer avatars have other pictures
+	// of them, eg. H4 with a plume instead of wings. The original shows the most similar one.
+	static const AnimRef similarHelmets[] = { "H1", "H1", "H2", "H4", "H2", "H2", "H1", "H3" };
+	if (core->HasFeature(GFFlags::IWD_REST_SPAWNS) && GetAnimType() == IE_ANI_CODE_MIRROR) {
+		if (toupper(ref[0]) == 'H' && ref[1] >= '0' && ref[1] <= '7') {
+			ref = similarHelmets[ref[1] - '0'];
+		}
+	}
 	HelmetRef = ref;
 
 	// Only drop helmet anims?
@@ -416,9 +454,10 @@ void CharAnimations::SetHelmetRef(AnimRef ref)
 	ModPartPalettes[PaletteType::HELMET] = nullptr;
 }
 
-void CharAnimations::SetWeaponRef(AnimRef ref)
+void CharAnimations::SetWeaponRef(AnimRef ref, bool leftHanded)
 {
 	WeaponRef = ref;
+	leftHandedWeapon = leftHanded;
 
 	// TODO: Only drop weapon anims?
 	DropAnims();
@@ -436,18 +475,19 @@ void CharAnimations::SetOffhandRef(AnimRef ref)
 	ModPartPalettes[PaletteType::OFFHAND] = nullptr;
 }
 
-void CharAnimations::LockPalette(const ieDword* gradients)
+// lasts until the next ai cycle, then CheckColorMod releases it
+void CharAnimations::LockPalette(const ieDword* gradients, bool equipment)
 {
 	if (lockPalette) return;
 	//cannot lock colors for PST animations
 	if (GetAnimType() >= IE_ANI_PST_ANIMATION_1) {
 		return;
 	}
-	//force initialisation of animation
-	SetColors(gradients);
-	GetAnimation(stanceID, S);
-	if (PartPalettes[PaletteType::MAIN]) {
-		lockPalette = true;
+	lockPalette = true;
+	lockEquipment = equipment;
+	lockedColors = gradients;
+	for (bool& c : change) {
+		c = true;
 	}
 }
 
@@ -509,7 +549,34 @@ void CharAnimations::CheckColorMod()
 		}
 	}
 	//this is set by sanctuary and stoneskin (override global colors)
-	lockPalette = false;
+	if (lockPalette) {
+		lockPalette = false;
+		for (bool& c : change) {
+			c = true;
+		}
+	}
+}
+
+// Gradient palettes have 12 shades for each of 7 materials, starting at 0x04. The rest is for pixels
+// that show two materials at once: 8 shades for each of the 21 pairs, half of either material.
+static void MixMaterials(Palette& pal) noexcept
+{
+	constexpr size_t numMaterials = 7;
+	constexpr size_t numCols = 12;
+	std::array<Color, 21 * 8> mixed;
+
+	size_t pos = 0;
+	for (size_t i = 0; i < numMaterials; ++i) {
+		for (size_t j = i + 1; j < numMaterials; ++j) {
+			// skip the two brightest and the two darkest shades
+			for (size_t shade = 2; shade < numCols - 2; ++shade) {
+				const Color& a = pal[0x04 + i * numCols + shade];
+				const Color& b = pal[0x04 + j * numCols + shade];
+				mixed[pos++] = Color((a.r + b.r) / 2, (a.g + b.g) / 2, (a.b + b.b) / 2, a.a);
+			}
+		}
+	}
+	pal.CopyColors(0x58, mixed.cbegin(), mixed.cend());
 }
 
 void CharAnimations::SetupColors(PaletteType type)
@@ -520,11 +587,18 @@ void CharAnimations::SetupColors(PaletteType type)
 		return;
 	}
 
+	// tints and light on everything don't reach the weapons of monsters, glows do
+	if (type == PaletteType::WEAPON && HasOwnWeapons() && (GlobalColorMod.type == RGBModifier::TINT || GlobalColorMod.type == RGBModifier::BRIGHTEN)) {
+		ModPartPalettes[type] = nullptr;
+		return;
+	}
+
 	if (!Colors) {
 		return;
 	}
 
 	const ResRef& paletteType = GetPaletteType();
+	bool gradients = false;
 
 	if (GetAnimType() >= IE_ANI_PST_ANIMATION_1) {
 		// Only do main palette
@@ -549,9 +623,9 @@ void CharAnimations::SetupColors(PaletteType type)
 			PartPalettes[PaletteType::MAIN]->CopyColors(dest, pal32.cbegin(), pal32.cend());
 			dest += size;
 		}
-	} else if (type <= PaletteType::MAIN_5 && paletteType != "0" && !paletteType.IsEmpty()) {
+	} else if ((type <= PaletteType::MAIN_5 || HasOwnWeapons()) && paletteType != "0" && !paletteType.IsEmpty()) {
 		//handling special palettes like MBER_BL (black bear)
-		if (paletteType != "1") {
+		if (type <= PaletteType::MAIN_5 && paletteType != "1") {
 			if (GetAnimType() == IE_ANI_NINE_FRAMES) {
 				PaletteResRef[type].Format("{:.4}_{:.2}{:c}", ResRefBase, paletteType, '1' + UnderType(type));
 			} else if (ResRefBase == "MFIE") { // hack for magic golems
@@ -567,23 +641,25 @@ void CharAnimations::SetupColors(PaletteType type)
 			}
 		}
 	} else {
-		*pal = SetupPaperdollColours(Colors, ColorLocation(type));
-		if (lockPalette) {
-			return;
+		const unsigned int location = ColorLocation(type);
+		if (lockPalette && lockedColors && (location == 0 || lockEquipment)) {
+			*pal = SetupPaperdollColours(lockedColors, 0);
+		} else {
+			*pal = SetupPaperdollColours(Colors, location);
 		}
+		gradients = true;
 	}
 
 	// handle color mods
-	bool needMod = false;
-	if (GlobalColorMod.type != RGBModifier::NONE) {
-		needMod = true;
-	} else {
-		for (size_t i = 0; i < UnderType(PaletteType::MAX); ++i) {
-			if (ColorMods[i + 8 * ColorLocation(type)].type != RGBModifier::NONE) {
-				needMod = true;
-				break;
-			}
-		}
+	const RGBModifier* mods = ColorMods + 8 * ColorLocation(type);
+	const auto isSet = [](const RGBModifier& mod) { return mod.type != RGBModifier::NONE; };
+	const bool needMod = isSet(GlobalColorMod) || std::any_of(mods, mods + 8, isSet);
+	RGBModifier wholeMod = GlobalColorMod;
+	if (needMod && !isSet(wholeMod) && !gradients) {
+		// palettes that aren't made of the creature's colours have no materials, so they are changed
+		// as a whole, no matter which location the effects ask for; the last effect wins, or the last glow
+		wholeMod = mods[lastColorMods[ColorLocation(type)]];
+		if (!isSet(wholeMod)) wholeMod = *std::find_if(mods, mods + 8, isSet);
 	}
 
 	if (needMod) {
@@ -591,10 +667,14 @@ void CharAnimations::SetupColors(PaletteType type)
 			ModPartPalettes[type] = MakeHolder<Palette>();
 		}
 
-		if (GlobalColorMod.type != RGBModifier::NONE) {
-			*ModPartPalettes[type] = SetupGlobalRGBModification(PartPalettes[type], GlobalColorMod);
+		if (wholeMod.type != RGBModifier::NONE) {
+			*ModPartPalettes[type] = SetupGlobalRGBModification(PartPalettes[type], wholeMod);
 		} else {
 			*ModPartPalettes[type] = SetupRGBModification(PartPalettes[type], ColorMods, type);
+			if (gradients) {
+				// the materials are modified first and mixed last
+				MixMaterials(*ModPartPalettes[type]);
+			}
 		}
 	} else {
 		ModPartPalettes[type] = nullptr;
@@ -920,7 +1000,10 @@ const CharAnimations::PartAnim* CharAnimations::GetAnimation(unsigned char stanc
 	PartAnim& anims = Anims[stanceID][Orient];
 	if (!anims.empty()) {
 		const auto& anim = anims[0];
-		MaybeUpdateMainPalette(*anim);
+		MaybeUpdatePalette(PaletteType::MAIN, *anim);
+		if (HasOwnWeapons() && anims.back()) {
+			MaybeUpdatePalette(PaletteType::WEAPON, *anims.back());
+		}
 		previousStanceID = stanceID;
 
 		if (lastFrameOnly) {
@@ -968,7 +1051,7 @@ const CharAnimations::PartAnim* CharAnimations::GetAnimation(unsigned char stanc
 					GetEquipmentResRef(OffhandRef, true, NewResRef, Cycle, equipment);
 				}
 			} else if (part == actorPartCount + 2) {
-				if (HelmetRef[0] == 0) continue;
+				if (HelmetRef[0] == 0 || GetFlags() & AV_NO_HELMET) continue;
 				// helmet
 				GetEquipmentResRef(HelmetRef, false, NewResRef, Cycle, equipment);
 			}
@@ -1018,12 +1101,14 @@ const CharAnimations::PartAnim* CharAnimations::GetAnimation(unsigned char stanc
 				// ...and setup the colours properly
 				SetupColors(ptype);
 			} else if (ptype == PaletteType::MAIN) {
-				MaybeUpdateMainPalette(*newanim);
+				MaybeUpdatePalette(PaletteType::MAIN, *newanim);
 			}
 		} else if (part == actorPartCount) {
 			if (!PartPalettes[PaletteType::WEAPON]) {
 				PartPalettes[PaletteType::WEAPON] = MakeHolder<Palette>(*newanim->GetFrame(0)->GetPalette());
 				SetupColors(PaletteType::WEAPON);
+			} else if (HasOwnWeapons()) {
+				MaybeUpdatePalette(PaletteType::WEAPON, *newanim);
 			}
 		} else if (part == actorPartCount + 1) {
 			if (!PartPalettes[PaletteType::OFFHAND]) {
@@ -1314,10 +1399,14 @@ void CharAnimations::GetAnimResRef(unsigned char stance,
 
 		case IE_ANI_TWO_FILES_3: //IWD style anims
 			AddMMRSuffix(NewResRef, stance, Cycle, Orient, false);
+			EquipData.Suffix = SubStr(NewResRef, ResRefBase.length());
+			EquipData.Cycle = Cycle;
 			break;
 
 		case IE_ANI_TWO_FILES_3B: //IWD style anims
 			AddMMR2Suffix(NewResRef, stance, Cycle, Orient);
+			EquipData.Suffix = SubStr(NewResRef, ResRefBase.length());
+			EquipData.Cycle = Cycle;
 			break;
 
 		case IE_ANI_TWO_FILES_3C: //IWD style anims
@@ -1359,10 +1448,14 @@ void CharAnimations::GetAnimResRef(unsigned char stance,
 
 		case IE_ANI_CODE_MIRROR_2: //9 orientations
 			AddVHR2Suffix(NewResRef, stance, Cycle, Orient);
+			EquipData.Suffix = SubStr(NewResRef, ResRefBase.length(), 2);
+			EquipData.Cycle = Cycle;
 			break;
 
 		case IE_ANI_CODE_MIRROR_3: // like IE_ANI_CODE_MIRROR_2 but with fewer cycles in g26
 			AddVHR3Suffix(NewResRef, stance, Cycle, Orient);
+			EquipData.Suffix = SubStr(NewResRef, ResRefBase.length(), 2);
+			EquipData.Cycle = Cycle;
 			break;
 
 		case IE_ANI_PST_ANIMATION_1:
@@ -1397,6 +1490,18 @@ void CharAnimations::GetEquipmentResRef(AnimRef equipRef, bool offhand,
 		case IE_ANI_CODE_MIRROR:
 			GetVHREquipmentRef(dest, Cycle, equipRef, offhand, equip);
 			break;
+		case IE_ANI_CODE_MIRROR_2:
+		case IE_ANI_CODE_MIRROR_3:
+			// the weapon keeps the cycles of a whole group in one file, eg. msahg1sp for a spear
+			dest.Format("{}{}{}", ResRefBase, equip.Suffix, equipRef);
+			Cycle = equip.Cycle;
+			break;
+		case IE_ANI_TWO_FILES_3:
+		case IE_ANI_TWO_FILES_3B:
+			// only the first letter of the look is part of the name, eg. mskassd for a sword (S1)
+			dest.Format("{}{}{}", ResRefBase, equipRef[0], equip.Suffix);
+			Cycle = equip.Cycle;
+			break;
 		case IE_ANI_TWENTYTWO:
 			GetMHREquipmentRef(dest, Cycle, equipRef, offhand, equip);
 			break;
@@ -1409,13 +1514,31 @@ const int* CharAnimations::GetZOrder(unsigned char Orient) const
 {
 	switch (GetAnimType()) {
 		case IE_ANI_CODE_MIRROR:
+			// the eastern orientations are mirrored, so the left hand is always the near one
+			if (leftHandedWeapon && Orient != 8) return zOrder_Mirror16[0];
 			return zOrder_Mirror16[Orient];
 		case IE_ANI_TWENTYTWO:
+			if (leftHandedWeapon) return zOrder_8Left[Orient / 2];
 			return zOrder_8[Orient / 2];
 		case IE_ANI_FOUR_FILES:
-			return nullptr; // FIXME
+		case IE_ANI_FOUR_FILES_2:
+			// there are pictures of only 8 directions
+			Orient &= ~1;
+			// the weapon is behind the body when it is in the far hand or when the actor is seen from behind;
+			// bows are held in the left hand, everything else in the right one
+			if (Orient == 8 || (toupper(WeaponRef[0]) == 'B' ? Orient > 8 : Orient > 2 && Orient < 8)) {
+				return zOrder_TwoPiece;
+			}
+			return nullptr;
 		case IE_ANI_TWO_PIECE:
 			return zOrder_TwoPiece;
+		case IE_ANI_TWO_FILES_3:
+		case IE_ANI_TWO_FILES_3B:
+			// bg2 draws the weapon behind the body when it is in the far hand or when the actor is seen from behind,
+			// the iwds always draw it on top; there are pictures of only 8 directions
+			if (core->HasFeature(GFFlags::IWD_REST_SPAWNS) || core->HasFeature(GFFlags::RULES_3ED)) return nullptr;
+			Orient &= ~1;
+			return Orient > 2 && Orient < 10 ? zOrder_TwoPiece : nullptr;
 		default:
 			return nullptr;
 	}
@@ -2458,8 +2581,15 @@ void CharAnimations::GetLREquipmentRef(ResRef& dest, unsigned char& Cycle,
 				       AnimRef equipRef, bool /*offhand*/,
 				       const EquipResRefData& equip) const
 {
+	// the only swords are long ones (S1) and, in the hands of kobolds, short ones (SS)
+	// there are no pictures for anything else with that letter, eg. slings (SL) or spears (SP)
+	if (equipRef[0] == 'S' && equipRef[1] != (ResRefBase == "MKOB" ? 'S' : '1')) return;
+	// claws and fists (H6) aren't halberds (HB)
+	if (equipRef[0] == 'H' && equipRef[1] != 'B') return;
+
 	Cycle = equip.Cycle;
-	dest.Format("{}{}{}", ResRefBase, equipRef, equip.Suffix);
+	// only the first letter of the look is part of the name, eg. mhobbg1 for a bow (BW)
+	dest.Format("{}{}{}", ResRefBase, equipRef[0], equip.Suffix);
 }
 
 //Only for the ogre animation (MOGR)
@@ -2790,6 +2920,12 @@ void CharAnimations::PulseRGBModifiers()
 	lastModUpdate += inc * 40;
 }
 
+// lightens towards white, so bright colours change less than dark ones
+static inline uint8_t AddGlow(uint8_t src, unsigned int glow) noexcept
+{
+	return 255 - (((255 - src) * (255 - glow)) >> 8);
+}
+
 static inline void applyMod(const Color& src, Color& dest, const RGBModifier& mod) noexcept
 {
 	dest.a = src.a;
@@ -2812,17 +2948,9 @@ static inline void applyMod(const Color& src, Color& dest, const RGBModifier& mo
 			if (b & (~0x7FF)) b = 0x7FF;
 			dest.b = b >> 3;
 		} else if (mod.type == RGBModifier::ADD) {
-			unsigned int r = (unsigned int) src.r + mod.rgb.r;
-			if (r & (~0xFF)) r = 0xFF;
-			dest.r = r;
-
-			unsigned int g = (unsigned int) src.g + mod.rgb.g;
-			if (g & (~0xFF)) g = 0xFF;
-			dest.g = g;
-
-			unsigned int b = (unsigned int) src.b + mod.rgb.b;
-			if (b & (~0xFF)) b = 0xFF;
-			dest.b = b;
+			dest.r = AddGlow(src.r, mod.rgb.r);
+			dest.g = AddGlow(src.g, mod.rgb.g);
+			dest.b = AddGlow(src.b, mod.rgb.b);
 		} else {
 			dest = src;
 		}
@@ -2852,17 +2980,9 @@ static inline void applyMod(const Color& src, Color& dest, const RGBModifier& mo
 			if (b & (~0x7FFFF)) b = 0x7FFFF;
 			dest.b = b >> 11;
 		} else if (mod.type == RGBModifier::ADD) {
-			unsigned int r = src.r + ((phase * mod.rgb.r) >> 8);
-			if (r & (~0xFF)) r = 0xFF;
-			dest.r = r;
-
-			unsigned int g = src.g + ((phase * mod.rgb.g) >> 8);
-			if (g & (~0xFF)) g = 0xFF;
-			dest.g = g;
-
-			unsigned int b = src.b + ((phase * mod.rgb.b) >> 8);
-			if (b & (~0xFF)) b = 0xFF;
-			dest.b = b;
+			dest.r = AddGlow(src.r, (phase * mod.rgb.r) >> 8);
+			dest.g = AddGlow(src.g, (phase * mod.rgb.g) >> 8);
+			dest.b = AddGlow(src.b, (phase * mod.rgb.b) >> 8);
 		} else {
 			dest = src;
 		}
@@ -2966,42 +3086,16 @@ Palette SetupPaperdollColours(const ieDword* colors, unsigned int type) noexcept
 
 	for (uint8_t idx = 0; idx < UnderType(PALETTES::END); ++idx) {
 		const auto& pal16 = core->GetPalette16(colors[idx] >> s);
-		// FIXME: is this 0x04 an error? sizeof Color is 4, so that only skips the transparency color
-		// the shadow color we manually reset below, but doesn't this offset all the palettes by 1 slot?
 		std::copy(&pal16[0], &pal16[numCols], buffer.begin() + 0x04 + (idx * 12));
 	}
 
-	//minor
-	memcpy(&buffer[0x58], &buffer[0x11], 8 * sizeof(Color));
-	//major
-	memcpy(&buffer[0x60], &buffer[0x1d], 8 * sizeof(Color));
-	//minor
-	memcpy(&buffer[0x68], &buffer[0x11], 8 * sizeof(Color));
-	//metal
-	memcpy(&buffer[0x70], &buffer[0x05], 8 * sizeof(Color));
-	//leather
-	memcpy(&buffer[0x78], &buffer[0x35], 8 * sizeof(Color));
-	//leather
-	memcpy(&buffer[0x80], &buffer[0x35], 8 * sizeof(Color));
-	//minor
-	memcpy(&buffer[0x88], &buffer[0x11], 8 * sizeof(Color));
-
-	for (int i = 0x90; i < 0xA8; i += 0x08) {
-		//leather
-		memcpy(&buffer[i], &buffer[0x35], 8 * sizeof(Color));
-	}
-
-	//skin
-	memcpy(&buffer[0xB0], &buffer[0x29], 8 * sizeof(Color));
-
-	for (int i = 0xB8; i < 0xFF; i += 0x08) {
-		//leather
-		memcpy(&buffer[i], &buffer[0x35], 8 * sizeof(Color));
-	}
-
 	buffer[1] = Color(0, 0, 0, 255); // shadows, will be half-trans'ed when required
+	// just black, but in use: eg. at the knees of CEFC4 in bg2
+	buffer[2] = Color(0, 0, 0, 255);
+	buffer[3] = Color(0, 0, 0, 255);
 
 	pal.CopyColors(buffer);
+	MixMaterials(pal);
 	return pal;
 }
 

@@ -196,7 +196,7 @@ static std::array<bool, DAMAGE_LEVELS> damageBlendFlags {};
 static constexpr int BLOOD_GRADIENT = 19;
 static constexpr int FIRE_GRADIENT = 19;
 static constexpr int ICE_GRADIENT = 71;
-static constexpr int STONE_GRADIENT = 93;
+static constexpr int STONE_GRADIENT = 72;
 static std::array<int, DAMAGE_LEVELS> damageGradients = {
 	BLOOD_GRADIENT, BLOOD_GRADIENT, BLOOD_GRADIENT, BLOOD_GRADIENT,
 	FIRE_GRADIENT, FIRE_GRADIENT, FIRE_GRADIENT,
@@ -349,8 +349,10 @@ void Actor::SetAnimationID(stat_t animID)
 	//if the palette is locked, then it will be transferred to the new animation
 	Holder<Palette> recover = nullptr;
 	ResRef paletteResRef;
+	bool leftHandedWeapon = false;
 	ClearCurrentStanceAnims();
 	if (anims) {
+		leftHandedWeapon = anims->IsWeaponLeftHanded();
 		if (anims->lockPalette) {
 			recover = anims->PartPalettes[PaletteType::MAIN];
 		}
@@ -379,7 +381,7 @@ void Actor::SetAnimationID(stat_t animID)
 	}
 	anims->SetOffhandRef(ShieldRef);
 	anims->SetHelmetRef(HelmetRef);
-	anims->SetWeaponRef(WeaponRef);
+	anims->SetWeaponRef(WeaponRef, leftHandedWeapon);
 
 	//if we have a recovery palette, then set it back
 	assert(anims->PartPalettes[PaletteType::MAIN] == nullptr);
@@ -2304,10 +2306,10 @@ static void InitActorTables()
 	ReadModalStates();
 }
 
-void Actor::SetLockedPalette(const ieDword* gradients)
+void Actor::SetLockedPalette(const ieDword* gradients, bool equipment)
 {
 	if (!anims) return; //cannot apply it (yet)
-	anims->LockPalette(gradients);
+	anims->LockPalette(gradients, equipment);
 }
 
 void Actor::UnlockPalette()
@@ -8115,12 +8117,12 @@ void Actor::SetColor(ieDword idx, ieDword grd)
 	ieDword value;
 
 	//invalid value, would crash original IE
-	if (index > 6) {
+	if (index > 6 && shift != 15) {
 		return;
 	}
 
 	//Don't modify the modified stats if the colors were locked (for this ai cycle)
-	if (anims && anims->lockPalette) {
+	if (anims && anims->lockPalette && (anims->lockEquipment || shift == 0 || shift == 15)) {
 		return;
 	}
 
@@ -8167,6 +8169,9 @@ void Actor::SetColorMod(ieDword location, RGBModifier::Type type, int speed,
 	if (location & 0xffffffc8) return; //invalid location
 	location = (location & 7) | ((location >> 1) & 0x18);
 	if (phase && ca->ColorMods[location].locked) return;
+	// nothing hides a glow
+	uint8_t& last = ca->lastColorMods[location >> 3];
+	if (type == RGBModifier::ADD || ca->ColorMods[(location & 0x18) | last].type != RGBModifier::ADD) last = location & 7;
 	ca->ColorMods[location].type = type;
 	ca->ColorMods[location].speed = speed;
 	ca->ColorMods[location].rgb = color;
@@ -8667,13 +8672,10 @@ void Actor::UpdateDrawingRegion()
 	}
 
 	if (Modified[IE_STATE_ID] & STATE_BLUR) {
-		orient_t face = GetOrientation();
-		int blurx = (OrientdX[face] * (int) Modified[IE_MOVEMENTRATE]) / 20;
-		int blury = (OrientdY[face] * (int) Modified[IE_MOVEMENTRATE]) / 20;
-
 		Region blurBox = BBox;
-		blurBox.x -= blurx * 3;
-		blurBox.y -= blury * 3;
+		const Point step = GetBlurStep();
+		blurBox.x += step.x * 3;
+		blurBox.y += step.y * 3;
 
 		box.ExpandToRegion(blurBox);
 	}
@@ -8687,6 +8689,31 @@ void Actor::UpdateDrawingRegion()
 
 	// drawingRegion is the the box containing all gfx attached to the actor
 	drawingRegion = box;
+}
+
+// The distance from one copy of a blurred actor to the next. They lie behind
+// the actor and further apart, the faster it can move.
+Point Actor::GetBlurStep() const
+{
+	const orient_t face = GetOrientation();
+	int rate = Modified[IE_MOVEMENTRATE];
+	// haste and slowness only change the distance in iwd2
+	const bool paced = Modified[IE_STATE_ID] & (STATE_HASTED | STATE_SLOWED);
+	if (paced && !core->HasFeature(GFFlags::RULES_3ED)) {
+		rate = BaseStats[IE_MOVEMENTRATE];
+	}
+
+	// north-south distances are foreshortened to three quarters
+	if (IsInMovingStance()) {
+		return Point(-OrientdX[face] * rate / 20, -OrientdY[face] * rate * 3 / 80);
+	}
+
+	// those who stand only use the eight main directions
+	const orient_t main = ReduceToHalf(face);
+	Point step;
+	if (OrientdX[main]) step.x = OrientdX[main] < 0 ? (rate + 1) / 2 : -(rate / 2);
+	if (OrientdY[main]) step.y = OrientdY[main] < 0 ? rate * 3 / 8 : -(rate * 3 / 8);
+	return step;
 }
 
 Region Actor::DrawingRegion() const
@@ -8723,7 +8750,13 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 	} else if (State & STATE_BLUR) {
 		//can't move this, because there is permanent blur state where
 		//there is no effect (just state bit)
-		trans = 160;
+		trans = std::max<uint8_t>(trans, 180);
+	}
+
+	// slimes, air elementals and shadows are half transparent by themselves;
+	// invisibility, blur and other effects come on top of it
+	if (anims->GetFlags() & AV_TRANSLUCENT) {
+		trans = 255 - (255 - trans) / 2;
 	}
 
 	tint.a = 255 - trans;
@@ -8765,17 +8798,16 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 		return; // something is wrong, ignore the rest of the vvcs
 	}
 
-	orient_t face = GetOrientation();
 	// Drawing the actor:
 	// * mirror images:
 	//     Drawn without transparency, unless fully invisible.
 	//     Order: W, E, N, S, NW, SE, NE, SW
+	// * actor itself
 	// * blurred copies (3 of them)
 	//     Drawn with transparency.
 	//     distance between copies depends on IE_MOVEMENTRATE
 	//     TODO: actually, the direction is the real movement direction,
 	//	not the (rounded) direction given Face
-	// * actor itself
 	//
 	//comments by Avenger:
 	// currently we don't have a real direction, but the orientation field
@@ -8806,21 +8838,6 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 		}
 	}
 
-	// blur sprites behind the actor
-	int blurdx = (OrientdX[face] * (int) Modified[IE_MOVEMENTRATE]) / 20;
-	int blurdy = (OrientdY[face] * (int) Modified[IE_MOVEMENTRATE]) / 20;
-	Point blurPos = drawPos;
-	if (State & STATE_BLUR) {
-		if (face < 4 || face >= 12) {
-			blurPos -= Point(4 * blurdx, 4 * blurdy);
-			for (int i = 0; i < 3; ++i) {
-				blurPos += Point(blurdx, blurdy);
-				// FIXME: I don't think we ought to draw blurs that are behind a wall that the actor is in front of
-				DrawActorSprite(blurPos, flags, currentStance.anim, tint);
-			}
-		}
-	}
-
 	if (!currentStance.shadow.empty()) {
 		DrawActorSprite(drawPos, flags, currentStance.shadow, tint);
 	}
@@ -8841,13 +8858,14 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 	// actor itself
 	DrawActorSprite(drawPos, flags, currentStance.anim, tint);
 
-	// blur sprites in front of the actor
+	// blur sprites are drawn over the actor, even if they lie behind it
 	if (State & STATE_BLUR) {
-		if (face >= 4 && face < 12) {
-			for (int i = 0; i < 3; ++i) {
-				blurPos -= Point(blurdx, blurdy);
-				DrawActorSprite(blurPos, flags, currentStance.anim, tint);
-			}
+		const Point blurStep = GetBlurStep();
+		Point blurPos = drawPos;
+		for (int i = 0; i < 3; ++i) {
+			blurPos += blurStep;
+			// FIXME: I don't think we ought to draw blurs that are behind a wall that the actor is in front of
+			DrawActorSprite(blurPos, flags, currentStance.anim, tint);
 		}
 	}
 
@@ -10079,13 +10097,13 @@ void Actor::ClearCurrentStanceAnims()
 	currentStance.shadow.clear();
 }
 
-void Actor::SetUsedWeapon(AnimRef AnimationType, const std::array<ieWord, 3>& meleeAnimation, unsigned char wt)
+void Actor::SetUsedWeapon(AnimRef AnimationType, const std::array<ieWord, 3>& meleeAnimation, unsigned char wt, bool leftHanded)
 {
 	WeaponRef = AnimationType;
 	if (!anims)
 		return;
 
-	anims->SetWeaponRef(AnimationType);
+	anims->SetWeaponRef(AnimationType, leftHanded);
 	anims->SetWeaponType(wt);
 	AdvanceAnimations(); // clear and recreate stance anims (the latter is needed for TNO to start on the table)
 	SetAttackMoveChances(meleeAnimation);

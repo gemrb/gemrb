@@ -248,8 +248,16 @@ Item* ITMImporter::GetItem(Item* s)
 
 	str->Seek(s->FeatureBlockOffset + 48 * s->EquippingFeatureOffset,
 		  GEM_STREAM_START);
+	static EffectRef colorRef = { "Color:SetPalette", -1 };
+	const ieDword colorOpcode = EffectQueue::ResolveEffect(colorRef);
 	for (unsigned int i = 0; i < s->EquippingFeatureCount; i++) {
-		s->equipping_features.push_back(GetFeature(s));
+		auto fx = GetFeature(s);
+		// some items (eg. blun04, bow05) set a few of their colours for 0 seconds,
+		// but the originals show them for as long as the item is equipped
+		if (fx->Opcode == colorOpcode && fx->TimingMode == FX_DURATION_INSTANT_LIMITED && !fx->Duration) {
+			fx->TimingMode = FX_DURATION_INSTANT_WHILE_EQUIPPED;
+		}
+		s->equipping_features.push_back(std::move(fx));
 	}
 
 	// add remaining features
