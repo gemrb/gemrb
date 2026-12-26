@@ -69,6 +69,7 @@ public:
 	void SetColor(size_t index, const Color& c);
 	void TranslucentShadowColor(bool enable);
 	void SetOpacity(int opacity);
+	void SetBrightnessAsOpacity();
 
 private:
 	Colors colors;

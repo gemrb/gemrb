@@ -39,6 +39,6 @@ DEATHARMOR	DARMORC		0		0		64		0
 //   - VVC: the associated VVC file
 //   - UNDER: affects Z-ordering; 1 if it should be drawn as a shield (below the actor), 0 if it should be drawn as an overlay
 //   - FLAGS: bit 0 enables drawing of the overlay for invisible creatures, bit 1 turns its creature icy blue
-//   - OPACITY: 0 adds the light of the animation to the background, 1-255 sets the same opacity everywhere
+//   - OPACITY: 0 makes each colour as opaque as it is bright, 1-255 sets the same opacity everywhere
 //   - GRADIENT: recolours the animation; 0 leaves it as it is
 // Rows: resrefs for each overlay type (the slots are mandatory)

@@ -130,6 +130,7 @@ Holder<ProjectileExtension> PROImporter::GetAreaExtension()
 	str->ReadWord(e->DiceCount);
 	str->ReadWord(e->DiceSize);
 	str->ReadPoint(e->tileCoord);
+	str->Read(&e->SpreadOpacity, 1);
 
 	if (!e->tileCoord.x) {
 		e->tileCoord.x = 64;
@@ -139,7 +140,7 @@ Holder<ProjectileExtension> PROImporter::GetAreaExtension()
 	}
 
 	//we skip the rest
-	str->Seek(180, GEM_CURRENT_POS);
+	str->Seek(179, GEM_CURRENT_POS);
 	return e;
 }
 

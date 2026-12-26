@@ -320,6 +320,17 @@ void Projectile::Setup()
 		palette = gamedata->GetPalette(PaletteRes);
 	}
 
+	if (travelData.flags & TravelData::PTF_TRANS && core->HasFeature(GFFlags::IWD_MAP_DIMENSIONS)) {
+		// they don't add its light
+		if (palette) {
+			palette = MakeHolder<Palette>(*palette);
+		} else {
+			GetPaletteCopy(travelData.anim, palette);
+		}
+		if (palette) palette->SetBrightnessAsOpacity();
+		travelData.flags &= ~TravelData::PTF_TRANS_BLEND;
+	}
+
 	if (travelData.flags & TravelData::PTF_LIGHT) {
 		light = CreateLight(Size(LightX, LightY), LightZ);
 	}
@@ -1642,12 +1653,19 @@ void Projectile::SpawnChild(size_t idx, bool firstExplosion, const Point& offset
 	}
 	// i'm unsure if we need blending for all anims or just the tinted ones
 	// FIXME: this seems suspect
-	pro->travelData.flags |= TravelData::PTF_TRANS;
+	if (!Extension->SpreadOpacity) {
+		pro->travelData.flags |= TravelData::PTF_TRANS;
+	}
 	if (!(ExtFlags & PEF_CYCLE) || (ExtFlags & PEF_RANDOM)) {
 		pro->ExtFlags |= PEF_RANDOM;
 	}
 
 	pro->Update();
+
+	if (Extension->SpreadOpacity) {
+		pro->GetPaletteCopy(pro->travelData.anim, pro->palette);
+		if (pro->palette) pro->palette->SetOpacity(Extension->SpreadOpacity);
+	}
 
 	// currently needed by bg2/how Web (less obvious in bg1)
 	// the original hardcoded a cycle switch to 1 or 2 at random when reaching the end, which results in the same frame

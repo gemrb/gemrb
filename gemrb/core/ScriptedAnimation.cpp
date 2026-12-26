@@ -701,7 +701,14 @@ void ScriptedAnimation::SetEffectOwned(bool flag)
 
 void ScriptedAnimation::SetBlend()
 {
-	Transparency |= IE_VVC_BLENDED;
+	if (core->HasFeature(GFFlags::IWD_MAP_DIMENSIONS)) {
+		// they don't add its light
+		Transparency &= ~(IE_VVC_BLENDED | IE_VVC_TRANSPARENT);
+		GetPaletteCopy();
+		if (palette) palette->SetBrightnessAsOpacity();
+	} else {
+		Transparency |= IE_VVC_BLENDED;
+	}
 	if (twin) {
 		twin->SetBlend();
 	}

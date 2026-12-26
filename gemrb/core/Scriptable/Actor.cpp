@@ -2368,12 +2368,12 @@ void Actor::AddAnimation(const ResRef& resource, int gradient, int height, int f
 	if (flags & AA_PLAYONCE) {
 		sca->PlayOnce();
 	}
+	if (gradient != -1) {
+		sca->SetPalette(gradient, 4);
+	}
 	if (flags & AA_BLEND) {
 		//pst anims need this?
 		sca->SetBlend();
-	}
-	if (gradient != -1) {
-		sca->SetPalette(gradient, 4);
 	}
 	AddVVCell(std::move(sca));
 }
