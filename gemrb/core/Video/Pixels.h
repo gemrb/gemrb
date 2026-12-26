@@ -9,6 +9,7 @@
 #include "Palette.h"
 #include "Region.h"
 
+#include <algorithm>
 #include <cassert>
 
 #define ERROR_UNKNOWN_BPP error("Video", "Invalid bpp.")
@@ -198,6 +199,13 @@ inline void ShaderOneMinusDst(const Color& src, Color& dst)
 	dst.g = AddSaturate(dst.g, unsigned(src.g) * (255 - dst.g) / 255);
 	dst.b = AddSaturate(dst.b, unsigned(src.b) * (255 - dst.b) / 255);
 	dst.a = AddSaturate(dst.a, unsigned(src.a) * (255 - dst.a) / 255);
+}
+
+inline void ShaderLighten(const Color& src, Color& dst)
+{
+	dst.r = std::max(dst.r, uint8_t(unsigned(src.r) * src.a / 255));
+	dst.g = std::max(dst.g, uint8_t(unsigned(src.g) * src.a / 255));
+	dst.b = std::max(dst.b, uint8_t(unsigned(src.b) * src.a / 255));
 }
 
 template<bool MASKED, bool SRCALPHA>

@@ -214,6 +214,7 @@ private:
 	SDL_BlendMode oneMinusDstBlender;
 	SDL_BlendMode dstBlender;
 	SDL_BlendMode srcBlender;
+	SDL_BlendMode subtractBlender;
 
 	SDL_GameController* gameController = nullptr;
 	DPadSoftKeyboard dPadSoftKeyboard;

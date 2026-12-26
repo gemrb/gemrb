@@ -354,6 +354,8 @@ void SDL12VideoDriver::BlitWithPipeline(SDLPixelIterator& src, SDLPixelIterator&
 		BlendFn = ShaderDst;
 	} else if (flags & BlitFlags::SRC) {
 		BlendFn = ShaderSrc;
+	} else if (flags & BlitFlags::LIGHTEN) {
+		BlendFn = ShaderLighten;
 	}
 
 	if (flags & (BlitFlags::COLOR_MOD | BlitFlags::ALPHA_MOD)) {
