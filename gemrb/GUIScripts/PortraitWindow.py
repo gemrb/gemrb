@@ -136,7 +136,8 @@ def GetPortraitButtons (Window, ExtraSlots=0, Mode="vertical"):
 		maxHeight = windowHeight - buttonHeight * PartySize - buttonHeight // 2
 		if windowHeight != ScreenHeight:
 			maxHeight += buttonHeight // 2
-		limit = maxHeight
+		# maxHeight already excludes the buttons created below
+		limit = maxHeight + buttonHeight * (PartySize - len(portraitList))
 		# for framed views, limited to 6, we downscale the buttons to fit, clipping their portraits
 		if maxHeight < buttonHeight:
 			scale = 1
