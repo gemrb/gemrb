@@ -2857,7 +2857,7 @@ static int fx_damage_reduction(Scriptable* /*Owner*/, Actor* /*target*/, Effect*
 }
 
 //437 Disguise
-//modifies character animations to look like clerics of same gender/race
+//modifies character animations to look like human men
 static int fx_disguise(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 {
 	// print("fx_disguise(%2d) Amount: %d", fx->Opcode, fx->Parameter2);
@@ -2866,19 +2866,14 @@ static int fx_disguise(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 		if (fx->TimingMode == FX_DURATION_INSTANT_PERMANENT) {
 			BASE_SET(IE_ANIMATION_ID, fx->Parameter1);
 		} else {
-			STAT_SET(IE_ANIMATION_ID, fx->Parameter1);
+			STAT_SET_PCF(IE_ANIMATION_ID, fx->Parameter1);
 		}
 		return FX_PERMANENT;
 	}
 
 	ieDword anim = BASE_GET(IE_ANIMATION_ID);
-	if (anim >= 0x6000 && anim <= 0x6fff) {
-		STAT_SET(IE_ANIMATION_ID, anim & 0x600f);
-		return FX_APPLIED;
-	}
-
-	if (anim >= 0x5000 && anim <= 0x5fff) {
-		STAT_SET(IE_ANIMATION_ID, anim & 0x500f);
+	if (anim >= 0x5000 && anim <= 0x6fff) {
+		STAT_SET_PCF(IE_ANIMATION_ID, anim & 0xf000);
 		return FX_APPLIED;
 	}
 	//set avatar anim?
