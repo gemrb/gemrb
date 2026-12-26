@@ -6014,7 +6014,8 @@ void Actor::GetItemSlotInfo(ItemExtHeader* item, int which, int header) const
 	if (headerindex >= slot->Usages.size()) {
 		item->Charges = 0;
 	} else {
-		item->Charges = slot->Usages[headerindex];
+		// bg2 plot01q is meant to be used but has no charges ...
+		item->Charges = std::max<ieWord>(slot->Flags & IE_INV_ITEM_CRITICAL, slot->Usages[headerindex]);
 	}
 	gamedata->FreeItem(itm, slot->ItemResRef, false);
 }
