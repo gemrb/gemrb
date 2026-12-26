@@ -1366,6 +1366,12 @@ bool Inventory::SetEquippedSlot(ieWordSigned slotcode, ieWord header, bool noFX)
 	if (effects) {
 		CREItem* item = GetSlotItem(newslot);
 		item->Flags |= IE_INV_ITEM_EQUIPPED;
+		// things that can't be wielded do nothing in a weapon slot, eg. the "ring" of iwd's ghosts
+		if (effects == SLOT_EFFECT_MELEE) {
+			const Item* itm = gamedata->GetItem(item->ItemResRef, true);
+			noFX = noFX || !itm || itm->extHeaders.empty();
+			gamedata->FreeItem(itm, item->ItemResRef, false);
+		}
 		if (!noFX) {
 			AddSlotEffects(newslot);
 
