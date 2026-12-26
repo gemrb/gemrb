@@ -143,6 +143,8 @@ enum class ProjectileState {
 //tiled AoE animation
 #define APF_TILED    4096
 #define APF_PLAYONCE 8192
+//child projectiles are solid, they don't glow (example: grease, counter example: cloudkill)
+#define APF_OPAQUE 16384
 
 struct ConeShape {
 	int minDeg = 0;

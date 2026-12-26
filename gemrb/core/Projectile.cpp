@@ -1541,7 +1541,7 @@ void Projectile::InitExplodingPhase1() const
 		vvc->PlayOnce();
 	}
 
-	vvc->SetBlend();
+	if (!(Extension->APFlags & APF_OPAQUE)) vvc->SetBlend();
 	area->AddVVCell(std::move(vef));
 
 	// bg2 comet has the explosion split into two vvcs, with just a starting cycle difference
@@ -1653,9 +1653,7 @@ void Projectile::SpawnChild(size_t idx, bool firstExplosion, const Point& offset
 	if (apFlags & (APF_PALETTE | APF_TINT)) {
 		pro->SetGradient(Extension->ExplColor, !(apFlags & APF_PALETTE));
 	}
-	// i'm unsure if we need blending for all anims or just the tinted ones
-	// FIXME: this seems suspect
-	if (!Extension->SpreadOpacity) {
+	if (!Extension->SpreadOpacity && !(apFlags & APF_OPAQUE)) {
 		pro->travelData.flags |= TravelData::PTF_TRANS;
 	}
 	if (!(ExtFlags & PEF_CYCLE) || (ExtFlags & PEF_RANDOM)) {

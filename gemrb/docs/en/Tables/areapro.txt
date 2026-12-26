@@ -22,6 +22,7 @@ Values for the FLAGS bitfield -
    0x400   - limit affected targets by total HD
    0x1000  - tiled animation
    0x2000  - play once
+   0x4000  - the animations are solid, they don't glow
 
 areapro.2da data could be completely incorporated into the projectile file, it is supplied
 only for some BG2 spells that don't use the extended projectile format.
