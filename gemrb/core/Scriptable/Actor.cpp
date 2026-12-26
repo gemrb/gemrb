@@ -193,6 +193,9 @@ static std::array<ResRef, DAMAGE_LEVELS> damageSparks = {
 
 static std::array<bool, DAMAGE_LEVELS> damageBlendFlags {};
 
+// the iwds show the same as when a spell hits
+static std::array<int, DAMAGE_LEVELS> damageHits {};
+
 static constexpr int BLOOD_GRADIENT = 19;
 static constexpr int FIRE_GRADIENT = 19;
 static constexpr int ICE_GRADIENT = 71;
@@ -220,6 +223,7 @@ constexpr int HC_ICY = 2;
 
 EnumArray<Modal, ModalStatesStruct> ModalStates;
 
+static EffectRef fx_iwd_visual_spell_hit_ref = { "IWDVisualSpellHit", -1 };
 static EffectRef fx_set_haste_state_ref = { "State:Hasted", -1 };
 static EffectRef fx_set_slow_state_ref = { "State:Slowed", -1 };
 static EffectRef fx_sleep_ref = { "State:Helpless", -1 };
@@ -1839,6 +1843,8 @@ static void InitActorTables()
 
 			uint8_t value = tm->QueryFieldUnsigned<uint8_t>(rowName, "BLEND");
 			damageBlendFlags[i] = value > 0;
+
+			damageHits[i] = tm->QueryFieldSigned<int>(rowName, "HIT");
 		}
 	}
 
@@ -2474,6 +2480,14 @@ void Actor::PlayCritDamageAnimation(int type)
 void Actor::PlayDamageAnimation(int type, bool hit)
 {
 	if (!anims) return;
+
+	int spellHit = damageHits[type & 255];
+	if (spellHit) {
+		if (hit) {
+			core->ApplyEffect(EffectQueue::CreateEffect(fx_iwd_visual_spell_hit_ref, 0, spellHit, FX_DURATION_INSTANT_PERMANENT), this, this);
+		}
+		return;
+	}
 
 	int flags = AA_PLAYONCE;
 	int height = 22;
