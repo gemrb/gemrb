@@ -1468,9 +1468,12 @@ void Projectile::UpdateChildren()
 				continue;
 			}
 			SetupChild(*it);
-			if (it->ExtFlags & PEF_FREEZE) it->SetDelay(int(it->travelData.anim[it->Orientation].GetFrameCount()));
+			if (it->ExtFlags & PEF_FREEZE) it->SetDelay(Extension->Delay ? Extension->Delay : int(it->travelData.anim[it->Orientation].GetFrameCount()));
 		}
 		it->Update();
+		if (Extension->APFlags & APF_FALL) {
+			it->UpdateFall(Extension->Delay - it->extensionDelay);
+		}
 		if (it->IsStillIntact()) {
 			++it;
 		} else {
@@ -1576,10 +1579,43 @@ void Projectile::SetupChild(Projectile& child) const
 {
 	child.Update();
 
+	if (Extension->APFlags & APF_FALL) {
+		auto af = gamedata->GetFactoryResourceAs<const AnimationFactory>(child.BAMRes1, IE_BAM_CLASS_ID);
+		child.Aim = 3;
+		if (af) child.travelData.anim = child.CreateCompositeAnimation(*af, 0);
+	}
+
 	if (Extension->SpreadOpacity) {
 		child.GetPaletteCopy(child.travelData.anim, child.palette);
 		if (child.palette) child.palette->SetOpacity(Extension->SpreadOpacity);
 	}
+}
+
+// eg. ice and meteors appear in the air (first cycle), fall down (second cycle) and hit the ground (third cycle)
+void Projectile::UpdateFall(int age)
+{
+	constexpr int height = 200;
+	constexpr int speed = 20;
+	constexpr int period = 50; // with a short break at the end
+
+	int step = age % period;
+	int onset = int(travelData.anim[0].GetFrameCount());
+	int fall = height / speed;
+	int phase = 0;
+	ZPos = height;
+	if (step >= onset + fall) {
+		phase = 2;
+		step -= onset + fall;
+		ZPos = 0;
+	} else if (step >= onset) {
+		phase = 1;
+		step -= onset;
+		ZPos = height - step * speed;
+	}
+	// there is no fourth cycle, so nothing is drawn during the break
+	if (step >= int(travelData.anim[phase].GetFrameCount())) phase = 3;
+	SetOrientation(orient_t(phase), false);
+	travelData.anim[phase].SetFrame(step);
 }
 
 void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apFlags, bool firstExplosion)
@@ -1605,8 +1641,8 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 	// a perimeter or an inside point of the explosion area,
 	// an ellipse like the area that is affected (see Feet2Pixels)
 	int rad = Extension->ExplosionRadius;
-	// eg. the stars of holy smite come down when the explosion passes, see UpdateChildren
-	bool falling = apFlags & APF_FILL && !Extension->Delay;
+	// eg. stars, ice and meteors come down when the explosion passes, see UpdateChildren
+	bool falling = apFlags & APF_FILL && (apFlags & APF_FALL || !Extension->Delay);
 	if (apFlags & APF_FILL) {
 		if (apFlags & APF_EDGE && RAND(0, 1)) {
 			rad = RAND(rad * 6 / 7, rad * 24 / 25);
@@ -1816,7 +1852,7 @@ void Projectile::SpawnChildren()
 	bool firstExplosion = true;
 	if (apFlags & APF_FILL) {
 		children.clear();
-		if (childLocations.size() == childCount) {
+		if (childLocations.size() == childCount && !(apFlags & APF_FALL)) {
 			firstExplosion = false;
 			// eg. web and storm of vengeance shouldn't explode outward in subsequent applications
 			apFlags |= APF_SCATTER;

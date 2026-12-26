@@ -149,6 +149,8 @@ enum class ProjectileState {
 #define APF_EDGE 32768
 // the filler pieces differ, each uses a random cycle (example: entangle, counter example: web)
 #define APF_CYCLE 65536
+// the filler pieces fall from the sky, see UpdateFall (example: meteor swarm)
+#define APF_FALL 131072
 // the ring (or cone) starts with a few pieces, the others appear on the way to the edge (examples: fireball, cone of cold)
 #define APF_STAGGER 262144
 
@@ -440,6 +442,7 @@ private:
 	void SpawnChildren();
 	void SpawnChild(const ResRef& bam, size_t idx, size_t count, int apFlags, bool firstExplosion);
 	void SetupChild(Projectile& child) const;
+	void UpdateFall(int age);
 	void DrawExplosion(const Region& screen, BlitFlags flags);
 	void SpawnFragment(Point& pos) const;
 	void SpawnFragments(const Holder<ProjectileExtension>& extension) const;
