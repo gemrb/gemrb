@@ -1183,8 +1183,8 @@ void BeginDialog(Scriptable* Sender, const Holder<Action> parameters, int Flags)
 		const Actor* protagonist = core->GetGame()->GetPC(0, false);
 		if (target == protagonist)
 			swap = true;
-		else if (speaker != protagonist && target->InParty)
-			swap = true;
+		else if (speaker != protagonist && (target->InParty || (Flags & BD_LOCMASK) == BD_SOURCE))
+			swap = true; // the sender's own dialog also needs its states checked against the sender
 		//CHECKDIST works only for mobile scriptables
 		if (Flags & BD_CHECKDIST) {
 			//DialogueRange is set in IWD
