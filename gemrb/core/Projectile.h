@@ -147,6 +147,8 @@ enum class ProjectileState {
 #define APF_OPAQUE 16384
 // half of the filler pieces lie at the edge, the others are spread evenly instead of crowding in the middle
 #define APF_EDGE 32768
+// the filler pieces differ, each uses a random cycle (example: entangle, counter example: web)
+#define APF_CYCLE 65536
 // the ring (or cone) starts with a few pieces, the others appear on the way to the edge (examples: fireball, cone of cold)
 #define APF_STAGGER 262144
 

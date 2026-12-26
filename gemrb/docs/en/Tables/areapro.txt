@@ -26,6 +26,7 @@ Values for the FLAGS bitfield -
    0x4000  - the animations are solid, they don't glow
    0x8000  - half of the filler graphics lie at the edge and the others are spread evenly,
              otherwise they crowd in the middle
+   0x10000 - each filler graphic plays a random cycle, otherwise always the first one
    0x40000 - a spreading circle (or cone) starts with a few pieces, the others appear on the way to the edge
 
 areapro.2da data could be completely incorporated into the projectile file, it is supplied
