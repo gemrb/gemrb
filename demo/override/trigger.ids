@@ -6,4 +6,6 @@
 0x4034 GlobalGT(S:Name*,S:Area*,I:Value*)
 0x4035 GlobalLT(S:Name*,S:Area*,I:Value*)
 0x4039 NumTimesTalkedTo(I:Num*)
+0x4075 NearLocation(O:Object*,P:Point*,I:Range*)
+0x407D PCCanSeePoint(P:Point*)
 0x40E0 NextTriggerObject(O:Object*)
