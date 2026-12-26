@@ -1410,6 +1410,10 @@ void MoveBetweenAreasCore(Actor* actor, const ResRef& area, const Point& positio
 		//we have to change the pathfinder
 		//to the target area if adjust==true
 		map2 = game->GetMap(area, false);
+		if (!map2) {
+			Log(ERROR, "GameScript", "MoveBetweenAreas: missing or bad target map {}", area);
+			return;
+		}
 		if (map1) {
 			map1->RemoveActor(actor);
 		}
