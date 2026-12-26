@@ -997,7 +997,8 @@ ProjectileState Projectile::CheckTrigger(unsigned int radius)
 	}
 	if (overlap) {
 		if (state == ProjectileState::AWAITING_TRIGGER) {
-			extensionDelay = (ExtFlags & PEF_WALL) ? 5 : Extension->Delay;
+			// Extension->Delay is only the time between two explosions
+			extensionDelay = (ExtFlags & PEF_WALL) ? 5 : 0;
 			return ProjectileState::EXPLODING;
 		}
 	} else if (state == ProjectileState::EXPLODING && Extension->AFlags & PAF_DELAYED) {
