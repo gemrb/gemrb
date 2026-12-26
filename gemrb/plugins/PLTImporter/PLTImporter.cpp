@@ -43,6 +43,10 @@ Holder<Sprite2D> PLTImporter::GetSprite2D(unsigned int type, ieDword paletteInde
 	for (int i = 0; i < 8; i++) {
 		Palettes[i] = core->GetPalette256(paletteIndex[pperm[i]] >> (8 * type));
 	}
+	constexpr unsigned char shadow = 7;
+	Palettes[shadow].fill(Color(0, 0, 0, 255));
+	const unsigned char shadowAlpha = core->GetDictionary().Get("Translucent Shadows", 0) ? 128 : 255;
+
 	unsigned char* p = (unsigned char*) malloc(Width * Height * 4);
 	unsigned char* dest = p;
 	const unsigned char* src = nullptr;
@@ -56,6 +60,8 @@ Holder<Sprite2D> PLTImporter::GetSprite2D(unsigned int type, ieDword paletteInde
 			*dest++ = Palettes[palindex][intensity].r;
 			if (intensity == 0xff)
 				*dest++ = 0x00;
+			else if (palindex == shadow)
+				*dest++ = shadowAlpha;
 			else
 				*dest++ = 0xff;
 		}
@@ -63,9 +69,8 @@ Holder<Sprite2D> PLTImporter::GetSprite2D(unsigned int type, ieDword paletteInde
 	constexpr uint32_t red_mask = 0x00ff0000;
 	constexpr uint32_t green_mask = 0x0000ff00;
 	constexpr uint32_t blue_mask = 0x000000ff;
-	PixelFormat fmt(4, red_mask, green_mask, blue_mask, 0);
-	fmt.HasColorKey = true;
-	fmt.ColorKey = green_mask;
+	constexpr uint32_t alpha_mask = 0xff000000;
+	PixelFormat fmt(4, red_mask, green_mask, blue_mask, alpha_mask);
 
 	Holder<Sprite2D> spr = VideoDriver->CreateSprite(Region(0, 0, Width, Height), p, fmt);
 	spr->Frame.x = 0;
