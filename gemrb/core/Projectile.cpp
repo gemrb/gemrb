@@ -1569,6 +1569,7 @@ void Projectile::SpawnChild(size_t idx, bool firstExplosion, const Point& offset
 	// create a custom projectile with single traveling effect
 	auto pro = server->CreateDefaultProjectile((unsigned int) ~0);
 	// not setting Caster, so we target the ground (ZPos 0)
+	pro->SFlags &= ~PSF_FLYING;
 	pro->BAMRes1 = tmp;
 	pro->SetEffects(EffectQueue());
 
@@ -1591,7 +1592,8 @@ void Projectile::SpawnChild(size_t idx, bool firstExplosion, const Point& offset
 	}
 
 	// calculate the child projectile's target point, it is either
-	// a perimeter or an inside point of the explosion radius
+	// a perimeter or an inside point of the explosion area,
+	// an ellipse like the area that is affected (see Feet2Pixels)
 	int rad = Extension->ExplosionRadius;
 	Point newdest;
 	if (apFlags & APF_FILL) {
@@ -1606,7 +1608,7 @@ void Projectile::SpawnChild(size_t idx, bool firstExplosion, const Point& offset
 	max = RAND(1, max ? max : 90) + add;
 	float_t degree = max * M_PI / 180;
 	newdest.x = (int) -(rad * std::sin(degree));
-	newdest.y = (int) (rad * std::cos(degree));
+	newdest.y = (int) (rad * std::cos(degree) * 3 / 4);
 	newdest += Destination;
 
 	// these fields and flags are always inherited by all children
