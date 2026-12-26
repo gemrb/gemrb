@@ -8362,6 +8362,12 @@ int fx_iwd_visual_spell_hit(Scriptable* Owner, Actor* target, Effect* fx)
 	} else {
 		pos.y += pro->ExtFlags & PEF_PILLAR ? 13 : 1;
 	}
+
+	if (target && pro->ExtFlags & PEF_RGB) {
+		// starts at full strength
+		int duration = 2 * pro->ColorSpeed;
+		target->SetColorMod(0xff, RGBModifier::ADD, duration, pro->RGB, duration);
+	}
 	map->AddProjectile(std::move(pro), pos, pos);
 	return FX_NOT_APPLIED;
 }

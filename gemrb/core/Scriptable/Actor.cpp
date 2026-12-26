@@ -8223,7 +8223,7 @@ void Actor::SetColorMod(ieDword location, RGBModifier::Type type, int speed,
 	};
 
 	if (location == 0xff) {
-		if (!phase) {
+		if (phase >= 0) {
 			if (speed > 0) setMod(ca->flash);
 			return;
 		}
