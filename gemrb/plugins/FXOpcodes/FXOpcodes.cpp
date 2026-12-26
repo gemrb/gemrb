@@ -6193,7 +6193,8 @@ int fx_play_visual_effect(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 		// used for example in Horror, where you want only one screaming face at the target location, not all secondaries #198
 		// (both the main and secondary projectiles carry this effect with the same resource)
 		// BUT child pros shouldn't actually draw this, since their timing is not in sync and the last few frames will then flicker, as each copy ends
-		if (!fx->Source.IsZero()) {
+		// the source of effects on the caster is the caster, but eg. the head of Dragon's Breath belongs to the target point
+		if (!fx->Source.IsZero() && fx->Target != FX_TARGET_SELF) {
 			if (map->HasVVCCell(fx->Resource, fx->Source)) {
 				return FX_NOT_APPLIED;
 			}

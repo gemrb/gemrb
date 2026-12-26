@@ -267,7 +267,7 @@ void Projectile::Setup()
 		//(works for delaying triggers too)
 		//getting the explosion count here, so an absent caster won't cut short
 		//on the explosion count
-		if (Extension->AFlags & PAF_DELAY) {
+		if (Extension->AFlags & (PAF_DELAY | PAF_TRIGGER_D)) {
 			extensionDelay = Extension->Delay;
 		} else {
 			extensionDelay = 0;

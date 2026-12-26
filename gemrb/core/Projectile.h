@@ -109,7 +109,7 @@ enum class ProjectileState {
 #define PAF_VVC        1024 // played at center
 #define PAF_CONE       2048 //enable cone shape
 #define PAF_NO_WALL    0x1000 //pass through walls; CPROJECTILEAREAFILEFORMAT_FLAGS_IGNORELOS
-#define PAF_TRIGGER_D  0x2000 //delayed trigger (only if animation is over 30); CPROJECTILEAREAFILEFORMAT_FLAGS_CENTERBAMWAIT
+#define PAF_TRIGGER_D  0x2000 //delayed trigger (only if animation is over 30) and first explosion (example: dragon's breath); CPROJECTILEAREAFILEFORMAT_FLAGS_CENTERBAMWAIT
 #define PAF_DELAY      0x4000 // CPROJECTILEAREAFILEFORMAT_FLAGS_FORCEINITIALDELAY
 #define PAF_AFFECT_ONE 0x8000 // CPROJECTILEAREAFILEFORMAT_FLAGS_ONETARGETONLY
 
