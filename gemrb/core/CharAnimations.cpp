@@ -1109,7 +1109,7 @@ const CharAnimations::PartAnim* CharAnimations::GetAnimation(unsigned char stanc
 
 	// IE_ANI_RUN == IE_ANI_HIDE, so either exclude pst or limit to anim types where it matters
 	if (AnimType == IE_ANI_TWO_PIECE && stanceID == IE_ANI_HIDE) {
-		nextStanceID = IE_ANI_READY;
+		nextStanceID = IE_ANI_AWAKE;
 		autoSwitchOnEnd = true;
 	}
 
@@ -1315,6 +1315,11 @@ const CharAnimations::PartAnim* CharAnimations::GetAnimation(unsigned char stanc
 			case IE_ANI_TWO_FILES_5:
 				if (Orient > 8) {
 					newanim->MirrorAnimation(BlitFlags::MIRRORX);
+				}
+				break;
+			case IE_ANI_TWO_PIECE:
+				if (stanceID == IE_ANI_HIDE) {
+					newanim->flags |= Animation::Flags::Once;
 				}
 				break;
 			default:
@@ -2629,13 +2634,13 @@ void CharAnimations::AddTwoPieceSuffix(ResRef& dest, unsigned char stance,
 			Cycle = 16 + Orient / 2;
 			break;
 		case IE_ANI_READY:
-		case IE_ANI_HEAD_TURN:
-		case IE_ANI_AWAKE:
 		case IE_ANI_DAMAGE:
 			dest.Append("g1");
 			Cycle = 24 + Orient / 2;
 			break;
-		case IE_ANI_WALK: // this is more like IE_ANI_AWAKE / IE_ANI_READY when underground
+		case IE_ANI_WALK: // underground
+		case IE_ANI_HEAD_TURN:
+		case IE_ANI_AWAKE:
 			dest.Append("g2");
 			Cycle = Orient / 2;
 			break;

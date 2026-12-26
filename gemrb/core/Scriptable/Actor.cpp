@@ -6290,9 +6290,6 @@ void Actor::InitStatsOnLoad()
 		if (BaseStats[IE_STATE_ID] & STATE_SLEEP) {
 			SetStance(IE_ANI_SLEEP);
 			if (anims) anims->asleep = true;
-		} else if (anims && anims->GetAnimType() == IE_ANI_TWO_PIECE) {
-			SetStance(IE_ANI_EMERGE);
-			SetWait(15); // wait for it to play out
 		} else {
 			SetStance(IE_ANI_AWAKE);
 		}
@@ -8019,11 +8016,11 @@ void Actor::UpdateActorState()
 		DisplayHeadHPRatio();
 	}
 
-	const auto& anim = currentStance.anim;
+	const auto body = currentStance.body;
 	if (attackProjectile) {
 		// default so that the projectile fires if we dont have an animation for some reason
-		unsigned int frameCount = anim.empty() ? 9 : anim[0].first->GetFrameCount();
-		unsigned int currentFrame = anim.empty() ? 8 : anim[0].first->GetCurrentFrameIndex();
+		unsigned int frameCount = body ? body->GetFrameCount() : 9;
+		unsigned int currentFrame = body ? body->GetCurrentFrameIndex() : 8;
 
 		//IN BG1 and BG2, this is at the ninth frame... (depends on the combat bitmap, which we don't handle yet)
 		// however some critters don't have that long animations (eg. squirrel 0xC400)
@@ -8039,7 +8036,7 @@ void Actor::UpdateActorState()
 		}
 	}
 
-	if (anim.empty()) {
+	if (!body) {
 		// try auto-switching to a valid stance or a fall back instead of staying invisible
 		const CharAnimations* ca = GetAnims();
 		if (ca && ca->autoSwitchOnEnd) {
@@ -8051,14 +8048,12 @@ void Actor::UpdateActorState()
 		return;
 	}
 
-	auto first = anim[0].first;
-
-	if (first->endReached) {
+	if (body->endReached) {
 		// possible stance change
 		if (HandleActorStance()) {
 			// restart animation for next time it is needed
-			first->endReached = false;
-			first->SetFrame(0);
+			body->endReached = false;
+			body->SetFrame(0);
 		}
 	} else {
 		// check if walk sounds need to be played
@@ -8096,8 +8091,7 @@ void Actor::UpdateModalState(ieDword gameTime)
 	// see also line above (search for comment containing UpdateActorState)!
 	if (objects.LastTarget && Timers.lastAttack && Timers.lastAttack < (gameTime - 1)) {
 		const Actor* target = area->GetActorByGlobalID(objects.LastTarget);
-		if (!target || target->GetStat(IE_STATE_ID) & STATE_DEAD ||
-		    (target->GetStance() == IE_ANI_WALK && target->GetAnims()->GetAnimType() == IE_ANI_TWO_PIECE)) {
+		if (!target || target->GetStat(IE_STATE_ID) & STATE_DEAD || target->IsUnderground()) {
 			StopAttack();
 		} else {
 			Log(COMBAT, "Attack", "(Leaving attack)");
@@ -8558,23 +8552,25 @@ bool Actor::AdvanceAnimations()
 		}
 	}
 
-	const auto& first = currentStance.anim[0].first;
+	// the body leads even when something else is drawn first, eg. the burrow of ankhegs, which often has only one frame
+	const auto& body = stanceAnim->at(0);
+	currentStance.body = body;
 
-	// advance first (main) animation by one frame (in sync)
+	// advance the main animation by one frame (in sync)
 	if (Immobile()) {
 		// update animation, continue last-displayed frame
-		first->LastFrame();
+		body->LastFrame();
 	} else {
 		// update animation, maybe advance a frame (if enough time has passed)
-		first->NextFrame();
+		body->NextFrame();
 	}
 
-	// update all other animation parts and the shadow, in sync with the first part
-	for (auto it = currentStance.anim.begin() + 1; it != currentStance.anim.end(); ++it) {
-		it->first->GetSyncedNextFrame(*first);
+	// update all other animation parts and the shadow, in sync with the body
+	for (const auto& part : currentStance.anim) {
+		if (part.first != body) part.first->GetSyncedNextFrame(*body);
 	}
 	for (const auto& shadow : currentStance.shadow) {
-		shadow.first->GetSyncedNextFrame(*first);
+		shadow.first->GetSyncedNextFrame(*body);
 	}
 
 	return true;
@@ -8611,8 +8607,7 @@ bool Actor::ShouldDrawCircle() const
 		}
 	}
 
-	// underground ankhegs
-	if (GetStance() == IE_ANI_WALK && GetAnims()->GetAnimType() == IE_ANI_TWO_PIECE) {
+	if (IsUnderground()) {
 		return false;
 	}
 
@@ -10184,6 +10179,7 @@ void Actor::ClearCurrentStanceAnims()
 {
 	currentStance.anim.clear();
 	currentStance.shadow.clear();
+	currentStance.body = nullptr;
 }
 
 void Actor::SetUsedWeapon(AnimRef AnimationType, const std::array<ieWord, 3>& meleeAnimation, unsigned char wt, bool leftHanded)
@@ -11634,6 +11630,26 @@ int Actor::GetArmorFailure(int& armor, int& shield) const
 	return -penalty;
 }
 
+bool Actor::IsAnkheg() const
+{
+	return anims && anims->GetAnimType() == IE_ANI_TWO_PIECE;
+}
+
+// ankhegs rest and walk underground, only their feelers can be seen
+bool Actor::IsUnderground() const
+{
+	if (!IsAnkheg()) return false;
+	switch (GetStance()) {
+		case IE_ANI_AWAKE:
+		case IE_ANI_HEAD_TURN:
+		case IE_ANI_WALK:
+		case IE_ANI_HIDE:
+			return true;
+		default:
+			return false;
+	}
+}
+
 // checks whether the actor is visible to another scriptable
 // flags:
 // - 1: normal invisibility
@@ -11653,7 +11669,7 @@ bool Actor::IsInvisibleTo(const Scriptable* checker, int flags) const
 	}
 
 	// consider underground ankhegs completely invisible to everyone
-	if (GetStance() == IE_ANI_WALK && GetAnims()->GetAnimType() == IE_ANI_TWO_PIECE) {
+	if (IsUnderground()) {
 		return true;
 	}
 

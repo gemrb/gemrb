@@ -1625,6 +1625,9 @@ void AttackCore(Scriptable* Sender, Scriptable* target, int flags)
 		Sender->ReleaseCurrentAction();
 		return;
 	}
+	// ankhegs have to come up first
+	if (attacker->HandleAnkhegStance(true)) return;
+
 	//action performed
 	attacker->FaceTarget(target);
 

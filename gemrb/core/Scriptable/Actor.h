@@ -535,6 +535,7 @@ private:
 	struct {
 		std::vector<AnimationPart> anim;
 		std::vector<AnimationPart> shadow;
+		Holder<Animation> body; // sets the pace for all the other parts
 	} currentStance;
 
 	SaveInfo lastSave;
@@ -1079,6 +1080,8 @@ public:
 	int GetArmorFailure(int& armor, int& shield) const;
 	bool ShouldStopAttack() const;
 	bool IsInvisibleTo(const Scriptable* checker, int flags = 5) const;
+	bool IsAnkheg() const;
+	bool IsUnderground() const;
 	int UpdateAnimationID(bool derived);
 	void MovementCommand(std::string command);
 	/* shows hp/maxhp as overhead text */

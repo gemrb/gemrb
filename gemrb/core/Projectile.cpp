@@ -1244,6 +1244,11 @@ void Projectile::SecondaryTarget()
 			continue;
 		}
 
+		// explosions don't reach ankhegs in their tunnels
+		if (actor->IsUnderground()) {
+			continue;
+		}
+
 		if (Extension->AFlags & PAF_CONE && !InCone(actor, cone)) {
 			continue;
 		}

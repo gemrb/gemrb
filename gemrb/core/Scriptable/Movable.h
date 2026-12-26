@@ -57,7 +57,7 @@ enum class MovementState {
 
 class GEM_EXPORT Movable : public Selectable {
 private: // these seem to be sensitive, so get protection
-	unsigned char StanceID = 0;
+	unsigned char StanceID = IE_ANI_AWAKE;
 	orient_t Orientation = S;
 	orient_t NewOrientation = S;
 	std::array<ieWord, 3> AttackMovements = { 100, 0, 0 };
@@ -188,7 +188,7 @@ public:
 	void MoveTo(const Point& Des);
 	void Stop(int flags = 0) override;
 	void ClearPath(bool resetDestination = true);
-	void HandleAnkhegStance(bool emerge);
+	bool HandleAnkhegStance(bool emerge);
 
 	/* returns the most likely position of this actor */
 	Point GetMostLikelyPosition() const;
