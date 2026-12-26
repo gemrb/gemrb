@@ -21,7 +21,9 @@ class ParseTextTest : public LiveGameTest {};
 
 // ids from the demo's object.ids
 static constexpr int MYSELF = 1;
+static constexpr int NEAREST_ENEMY_OF = 12;
 static constexpr int PLAYER1 = 21;
+static constexpr int SECOND_NEAREST_ENEMY_OF = 29;
 
 TEST_F(ParseTextTest, TriggerWithoutParameters)
 {
@@ -61,13 +63,13 @@ TEST_F(ParseTextTest, TriggerIntegerParameter)
 TEST_F(ParseTextTest, TriggerMergesVariableContextAndName)
 {
 	// Global has TF_MERGESTRINGS: the context goes in front of the name
-	auto trigger = GenerateTrigger("Global(\"Foo\",\"GLOBAL\",1)");
+	auto trigger = GenerateTrigger(R"(Global("Foo","GLOBAL",1))");
 	ASSERT_NE(trigger, nullptr);
 	EXPECT_EQ(trigger->triggerID, 0x0F);
 	EXPECT_STREQ(trigger->string0Parameter.c_str(), "globalfoo");
 	EXPECT_EQ(trigger->int0Parameter, 1);
 
-	trigger = GenerateTrigger("Global(\"Some_Var\",\"AR1000\",0)");
+	trigger = GenerateTrigger(R"(Global("Some_Var","AR1000",0))");
 	ASSERT_NE(trigger, nullptr);
 	EXPECT_STREQ(trigger->string0Parameter.c_str(), "ar1000some_var");
 	EXPECT_EQ(trigger->int0Parameter, 0);
@@ -77,7 +79,7 @@ TEST_F(ParseTextTest, MergedVariableIsCutAt40Characters)
 {
 	// the context takes 6 of the 40 characters
 	const std::string name(40, 'x');
-	auto trigger = GenerateTrigger("Global(\"" + name + "\",\"GLOBAL\",1)");
+	auto trigger = GenerateTrigger(R"(Global(")" + name + R"(","GLOBAL",1))");
 	ASSERT_NE(trigger, nullptr);
 	EXPECT_EQ(std::string(trigger->string0Parameter.c_str()), "global" + std::string(34, 'x'));
 	EXPECT_EQ(trigger->int0Parameter, 1);
@@ -96,17 +98,18 @@ TEST_F(ParseTextTest, ObjectByIds)
 TEST_F(ParseTextTest, NestedObjectFilters)
 {
 	// the innermost filter comes first
-	auto trigger = GenerateTrigger("See(Myself(Player1))");
+	auto trigger = GenerateTrigger("See(SecondNearestEnemyOf(NearestEnemyOf(Myself)))");
 	ASSERT_NE(trigger, nullptr);
 	ASSERT_NE(trigger->objectParameter, nullptr);
-	EXPECT_EQ(trigger->objectParameter->objectFilters[0], PLAYER1);
-	EXPECT_EQ(trigger->objectParameter->objectFilters[1], MYSELF);
-	EXPECT_EQ(trigger->objectParameter->objectFilters[2], 0);
+	EXPECT_EQ(trigger->objectParameter->objectFilters[0], MYSELF);
+	EXPECT_EQ(trigger->objectParameter->objectFilters[1], NEAREST_ENEMY_OF);
+	EXPECT_EQ(trigger->objectParameter->objectFilters[2], SECOND_NEAREST_ENEMY_OF);
+	EXPECT_EQ(trigger->objectParameter->objectFilters[3], 0);
 }
 
 TEST_F(ParseTextTest, ObjectByScriptName)
 {
-	auto trigger = GenerateTrigger("See(\"Imoen\")");
+	auto trigger = GenerateTrigger(R"(See("Imoen"))");
 	ASSERT_NE(trigger, nullptr);
 	ASSERT_NE(trigger->objectParameter, nullptr);
 	EXPECT_STREQ(trigger->objectParameter->objectName.c_str(), "imoen");
@@ -125,6 +128,25 @@ TEST_F(ParseTextTest, ObjectByIdsTarget)
 	EXPECT_EQ(fields[2], 0);
 	EXPECT_EQ(fields[3], 4);
 	EXPECT_EQ(fields[4], 0);
+}
+
+TEST_F(ParseTextTest, TriggerPointParameter)
+{
+	auto trigger = GenerateTrigger("PCCanSeePoint([100.200])");
+	ASSERT_NE(trigger, nullptr);
+	EXPECT_EQ(trigger->triggerID, 0x7D);
+	EXPECT_EQ(trigger->pointParameter, Point(100, 200));
+}
+
+TEST_F(ParseTextTest, TriggerObjectPointAndInteger)
+{
+	auto trigger = GenerateTrigger("NearLocation(Player1,[10.20],5)");
+	ASSERT_NE(trigger, nullptr);
+	EXPECT_EQ(trigger->triggerID, 0x75);
+	ASSERT_NE(trigger->objectParameter, nullptr);
+	EXPECT_EQ(trigger->objectParameter->objectFilters[0], PLAYER1);
+	EXPECT_EQ(trigger->pointParameter, Point(10, 20));
+	EXPECT_EQ(trigger->int0Parameter, 5);
 }
 
 TEST_F(ParseTextTest, MissingObjectBecomesMyself)
@@ -178,7 +200,7 @@ TEST_F(ParseTextTest, ActionPointParameter)
 
 TEST_F(ParseTextTest, ActionMixedParameters)
 {
-	auto action = GenerateAction("LeaveArea(\"AR1000\",[10.20],2)");
+	auto action = GenerateAction(R"(LeaveArea("AR1000",[10.20],2))");
 	ASSERT_NE(action, nullptr);
 	EXPECT_EQ(action->actionID, 91);
 	EXPECT_STREQ(action->string0Parameter.c_str(), "ar1000");
@@ -188,7 +210,7 @@ TEST_F(ParseTextTest, ActionMixedParameters)
 
 TEST_F(ParseTextTest, ActionMergesVariableContextAndName)
 {
-	auto action = GenerateAction("SetGlobal(\"Foo\",\"GLOBAL\",3)");
+	auto action = GenerateAction(R"(SetGlobal("Foo","GLOBAL",3))");
 	ASSERT_NE(action, nullptr);
 	EXPECT_EQ(action->actionID, 30);
 	EXPECT_STREQ(action->string0Parameter.c_str(), "globalfoo");
@@ -197,8 +219,11 @@ TEST_F(ParseTextTest, ActionMergesVariableContextAndName)
 
 TEST_F(ParseTextTest, ActionStringMissingClosingQuote)
 {
-	// the string ends at a comma: bg1's melicamp.dlg and sharte.dlg, bg2's udvith.dlg
-	auto action = GenerateAction("SetGlobal(\"Foo,\"GLOBAL\",3)");
+	// the string ends at a comma, as in these lines from bg1's melicamp.dlg and sharte.dlg and bg2's udvith.dlg:
+	// GiveItemCreate("MISC49,LastTalkedToBy,0,0,0)
+	// ChangeAIScript("SHARTEEL,OVERRIDE)
+	// SetGlobalTimer("dwVith,"GLOBAL",20)
+	auto action = GenerateAction(R"(SetGlobal("Foo,"GLOBAL",3))");
 	ASSERT_NE(action, nullptr);
 	EXPECT_STREQ(action->string0Parameter.c_str(), "globalfoo");
 	EXPECT_EQ(action->int0Parameter, 3);
@@ -216,7 +241,7 @@ TEST_F(ParseTextTest, ActionStringWithHashDelimiters)
 TEST_F(ParseTextTest, ActionHashInsideString)
 {
 	// bg2 mod prefixes can contain # (eg. Tashia)
-	auto action = GenerateAction("StartCutScene(\"C#Cut01\")");
+	auto action = GenerateAction(R"(StartCutScene("C#Cut01"))");
 	ASSERT_NE(action, nullptr);
 	EXPECT_STREQ(action->string0Parameter.c_str(), "c#cut01");
 }
@@ -245,7 +270,7 @@ TEST_F(ParseTextTest, ActionOverrideReturnsTheInnerAction)
 TEST_F(ParseTextTest, ActionOverrideInnerActionWithSeveralParameters)
 {
 	// the commas inside the inner action don't end it
-	auto action = GenerateAction("ActionOverride(\"Imoen\",SetGlobal(\"Foo\",\"GLOBAL\",2))");
+	auto action = GenerateAction(R"(ActionOverride("Imoen",SetGlobal("Foo","GLOBAL",2)))");
 	ASSERT_NE(action, nullptr);
 	EXPECT_EQ(action->actionID, 30);
 	EXPECT_STREQ(action->string0Parameter.c_str(), "globalfoo");
