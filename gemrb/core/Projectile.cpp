@@ -1468,6 +1468,7 @@ void Projectile::UpdateChildren()
 				continue;
 			}
 			SetupChild(*it);
+			if (it->ExtFlags & PEF_FREEZE) it->SetDelay(int(it->travelData.anim[it->Orientation].GetFrameCount()));
 		}
 		it->Update();
 		if (it->IsStillIntact()) {
@@ -1604,13 +1605,15 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 	// a perimeter or an inside point of the explosion area,
 	// an ellipse like the area that is affected (see Feet2Pixels)
 	int rad = Extension->ExplosionRadius;
+	// eg. the stars of holy smite come down when the explosion passes, see UpdateChildren
+	bool falling = apFlags & APF_FILL && !Extension->Delay;
 	if (apFlags & APF_FILL) {
-		if (!(apFlags & APF_EDGE)) {
-			rad = RAND(1, rad);
-		} else if (RAND(0, 1)) {
+		if (apFlags & APF_EDGE && RAND(0, 1)) {
+			rad = RAND(rad * 6 / 7, rad * 24 / 25);
+		} else if (apFlags & APF_EDGE || falling) {
 			rad = int(std::sqrt(RAND(1, rad * rad)));
 		} else {
-			rad = RAND(rad * 6 / 7, rad * 24 / 25);
+			rad = RAND(1, rad);
 		}
 	}
 	int max = 360;
@@ -1678,6 +1681,9 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 		//if(ExtFlags&PEF_FREEZE) {
 		delay += Extension->Delay;
 		//}
+		if (falling) {
+			delay = rad / std::max<int>(1, Speed);
+		}
 		pro->SetDelay(delay);
 	}
 
@@ -1717,7 +1723,7 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 	if (!Extension->SpreadOpacity && !(apFlags & APF_OPAQUE)) {
 		pro->travelData.flags |= TravelData::PTF_TRANS;
 	}
-	if (!flames && (!(ExtFlags & PEF_CYCLE) || (ExtFlags & PEF_RANDOM))) {
+	if (!flames && !falling && (!(ExtFlags & PEF_CYCLE) || (ExtFlags & PEF_RANDOM))) {
 		pro->ExtFlags |= PEF_RANDOM;
 	}
 
@@ -1725,7 +1731,7 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 		// they share the animations, mirroring them for all directions takes too long to do it for each
 		pro->travelData.anim = idx ? children.back().travelData.anim : pro->CreateAnimations(bam, pro->Seq1);
 	}
-	if (!(apFlags & APF_STAGGER)) SetupChild(*pro);
+	if (!falling && !(apFlags & APF_STAGGER)) SetupChild(*pro);
 
 	// currently needed by bg2/how Web (less obvious in bg1)
 	// the original hardcoded a cycle switch to 1 or 2 at random when reaching the end, which results in the same frame
