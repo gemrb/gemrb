@@ -1494,6 +1494,7 @@ static const EnumArray<GFFlags, StringView> game_flags {
 	"OrderedKnownSpells", // GFFlags::ORDERED_KNOWN_SPELLS
 	"SleepersTwitch", // GFFlags::SLEEPERS_TWITCH
 	"MirrorImagesInLine", // GFFlags::MIRROR_IMAGES_IN_LINE
+	"SparseSmoke", // GFFlags::SPARSE_SMOKE
 };
 
 /** Loads gemrb.ini */

@@ -207,18 +207,19 @@ void Projectile::GetSmokeAnim()
 {
 	size_t AvatarsRowNum = CharAnimations::GetAvatarsCount();
 
-	SmokeAnimID &= 0xfff0; //this is a hack, i'm too lazy to figure out the subtypes
+	// the last digit is the size of the puffs, see AddTrail
+	unsigned int animID = SmokeAnimID & 0xfff0;
 
 	for (size_t i = 0; i < AvatarsRowNum; ++i) {
 		const AvatarStruct& as = CharAnimations::GetAvatarStruct(i);
-		if (as.AnimID == SmokeAnimID) {
+		if (as.AnimID == animID) {
 			smokebam = as.Prefixes[0];
 			return;
 		}
 	}
 	//turn off smoke animation if its animation was not found
 	//you might want to issue some warning here
-	travelData.flags &= TravelData::PTF_SMOKE;
+	travelData.flags &= ~TravelData::PTF_SMOKE;
 }
 // load animations, start sound
 void Projectile::Setup()
@@ -662,7 +663,7 @@ ProjectileState Projectile::EndTravel()
 }
 
 //Note: trails couldn't be higher than VVC, but this shouldn't be a problem
-int Projectile::AddTrail(const ResRef& BAM, const ieByte* pal) const
+int Projectile::AddTrail(const ResRef& BAM, const ieByte* pal, const Point& place, bool smoke) const
 {
 	auto vef = gamedata->GetVEFObject(BAM, false);
 	if (!vef) return 0;
@@ -677,19 +678,43 @@ int Projectile::AddTrail(const ResRef& BAM, const ieByte* pal) const
 			sca->Tint = GetTint(pal[0]);
 			sca->Transparency |= BlitFlags::COLOR_MOD;
 		} else {
+			constexpr int shades = 12;
 			for (int i = 0; i < 7; i++) {
-				sca->SetPalette(pal[i], 4 + i * PALSIZE);
+				sca->SetPalette(pal[i], 4 + i * shades);
 			}
 		}
 	}
 	sca->SetOrientation(Orientation);
 	sca->PlayOnce();
-	sca->SetBlend();
-	sca->SetPos(Pos);
-	// oddly, there's no visible difference in setting or not setting sca->ZOffset = ZPos
-	// the heights are still fine even for the large dragon offsets
+	if (smoke) {
+		// the first cycle are large puffs, the second one small ones
+		if (SmokeAnimID & 0xf) {
+			sca->SetPhase(P_HOLD);
+		} else if (sca->anims[P_ONSET]) {
+			std::fill_n(sca->anims.begin() + P_HOLD * MAX_ORIENT, MAX_ORIENT, nullptr);
+		}
+		sca->Transparency |= IE_VVC_TRANSPARENT;
+		sca->ZOffset = ZPos;
+	} else {
+		sca->SetBlend();
+		// oddly, there's no visible difference in setting or not setting sca->ZOffset = ZPos
+		// the heights are still fine even for the large dragon offsets
+	}
+	sca->SetPos(place);
 	area->AddVVCell(std::move(vef));
 	return sca->GetSequenceDuration(core->Time.defaultTicksPerSec);
+}
+
+// a few puffs along the way to the next place
+void Projectile::AddSmoke(const Point& next) const
+{
+	constexpr int puffs = 3;
+	for (int i = 0; i < puffs; ++i) {
+		Point place = Pos;
+		place.x += (next.x - Pos.x) * i / puffs + RAND(-3, 3);
+		place.y += (next.y - Pos.y) * i / puffs + RAND(-3, 3);
+		AddTrail(smokebam, SmokeGrad, place, true);
+	}
 }
 
 ProjectileState Projectile::DoStep()
@@ -704,7 +729,7 @@ ProjectileState Projectile::DoStep()
 	if (pathcounter == 0x7ffe) {
 		for (size_t i = 0; i < travelData.trailSpeed.size(); i++) {
 			if (!travelData.trailSpeed[i] && !travelData.trailBAM[i].IsEmpty()) {
-				extensionDelay = AddTrail(travelData.trailBAM[i], (ExtFlags & PEF_TINT) ? Gradients : nullptr);
+				extensionDelay = AddTrail(travelData.trailBAM[i], (ExtFlags & PEF_TINT) ? Gradients : nullptr, Pos);
 			}
 		}
 	}
@@ -718,14 +743,9 @@ ProjectileState Projectile::DoStep()
 		return GetNextTravelState();
 	}
 
-	//don't bug out on 0 smoke frequency like the original IE
-	if ((travelData.flags & TravelData::PTF_SMOKE) && SmokeSpeed && !(pathcounter % SmokeSpeed)) {
-		AddTrail(smokebam, SmokeGrad);
-	}
-
 	for (size_t i = 0; i < travelData.trailSpeed.size(); i++) {
 		if (travelData.trailSpeed[i] && !(pathcounter % travelData.trailSpeed[i])) {
-			AddTrail(travelData.trailBAM[i], (ExtFlags & PEF_TINT) ? Gradients : nullptr);
+			AddTrail(travelData.trailBAM[i], (ExtFlags & PEF_TINT) ? Gradients : nullptr, Pos);
 		}
 	}
 
@@ -772,6 +792,11 @@ ProjectileState Projectile::DoStep()
 	}
 
 	SetOrientation(step->orient, false);
+	//don't bug out on 0 smoke frequency like the original IE
+	int smokePeriod = SmokeSpeed * (core->HasFeature(GFFlags::SPARSE_SMOKE) ? 2 : 1);
+	if (travelData.flags & TravelData::PTF_SMOKE && smokePeriod && !(pathcounter % smokePeriod) && step != start && step != last) {
+		AddSmoke(step->point);
+	}
 	Pos = step->point;
 	path.currentStep = step - path.begin();
 

@@ -608,6 +608,12 @@ If set to 1, then there are separate directories for each player
 character soundset. IWD/HOW/IWD2 specific.
 
 
+SparseSmoke = <bool>
+- - - - - - - - - - -
+Set to 1 if projectiles with a smoke trail leave smoke only at every other step
+(BG2), otherwise the trail is continuous.
+
+
 SpawnIni = <bool>
 - - - - - - - - -
 Determines whether the game stores spawns in external INI files.

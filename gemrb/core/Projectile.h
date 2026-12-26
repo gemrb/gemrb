@@ -430,7 +430,8 @@ private:
 	ProjectileState GetNextTravelState();
 	ProjectileState GetNextExplosionState();
 	//drop a BAM or VVC on the trail path, return the length of the animation
-	int AddTrail(const ResRef& BAM, const ieByte* pal) const;
+	int AddTrail(const ResRef& BAM, const ieByte* pal, const Point& place, bool smoke = false) const;
+	void AddSmoke(const Point& next) const;
 	ProjectileState DoStep();
 	void LineTarget(); // line projectiles (walls, scorchers)
 	void LineTarget(Path::const_iterator beg, Path::const_iterator end);

@@ -129,6 +129,7 @@ enum class GFFlags : uint32_t {
 	ORDERED_KNOWN_SPELLS, // bg2, ees
 	SLEEPERS_TWITCH, // bg1
 	MIRROR_IMAGES_IN_LINE, // bg1
+	SPARSE_SMOKE, // bg2
 
 	count // must be last
 };
