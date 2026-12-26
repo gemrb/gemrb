@@ -11388,10 +11388,6 @@ static PyObject* GemRB_UseItem(PyObject* /*self*/, PyObject* args)
 		case -2:
 			//quickslot
 			actor->GetItemSlotInfo(&itemdata, header, -1);
-			if (!itemdata.Charges) {
-				Log(MESSAGE, "GUIScript", "QuickItem has no charges.");
-				Py_RETURN_NONE;
-			}
 			break;
 		default:
 			//any normal slot

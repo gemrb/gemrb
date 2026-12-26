@@ -6015,7 +6015,8 @@ void Actor::GetItemSlotInfo(ItemExtHeader* item, int which, int header) const
 		item->Charges = 0;
 	} else {
 		// bg2 plot01q is meant to be used but has no charges ...
-		item->Charges = std::max<ieWord>(slot->Flags & IE_INV_ITEM_CRITICAL, slot->Usages[headerindex]);
+		// 0 charges actually means the item isn't destroyed after use (handled elsewhere)
+		item->Charges = slot->Usages[headerindex];
 	}
 	gamedata->FreeItem(itm, slot->ItemResRef, false);
 }
