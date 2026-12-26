@@ -1739,12 +1739,54 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 	children.push_back(std::move(*pro));
 }
 
+// the cones of bg1 are made of rows with 1, 2, 3 ... copies of the animation side by side
+void Projectile::SpawnConeTiles()
+{
+	int size = Extension->tileCoord.x;
+	int rows = std::max(1, Extension->ExplosionRadius / size);
+	const auto alongEdge = [size](int orientation, int steps) {
+		float_t angle = orientation * M_PI / 8;
+		return Point(int(-size * steps * std::sin(angle)), int(size * steps * std::cos(angle)));
+	};
+
+	for (int row = 0; row < rows; ++row) {
+		for (int tile = 0; tile <= row; ++tile) {
+			auto pro = server->CreateDefaultProjectile((unsigned int) ~0);
+			pro->BAMRes1 = Extension->Spread;
+			pro->SetEffects(EffectQueue());
+			pro->Aim = Aim;
+			pro->SetDelay(Extension->Delay);
+			if (Extension->APFlags & APF_PALETTE) {
+				pro->SetGradient(Extension->ExplColor, false);
+			}
+			if (!(Extension->APFlags & APF_OPAQUE)) {
+				pro->travelData.flags |= TravelData::PTF_TRANS;
+			}
+
+			Point pos = Pos + alongEdge(Orientation - 1, row - tile) + alongEdge(Orientation + 1, tile);
+			pro->MoveTo(area, pos);
+			pro->SetTarget(pos);
+			pro->Orientation = pro->NewOrientation = Orientation;
+			// at the height of the hands
+			pro->SFlags &= ~PSF_FLYING;
+			pro->SetCaster(Caster, Level);
+			pro->Update();
+			children.push_back(std::move(*pro));
+		}
+	}
+}
+
 void Projectile::SpawnChildren()
 {
 	// returns if the explosion animation is fake coloured
 
 	int apFlags = Extension->APFlags;
 	bool isCone = (Extension->AFlags & PAF_CONE) != 0;
+	if (isCone && apFlags & APF_TILED) {
+		SpawnConeTiles();
+		return;
+	}
+
 	// zero cone width means single line area of effect
 	size_t childCount = 1;
 	size_t ringCount = 1;

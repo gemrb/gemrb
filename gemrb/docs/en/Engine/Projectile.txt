@@ -30,6 +30,7 @@ These fields are in the .pro format in the Extension structure:
 0x230 - ResRef - secondary animation (RESOURCE3 in areapro.2da)
 0x238 - ResRef - area sound (SOUND2 in areapro.2da)
 0x240 - Dword  - flags in areapro.2da
+0x248 - Point  - distance of the copies of a tiled animation, cones only use x (default: 64)
 0x24c - Byte   - opacity of the spread animation (0: it glows)
 
 Other areapro.2da fields

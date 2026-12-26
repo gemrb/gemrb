@@ -140,7 +140,7 @@ enum class ProjectileState {
 #define APF_COUNT_HD 1024
 //target flag enemy ally switched
 #define APF_INVERT_TARGET 2048
-//tiled AoE animation
+//tiled AoE animation (in cones: rows of 1, 2, 3 ... copies)
 #define APF_TILED    4096
 #define APF_PLAYONCE 8192
 //child projectiles are solid, they don't glow (example: grease, counter example: cloudkill)
@@ -434,6 +434,7 @@ private:
 	void DrawTravel(const Region& screen, BlitFlags flags);
 	void DrawChildren(const Region& screen, BlitFlags flags);
 	void InitExplodingPhase1() const;
+	void SpawnConeTiles();
 	void SpawnChildren();
 	void SpawnChild(const ResRef& bam, size_t idx, size_t count, int apFlags, bool firstExplosion);
 	void SetupChild(Projectile& child) const;

@@ -21,7 +21,7 @@ Values for the FLAGS bitfield -
    0x100   - if none was affected by this projectile, apply a spell of same name on the caster
    0x200   - multiple directions
    0x400   - limit affected targets by total HD
-   0x1000  - tiled animation
+   0x1000  - tiled animation, in cones rows of 1, 2, 3 ... copies
    0x2000  - play once
    0x4000  - the animations are solid, they don't glow
    0x8000  - half of the filler graphics lie at the edge and the others are spread evenly,
