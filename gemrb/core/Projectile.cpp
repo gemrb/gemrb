@@ -2135,12 +2135,7 @@ void Projectile::DrawTravel(const Region& viewport, BlitFlags flags)
 		return;
 	}
 
-	if (ExtFlags & PEF_LINE) {
-		DrawLine(viewport, face, flags);
-		return;
-	}
-
-	if (shadowAnim[face]) {
+	if (!(ExtFlags & PEF_LINE) && shadowAnim[face]) {
 		Holder<Sprite2D> frame = shadowAnim[face].NextFrame();
 		Draw(frame, pos, flags | BlitFlags::HALFTRANS, tint2);
 	}
@@ -2157,6 +2152,11 @@ void Projectile::DrawTravel(const Region& viewport, BlitFlags flags)
 		case TravelData::PTF_TRANS_BLEND:
 			flags |= BlitFlags::SRC;
 			break;
+	}
+
+	if (ExtFlags & PEF_LINE) {
+		DrawLine(viewport, face, flags);
+		return;
 	}
 
 	if (ExtFlags & PEF_PILLAR) {
