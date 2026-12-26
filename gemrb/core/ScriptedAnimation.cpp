@@ -648,7 +648,7 @@ void ScriptedAnimation::Draw(const Region& vp, Color tint, BlitFlags flags) cons
 		VideoDriver->BlitGameSpriteWithPalette(anim->CurrentFrame(), palette, p, flags | BlitFlags::BLENDED, tint);
 
 	if (light) {
-		VideoDriver->BlitGameSprite(light, p, flags | BlitFlags::BLENDED, tint);
+		VideoDriver->BlitGameSprite(light, p, (flags & ~BlitFlags::BLEND_MASK) | BlitFlags::DST, tint);
 	}
 }
 

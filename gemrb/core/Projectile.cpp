@@ -2192,7 +2192,7 @@ void Projectile::DrawTravel(const Region& viewport, BlitFlags flags)
 	}
 
 	if (light) {
-		Draw(light, pos, BlitFlags::NONE, tint2);
+		Draw(light, pos, BlitFlags::DST, tint2);
 	}
 
 	if (ExtFlags & PEF_POP) {
