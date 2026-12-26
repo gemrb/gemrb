@@ -534,7 +534,7 @@ Interface::Interface(CoreSettings&& cfg)
 	}
 
 	Log(MESSAGE, "Core", "Loading palettes...");
-	LoadPalette<16>(Palette16, palettes16);
+	LoadPalette<12>(Palette12, palettes12);
 	LoadPalette<32>(Palette32, palettes32);
 	LoadPalette<256>(Palette256, palettes256);
 	Log(MESSAGE, "Core", "Palettes loaded.");
@@ -1521,7 +1521,11 @@ void Interface::LoadGemRBINI()
 	ASSIGN_RESREF(MovieFontResRef, "MovieFont");
 	ASSIGN_RESREF(tooltipBG, "TooltipBack");
 	ASSIGN_RESREF(TextFontResRef, "TextFont");
-	ASSIGN_RESREF(Palette16, "Palette16");
+	ASSIGN_RESREF(Palette12, "Palette12");
+	if (Palette12.IsEmpty()) {
+		// fall back to the old name of the key
+		ASSIGN_RESREF(Palette12, "Palette16");
+	}
 	ASSIGN_RESREF(Palette32, "Palette32");
 	ASSIGN_RESREF(Palette256, "Palette256");
 
