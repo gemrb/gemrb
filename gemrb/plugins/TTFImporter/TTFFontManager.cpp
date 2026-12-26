@@ -139,7 +139,7 @@ Holder<Font> TTFFontManager::GetFont(unsigned short pxSize, FontStyle /*style*/,
 		if (error) {
 			LogFTError(error);
 		}
-		/* With non-scalale fonts, Freetype2 likes to fill many of the
+		/* With non-scalable fonts, Freetype2 likes to fill many of the
 		 * font metrics with the value of 0.  The size of the
 		 * non-scalable fonts must be determined differently
 		 * or sometimes cannot be determined.

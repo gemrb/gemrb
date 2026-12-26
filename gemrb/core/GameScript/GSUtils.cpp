@@ -1556,7 +1556,7 @@ void AttackCore(Scriptable* Sender, Scriptable* target, int flags)
 	}
 
 	if (tar) {
-		// release if target is invisible to sender (because of death or invisbility spell)
+		// release if target is invisible to sender (because of death or invisibility spell)
 		// the original didn't check for dead directly, but it did check area match (we move instead, below)
 		// only for Attack, AttackNoSound, AttackOneRound, maybe not AttackReevaluate
 		if (tar->IsInvisibleTo(Sender) ||

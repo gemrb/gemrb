@@ -1249,7 +1249,7 @@ int EffectQueue::ApplyEffect(Actor* target, Effect* fx, ieDword first_apply, ieD
 
 	// tobex
 	if (fx->SavingThrowType & SF_LIMIT_EFFECT_STACKING && target->fxqueue.HasOpcodeWithSource(fx->Opcode, fx->SourceRef, fx)) {
-		// skip execution, but keept it around
+		// skip execution, but keep it around
 		res = FX_APPLIED;
 	} else {
 		res = ed(Owner, target, fx);

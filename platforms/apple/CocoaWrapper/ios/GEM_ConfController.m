@@ -528,7 +528,7 @@ enum ConfigTableSection {
 	*/
 
 	// SDL disables the event pump after SDL_main returns because normally SDL_main houses the application event loop
-	// GemRB is diffrent and our wrapper interface makes that impossible.
+	// GemRB is different and our wrapper interface makes that impossible.
 	SDL_iPhoneSetEventPump(SDL_TRUE);
 
 	SDL_SetHintWithPriority(SDL_HINT_ORIENTATIONS, "LandscapeRight LandscapeLeft", SDL_HINT_OVERRIDE);

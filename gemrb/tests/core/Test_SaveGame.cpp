@@ -154,7 +154,7 @@ TEST_P(SaveGameTest, LoadAndResaveGameTest)
 	EXPECT_EQ(ret, 0);
 	if (!ret) Log(DEBUG, "SaveGameTest", "{} game is identical to loaded game!\n", gameType);
 
-	// try reseting the state a bit
+	// try resetting the state a bit
 	core->SetGame(nullptr);
 	core = nullptr;
 	VideoDriver.reset();

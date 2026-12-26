@@ -173,7 +173,7 @@ public:
 	// advance < 0 means "use the sprite width", which is all a BAM font has to go on;
 	// TTF fonts pass the real horizontal advance and left side bearing from the face
 	const Glyph& CreateGlyphForCharSprite(ieWord chr, const Holder<Sprite2D>&, int advance = -1, int bearingX = 0);
-	// BAM fonts use alisases a lot so this saves quite a bit of space
+	// BAM fonts use aliases a lot so this saves quite a bit of space
 	// Aliases are 2 glyphs that share identical frames such as 'ā' and 'a'
 	void CreateAliasForChar(ieWord chr, ieWord alias);
 

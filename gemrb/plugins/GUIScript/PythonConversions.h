@@ -146,7 +146,7 @@ public:
 				PyBytes_AsStringAndSize(temp_bytes, &str, &len);
 				object = temp_bytes; // needs to outlive our use of wrap.str
 			} else { // raw data...
-				// CHECK: is this even possible now that erros are not "strict"?
+				// CHECK: is this even possible now that errors are not "strict"?
 				// maybe an assert is better
 				PyErr_Clear();
 				Py_IncRef(obj);

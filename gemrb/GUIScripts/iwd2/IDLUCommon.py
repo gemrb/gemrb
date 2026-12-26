@@ -166,7 +166,7 @@ def SetSpellFocus (pc):
 		if not bonus:
 			continue
 		# ok, so we have the feat and it does have a bonus assigned in the table
-		# make sure we don't duplicate the effect, since it is cummulative
+		# make sure we don't duplicate the effect, since it is cumulative
 		focused = GemRB.CountEffects (pc, "SpellFocus", bonus, i)
 		if focused:
 			continue

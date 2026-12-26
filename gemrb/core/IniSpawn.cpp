@@ -602,7 +602,7 @@ void IniSpawn::RespawnNameless()
 
 	// resurrect leaves you at 1hp for raise dead, so manually bump it back to max
 	// however, if TNO gets transported to another map, equipping effects will be reapplied in Actor::SetMap
-	// until the game is reloaded one could accummulate modifiers that way
+	// until the game is reloaded one could accumulate modifiers that way
 	if (NamelessSpawnArea != nameless->AreaName) {
 		nameless->fxqueue.RemoveEquippingEffects(0xffffffff);
 	}

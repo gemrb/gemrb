@@ -593,7 +593,7 @@ FUNCTION(CONFIGURE_RPI_SPECIFICS)
 
 	# By default, Pi0 to Pi3 models use the legacy (Broadcom) GLESv2 drivers, from /opt/vc.
 	# Newer models (Pi4) don't support it, using the open source MESA drivers.
-	# NOTE: the Pi3B(+) models can also run with open source MESA drivers, but support for it must be explicitely enabled
+	# NOTE: the Pi3B(+) models can also run with open source MESA drivers, but support for it must be explicitly enabled
 	IF(RPI AND NOT DISABLE_VIDEOCORE)
 		SET_INTERNAL(HINT_GLES_LIBNAME brcmGLESv2)
 		SET_INTERNAL(HINT_GLES_INCDIR "/opt/vc/include")
@@ -648,7 +648,7 @@ FUNCTION(CONFIGURE_LINKING)
 ENDFUNCTION()
 
 FUNCTION(CONFIGURE_FMT)
-	# supress static analysis of fmt
+	# suppress static analysis of fmt
 	INCLUDE_DIRECTORIES(SYSTEM ${CMAKE_CURRENT_SOURCE_DIR}/includes/fmt)
 	# ensure fmt gets included properly
 	ADD_DEFINITIONS("-DFMT_HEADER_ONLY -DFMT_EXCEPTIONS=0 -DFMT_UNICODE=1")

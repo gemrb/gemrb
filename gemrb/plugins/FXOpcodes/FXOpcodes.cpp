@@ -8140,7 +8140,7 @@ int fx_uncanny_dodge(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 397 MAGICFIREDAMAGEBONUS - percentage modifier to magic fire damage from item/spell ability effects
 398 MAGICCOLDDAMAGEBONUS - percentage modifier to magic colddamage from item/spell ability effects
 399 STUNNINGDAMAGEBONUS - percentage modifier to stunning damage from normal damage and item/spell ability effects
-400 WEIGHTALLOWANCEMOD - custom stat that modiifies by sum the amount a character is allowed to carry (total weight allowance = StrMod value + StrModEx value + WeightAllowanceMod)
+400 WEIGHTALLOWANCEMOD - custom stat that modifies by sum the amount a character is allowed to carry (total weight allowance = StrMod value + StrModEx value + WeightAllowanceMod)
 
 we allow also setting the normal stats, below index 256
 */

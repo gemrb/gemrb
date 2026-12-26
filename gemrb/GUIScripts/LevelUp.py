@@ -160,16 +160,7 @@ def OpenLevelUpWindow():
 	# calculate the new spells (results are stored in global variables)
 	GetNewSpells(pc, Classes, Level, LevelDiff, Kit)
 
-# this is handled by core
-#		# setup class bonuses for this class
-#		if IsMulti or IsDual or Kit == 0:
-#			ABTable = CommonTables.ClassSkills.GetValue (TmpClassName, "ABILITIES")
-#		else: # single-classed with a kit
-#			ABTable = CommonTables.KitList.GetValue (str(Kit), "ABILITIES")
-#
-#		# add the abilites if we have a table to ref
-#		if ABTable != "*" and GemRB.HasResource (ABTable, RES_2DA, 1):
-#			GUICommon.AddClassAbilities (pc, ABTable, Level[i], LevelDiff[i])
+	# class ability addition is handled by core
 
 	print("Actor CurrentLevels:" + str(actor.Levels()))
 	print("Levels: " + str(Level) + "\tActor NextLevels: " + str(actor.NextLevels()))
@@ -440,7 +431,7 @@ def GetLevelUpNews():
 	return News
 
 def LevelUpInfoPress():
-	"""Displays new abilites gained on level up.
+	"""Displays new abilities gained on level up.
 
 	Alternates between overall and modified stats."""
 	import GUIREC
@@ -515,7 +506,7 @@ def LevelUpHLAPress ():
 def ReactivateBaseClass ():
 	"""Regains all abilities of the base dual-class.
 
-	Proficiencies, THACO, saves, spells, and innate abilites,
+	Proficiencies, THACO, saves, spells, and innate abilities,
 	most notably."""
 
 	# we construct the Classes array, so that the active class is always first and the base is second

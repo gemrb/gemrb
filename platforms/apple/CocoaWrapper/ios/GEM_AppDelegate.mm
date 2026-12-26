@@ -25,7 +25,7 @@ using namespace GemRB;
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
 	[[NSFileManager defaultManager] changeCurrentDirectoryPath:NSHomeDirectory()];
-	// Normally you would call super implemetation first, but don't!
+	// Normally you would call super implementation first, but don't!
 	AddLogWriter(Logger::WriterPtr(new AppleLogger()));
 	ToggleLogging(true);
 	[self setupWrapper];
@@ -124,7 +124,7 @@ using namespace GemRB;
 
 - (void)dealloc
 {
-	// This is really just formallity.
+	// This is really just a formality.
 	// these objects would have been deallocated in runGemRB under normal circumstances
 
 	[configWin release];

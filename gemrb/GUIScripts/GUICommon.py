@@ -141,7 +141,7 @@ def ResolveClassAbilities (pc, ClassName):
 			GemRB.GetPlayerStat (pc, IE_LEVEL3)]
 	KitIndex = GetKitIndex (pc)
 	if IsMulti[0]>1:
-		#get the class abilites for each class
+		# get the class abilities for each class
 		for i in range (IsMulti[0]):
 			TmpClassName = GetClassRowName (IsMulti[i+1], "class")
 			ABTable = CommonTables.ClassSkills.GetValue (TmpClassName, "ABILITIES")

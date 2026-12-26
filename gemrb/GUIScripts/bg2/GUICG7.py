@@ -41,7 +41,7 @@ def OnLoad():
 		KitValue = 0x4000
 
 	# dragon disciples have their own table for the -1 spells per level penalty
-	# howevere as kits they're treated as specialists, so get +1, therefore the table has -2
+	# however as kits they're treated as specialists, so get +1, therefore the table has -2
 	# currently all such kits get treated the same way, since the table is not in kitlist.2da
 	if Spellbook.IsSorcererKit (Slot):
 		TableName = "MXSPLDD"

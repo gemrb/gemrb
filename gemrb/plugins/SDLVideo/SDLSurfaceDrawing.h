@@ -275,7 +275,7 @@ void DrawLineSurface(SDL_Surface* surface, const BasePoint& start, const BasePoi
 		decInc = (shortLen * 65536) / longLen;
 	}
 
-	// the numper of "points" is the length of the hypotenuse
+	// the number of "points" is the length of the hypotenuse
 	// however, since we are only aproximating a straight line (because pixels)
 	// and sqrts are expensive and mallocs larger mallocs arent more expensive than smaller ones
 	// we will just overestimate by reserving shortLen + longLen Points

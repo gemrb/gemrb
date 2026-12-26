@@ -356,7 +356,7 @@ def OpenFeedbackOptionsWindow ():
 	GUIOPTControls.OptSlider (18024, 8, 30, 13688, 'Circle Feedback', DisplayHelpMarkerFeedback)
 	GUIOPTControls.OptSlider (18025, 9, 31, 17769, 'Locator Feedback Level')
 
-	# to hit rolls (extra feedback), combat info, actions, state changes, selection text, miscellaneus
+	# to hit rolls (extra feedback), combat info, actions, state changes, selection text, miscellaneous
 	GUIOPTControls.OptCheckbox (18026, 10, 32, 17149, 'Effect Text Level', None, 1)
 	GUIOPTControls.OptCheckbox (18027, 11, 33, 17150, 'Effect Text Level', None, 2)
 	GUIOPTControls.OptCheckbox (18028, 12, 34, 17151, 'Effect Text Level', None, 4)

@@ -17,8 +17,8 @@ int SDL_main (int __unused argc, char __unused **argv)
 
 
 	/*
-	 Beware!: This relies on haveing a certain revision of SDL 1.3 or later.
-	 Early revisions of 1.3 would call exit() when this method returns instad of leaving the runloop running for us.
+	 Beware!: This relies on having a certain revision of SDL 1.3 or later.
+	 Early revisions of 1.3 would call exit() when this method returns instead of leaving the runloop running for us.
 	 GemRB used to hack its own runloop to workaround the issue, but that caused problems with the config editor
 	 Now that SDL no longer exits and we are creating our own app delegate we can safely use this wrapper without hacks.
 

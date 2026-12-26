@@ -90,7 +90,7 @@ Holder<Font> BAMFontManager::GetFont(unsigned short /*ptSize*/, FontStyle /*styl
 			Sprite2D* key = spr.get();
 			auto i = tmp.find(key);
 			if (i != tmp.end()) {
-				// opimization for when glyphs are shared between cycles
+				// optimization for when glyphs are shared between cycles
 				// just alias the existing character
 				// this is very useful for chopping out huge chunks of unused character ranges
 				fnt->CreateAliasForChar(i->second, chr);

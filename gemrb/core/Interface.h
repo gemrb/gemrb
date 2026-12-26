@@ -186,7 +186,7 @@ enum class AUTOPAUSE : ieDword {
 #define PF_QUIET  1 //no feedback
 #define PF_FORCED 2 //pause even in cutscene/dialog
 
-/** ea relations (derivated from 2 actor's EA value) */
+/** ea relations (derived from 2 actor's EA values) */
 #define EAR_FRIEND  0
 #define EAR_NEUTRAL 1
 #define EAR_HOSTILE 2

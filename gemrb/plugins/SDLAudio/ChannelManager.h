@@ -15,7 +15,7 @@ class SDLSoundSourceHandle;
 
 /* We need this to know if some source handle still has a channel assigned
  * that it actually no longer owns (sound stopped) or worse, has been 
- * recylced by SDL for another source, so that they compete for one channel.
+ * recycled by SDL for another source, so that they compete for one channel.
  */
 
 class ChannelManager {

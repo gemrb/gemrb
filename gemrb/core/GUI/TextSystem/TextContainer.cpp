@@ -555,7 +555,7 @@ void ContentContainer::LayoutContentsFrom(ContentList::const_iterator it)
 		auto i = std::find(layout.begin(), layout.end(), *clearit);
 		if (i != layout.end()) {
 			layoutPoint.reset(); // reset cached layoutPoint
-			// since 'layout' is sorted alongsize 'contents' we should be able clear everything following 'i' and bail
+			// since 'layout' is sorted alongside 'contents' we should be able clear everything following 'i' and bail
 			layout.erase(i, layout.end());
 			break;
 		}

@@ -61,7 +61,7 @@ const char PathListSeparator = ':';
 #endif
 const char SPathDelimiter[] = { PathDelimiter, '\0' };
 
-/** Handle ~ -> $HOME mapping and do initial case-sensitity check */
+/** Handle ~ -> $HOME mapping and do initial case-sensitivity check */
 GEM_EXPORT path_t& ResolveFilePath(path_t& FilePath);
 
 GEM_EXPORT bool DirExists(const path_t& path);

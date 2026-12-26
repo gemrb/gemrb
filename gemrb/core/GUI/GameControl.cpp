@@ -1536,7 +1536,7 @@ bool GameControl::OnMouseDrag(const MouseEvent& me)
 	}
 
 	auto furtherAwayFromZero = [this](int a) {
-		// at closer zoom, mouse and move speed may not be colinear due to hitting almost 0 here
+		// at closer zoom, mouse and move speed may not be collinear due to hitting almost 0 here
 		int b = a * static_cast<int>(GetScalePercent()) / 100;
 		return std::abs(a) > std::abs(b) ? a : b;
 	};

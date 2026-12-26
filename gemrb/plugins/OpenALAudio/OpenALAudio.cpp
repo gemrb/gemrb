@@ -228,7 +228,7 @@ bool OpenALSourceHandle::Enqueue(Holder<SoundBufferHandle> handle)
 		return false;
 	}
 
-	// Must stop when enqueing different formats
+	// Must stop when enqueueing different formats
 	auto nextFormat = alHandle->GetFormat();
 	if (lastFormat.bits != 0 && !(nextFormat == lastFormat)) {
 		Stop();

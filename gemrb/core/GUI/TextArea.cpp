@@ -260,7 +260,7 @@ void TextArea::DrawSelf(const Region& drawFrame, const Region& /*clip*/)
 void TextArea::SetSpeakerPicture(Holder<Sprite2D> pic)
 {
 	if (core->HasFeature(GFFlags::DIALOGUE_SCROLLS)) {
-		// FIXME: there isnt a specific reason why animatied dialog couldnt also use pics
+		// FIXME: there isn't a specific reason why animated dialog couldn't also use pics
 		// However, PST does not and the animation makes the picture spaz currently
 		return;
 	}

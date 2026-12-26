@@ -113,7 +113,7 @@ extern int SDL_SendKeyboardKey(Uint8 state, SDL_Scancode scancode);
 @end
 
 #pragma mark end button subclasses
-// need a custom accessory view for the keybaord (for ctrl key modifier)
+// need a custom accessory view for the keyboard (for ctrl key modifier)
 @interface SDL_UIKIT_KBoardAccessoryView : UIView
 {}
 - (void)willMoveToWindow:(UIWindow *)newWindow;
@@ -132,18 +132,18 @@ extern int SDL_SendKeyboardKey(Uint8 state, SDL_Scancode scancode);
 
 - (void)willMoveToWindow:(UIWindow *)newWindow
 {
-	// newWindow is the window with the soft keybord
+	// newWindow is the window with the soft keyboard
 	[super willMoveToWindow:newWindow];
 	newWindow.alpha = 0.60;
 }
 
 @end
 
-@interface UITextField (KeyboardAccesory)
+@interface UITextField (KeyboardAccessory)
 -(UIView *)inputAccessoryView;// override UIKit and force our own
 @end
 
-@implementation UITextField (KeyboardAccesory)
+@implementation UITextField (KeyboardAccessory)
 - (UIView *)inputAccessoryView
 {
 	static SDL_UIKIT_KBoardAccessoryView* accessoryView = nil;

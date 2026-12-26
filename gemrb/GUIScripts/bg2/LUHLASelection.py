@@ -14,7 +14,7 @@ import CommonTables
 # HLA selection
 HLAWindow = 0		# << HLA selection window
 HLAAbilities = []	# << all learnable HLA abilities
-HLANewAbilities = []	# << selected HLA abilites
+HLANewAbilities = []	# << selected HLA abilities
 HLADoneButton = 0	# << done button
 HLATextArea = 0		# << HLA ability description area
 HLACount = 0		# << number of HLA selections left
@@ -137,9 +137,9 @@ def HLAShowAbilities ():
 
 	j = ( GemRB.GetVar("HLATopIndex") + 1 ) * 5 - 5
 
-	# we have a grid of 24+1 abilites
+	# we have a grid of 24+1 abilities
 	for i in range (25):
-		# ensure we can learn this many abilites
+		# ensure we can learn this many abilities
 		if len (HLAAbilities) < 25 and i == 24: #break if we don't need extra 25th button
 			break
 		SpellButton = HLAWindow.GetControl (i)
@@ -276,7 +276,7 @@ def HLAMarkButton (i, select):
 	return
 
 def GetHLAs ():
-	"""Updates HLAAbilites with all the choosable class HLAs.
+	"""Updates HLAAbilities with all the choosable class HLAs.
 
 	HLAAbilities[x][0] is the given HLAs spell reference.
 	HLAAbilities[x][1] is true if the HLAs prerequisites have been met."""

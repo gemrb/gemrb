@@ -2235,7 +2235,7 @@ void AREImporter::PutActors(DataStream* stream, const Map* map) const
 		// ignore dialog, it was resolved and stored in the CRE part
 		stream->WriteFilling(8);
 		// ignore their resolved scripts, as none of the initial value in this header survive
-		// if any was set, the CRE file's ones were overriden and are stored there
+		// if any was set, the CRE file's ones were overridden and are stored there
 		if (ac->creVersion == CREVersion::V2_2) {
 			PutScript(stream, ac, SCR_OVERRIDE);
 			PutScript(stream, ac, SCR_GENERAL);

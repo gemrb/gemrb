@@ -107,7 +107,7 @@ def unsetAbilities():
 	MyChar = GemRB.GetVar ("Slot")
 	AbilityCount = CommonTables.Ability.GetRowCount ()
 	
-	# set all our abilites to zero
+	# set all our abilities to zero
 	GemRB.SetPlayerStat (MyChar, IE_STREXTRA, 0)
 	for i in range(AbilityCount):
 		StatID = CommonTables.Ability.GetValue (i, 3, GTV_INT)

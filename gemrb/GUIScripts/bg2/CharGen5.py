@@ -12,7 +12,7 @@ def OnLoad():
 	MyChar = GemRB.GetVar ("Slot")
 	AbilityCount = CommonTables.Ability.GetRowCount ()
 	
-	# set all our abilites to zero
+	# set all our abilities to zero
 	GemRB.SetVar ("Ability -1", 0)
 	GemRB.SetVar ("StrExtra", 0)
 	GemRB.SetPlayerStat (MyChar, IE_STREXTRA, 0)

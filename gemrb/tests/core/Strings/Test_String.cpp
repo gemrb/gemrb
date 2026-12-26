@@ -310,7 +310,7 @@ TEST(StringTest, StringToUpper)
 	StringToUpper(unit);
 	EXPECT_EQ(unit, u" STR.ONG");
 
-	// cyrilic
+	// cyrillic
 	// ensure we're running on a UTF-8 enabled locale
 	// mac runners leave it lowercase, appveyor mangles it completely
 #if !defined(__APPLE__) && !defined(_MSC_VER)

@@ -40,7 +40,7 @@ namespace GemRB {
 #define RPD_PEST      14
 #define RPD_DOLOR     15
 
-//appply spell on condition
+// apply spell on condition
 #define COND_GOTHIT        0
 #define COND_NEAR          1
 #define COND_HP_HALF       2

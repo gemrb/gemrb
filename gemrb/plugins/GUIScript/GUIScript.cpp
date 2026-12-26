@@ -3408,7 +3408,7 @@ PyDoc_STRVAR(GemRB_Button_SetPLT__doc,
 \n\
 **Description:** Sets the Picture of a Button Control from a PLT file. \n\
 Sets up the palette based on the colors contained in ColorDict, where \n\
-the key is the stat coresponding to the color.\n\
+the key is the stat corresponding to the color.\n\
 \n\
 **Parameters:**\n\
   * PLTResRef - the name of the picture (a .plt resref)\n\
@@ -8787,7 +8787,7 @@ PyDoc_STRVAR(GemRB_GetInventoryInfo__doc,
 \n\
 **Return value:** dictionary\n\
   * 'FistSlot'\n\
-  * 'MagicSlot' - The magic slot if a magic weapon was spawned, None othewise.\n\
+  * 'MagicSlot' - The magic slot if a magic weapon was spawned, None otherwise.\n\
   * 'WeaponSlot' - The first melee slot.\n\
   * 'UsedSlot' - The equipped slot, the fist slot if nothing is equipped.\n\
   * 'HasEquippedAbilities' - Whether any inventory item is granting a usable ability\n\

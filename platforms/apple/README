@@ -28,7 +28,7 @@ TODO
 ----
 (in no particular order)
 
-1. add external build scripts to build outside dependancies not included is OS X/iOS (SDL, Python)
+1. add external build scripts to build outside dependencies not included is OS X/iOS (SDL, Python)
 
 2. some minor build option cleanup
 

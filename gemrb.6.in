@@ -127,7 +127,7 @@ don't get stuck in cutscenes.
 .TP
 .BR Logging =(0|1)
 By default (set to 1) logging is enabled and several loggers are used depending
-on the plaftorm. Use 0 to disable all logging, which can help in performance
+on the platform. Use 0 to disable all logging, which can help in performance
 critical settings.
 
 .TP

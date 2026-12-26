@@ -2192,7 +2192,7 @@ bool Game::CastOnRest(bool immediate) const
 	}
 	// Other rest-time spells
 	// Everybody gets something while stocks last!
-	// In other words a better priorization of targets is needed
+	// In other words a better prioritization of targets is needed
 	ieWord spelltarget = 0;
 	while (!nonhealingspells.empty()) {
 		HealingResource& restingSpell = nonhealingspells.back();
