@@ -60,7 +60,6 @@ public:
 	void Draw(const Region& screen, const Color& p_tint, int height, BlitFlags flags) const;
 	void Load2DA(const ResRef& resource);
 	void LoadVEF(DataStream* stream);
-	std::unique_ptr<ScriptedAnimation> GetSingleObjectUptr();
 	ScriptedAnimation* GetSingleObject();
 
 private:

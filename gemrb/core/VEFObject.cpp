@@ -260,20 +260,6 @@ void VEFObject::LoadVEF(DataStream* stream)
 	}
 }
 
-std::unique_ptr<ScriptedAnimation> VEFObject::GetSingleObjectUptr()
-{
-	std::unique_ptr<ScriptedAnimation> sca;
-	if (SingleObject) {
-		if (!entries.empty()) {
-			ScheduleEntry& entry = entries[0];
-			if (entry.type == VEFTypes::VVC || entry.type == VEFTypes::BAM) {
-				sca = std::move(entry.sptr);
-			}
-		}
-	}
-	return sca;
-}
-
 ScriptedAnimation* VEFObject::GetSingleObject()
 {
 	if (!SingleObject || entries.empty()) {

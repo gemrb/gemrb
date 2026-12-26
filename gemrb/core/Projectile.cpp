@@ -1496,20 +1496,11 @@ void Projectile::InitExplodingPhase1() const
 		return;
 	}
 
-	std::unique_ptr<ScriptedAnimation> vvc;
 	auto vef = gamedata->GetVEFObject(Extension->VVCRes, false);
-	if (vef) {
-		if (vef->GetSingleObject()) {
-			vvc = vef->GetSingleObjectUptr();
-		} else {
-			vef.reset();
-		}
-	} else {
-		vvc = gamedata->GetScriptedAnimation(Extension->VVCRes, false);
-	}
-	if (!vvc) {
-		return;
-	}
+	if (!vef) return;
+
+	ScriptedAnimation* vvc = vef->GetSingleObject();
+	if (!vvc) return;
 
 	if (Extension->APFlags & APF_VVCPAL) {
 		// if the palette is used as tint (as opposed to clown colorset) tint the vvc
@@ -1537,11 +1528,7 @@ void Projectile::InitExplodingPhase1() const
 	}
 
 	vvc->SetBlend();
-	if (vef) {
-		area->AddVVCell(std::move(vef));
-	} else {
-		area->AddVVCell(std::move(vvc));
-	}
+	area->AddVVCell(std::move(vef));
 
 	// bg2 comet has the explosion split into two vvcs, with just a starting cycle difference
 	// until we actually need two vvc fields in the extension, let's just hack around it
