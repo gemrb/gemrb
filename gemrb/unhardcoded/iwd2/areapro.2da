@@ -2,11 +2,11 @@
 *
            RESOURCE1  RESOURCE2  RESOURCE3  SOUND1	SOUND2	FLAGS
 FIREBALL   SPRING     SPBOOM     *          EFF_M21	*	32
-STINKCLOUD SCLOUDA    SCLOUDX    SCLOUDR    RNG_M01 	ARE_M02	2
-CLOUDKILL  CLOUDKA    CLOUDKX    CLOUDKR    RNG_M01 	ARE_M02	2
+STINKCLOUD SCLOUDA    SCLOUDX    SCLOUDR    RNG_M01 	ARE_M02	70
+CLOUDKILL  CLOUDKA    CLOUDKX    CLOUDKR    RNG_M01 	ARE_M02	70
 ICESTORM   ISTORMA    ISTORMX    *          *		ARE_M04	14
-GREASE     GREASEA    GREASEX    GREASEH    EFF_M31B	ARE_M01	2
-WEB        WEBA       WEBX       *          EFF_M19	ARE_M03	2
+GREASE     GREASEA    GREASEX    GREASEH    EFF_M31B	ARE_M01	6
+WEB        WEBA       WEBX       *          EFF_M19	ARE_M03	6
 METEOR     MSWARMA    *          *          EFF_M34	ARE_P14	2
 WILTING    SPHORPUF   SPHORWIL   *          EFF_M34	*	1
 WEIRD      SPWRDFLD   *          *          EFF_M34	ARE_M11	2
@@ -21,8 +21,8 @@ VENGEANCE  SPSTRMVA   SPSTRMVB   *          *		*	2
 FIREBALL2  SPRING   SPFIREPI   *          EFF_M21	* 32
 FIREBALL3  SPRING   SPFIREPI   *          EFF_M21	* 32
 
-# RESOURCE1: center animation
-# RESOURCE2: spread animation
+# RESOURCE1: spread animation
+# RESOURCE2: center animation
 # RESOURCE3: secondary animation
 # SOUND1: explosion sound
 # SOUND2: area/secondary sound
