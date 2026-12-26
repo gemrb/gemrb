@@ -2292,7 +2292,10 @@ void SpellCore(Scriptable* Sender, Holder<Action>parameters, int flags)
 
 	Actor* act = Scriptable::As<Actor>(Sender);
 	// handle also held enemies, since their scripts still run
-	if (act && act->Immobile()) {
+	// plus prevent mazed actors from casting
+	// attacking is already blocked, but we can't skip script processing or the effect would never end
+	static EffectRef fx_maze_ref = { "Maze", -1 };
+	if (act && (act->Immobile() || act->fxqueue.HasEffect(fx_maze_ref))) {
 		Sender->ReleaseCurrentAction();
 		return;
 	}
@@ -2452,7 +2455,10 @@ void SpellPointCore(Scriptable* Sender, Holder<Action>parameters, int flags)
 	Actor* act = Scriptable::As<Actor>(Sender);
 	if (act) {
 		// handle also held enemies, since their scripts still run
-		if (act->Immobile()) {
+		// plus prevent mazed actors from casting
+		// attacking is already blocked, but we can't skip script processing or the effect would never end
+		static EffectRef fx_maze_ref = { "Maze", -1 };
+		if (act->Immobile() || act->fxqueue.HasEffect(fx_maze_ref)) {
 			Sender->ReleaseCurrentAction();
 			return;
 		}
