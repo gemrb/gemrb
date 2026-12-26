@@ -47,6 +47,7 @@ NewScrollBarID = 1000
 # sorcerer types always need just the learning step
 # arcane types need learning and memorization, but only during chargen
 # divine types need just the memorization step, but only during chargen
+# when dualclassing, only learning happens
 def OpenSpellsWindow (actor, table, level, diff, kit=0, gen=0, recommend=True, booktype=0):
 	"""Opens the spells selection window. It handles spell learning,
 	memorization or both, depending on class and game specifics.
