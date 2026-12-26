@@ -1467,13 +1467,12 @@ void Projectile::UpdateChildren()
 	for (auto it = children.begin(); it != children.end();) {
 		if (it->state == ProjectileState::NEW) {
 			// the explosion hasn't reached its place yet
-			if (it->extensionDelay > 0) {
-				it->extensionDelay--;
+			if (it->onset > 0) {
+				it->onset--;
 				++it;
 				continue;
 			}
 			SetupChild(*it);
-			if (it->ExtFlags & PEF_FREEZE) it->SetDelay(Extension->Delay ? Extension->Delay : int(it->travelData.anim[it->Orientation].GetFrameCount()));
 		}
 		it->Update();
 		if (Extension->APFlags & APF_FALL) {
@@ -1594,6 +1593,22 @@ void Projectile::SetupChild(Projectile& child) const
 		child.GetPaletteCopy(child.travelData.anim, child.palette);
 		if (child.palette) child.palette->SetOpacity(Extension->SpreadOpacity);
 	}
+
+	// currently needed by bg2/how Web (less obvious in bg1), but not by the ring that runs to the edge
+	// the original hardcoded a cycle switch to 1 or 2 at random when reaching the end, which results in the same frame
+	// TODO: original behaviour was to repeat individually (per-child) not as a whole
+	bool ring = Extension->APFlags & APF_FILL && !(child.ExtFlags & PEF_FREEZE);
+	if (child.travelData.anim[0] && Extension->APFlags & APF_PLAYONCE && !ring) {
+		// set on all orients while we don't force one for single-orientation animations (see CreateOrientedAnimations)
+		for (auto& anim : child.travelData.anim) {
+			anim.flags |= Animation::Flags::Once;
+		}
+	}
+
+	// without a duration they stay for as long as their animation takes, eg. stars
+	if (child.ExtFlags & PEF_FREEZE && !child.extensionDelay) {
+		child.SetDelay(int(child.travelData.anim[child.Orientation].GetFrameCount()));
+	}
 }
 
 // eg. ice and meteors appear in the air (first cycle), fall down (second cycle) and hit the ground (third cycle)
@@ -1683,18 +1698,19 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 	// not all pieces start at the same time
 	int lead = 0;
 	int speed = Speed;
+	if (apFlags & APF_SLOW) speed = std::min(speed, 20);
 	if (apFlags & APF_STAGGER && Speed) {
 		// they appear one after the other on the way to the edge
 		float_t share = float_t(idx) / count;
 		lead = int(rad * (isCone ? 0.25 + 0.58 * share : 0.33 + 0.67 * share));
-		pro->extensionDelay = lead / Speed;
+		pro->onset = lead / Speed;
 		if (isCone) {
 			// each has its own speed, but all vanish together
 			speed = RAND(Speed / 2, Speed * 4 / 3);
 			rad = lead + (rad - lead) * speed / Speed;
 		} else {
 			// about half of them are a step behind
-			lead = (pro->extensionDelay - RAND(0, 1)) * Speed;
+			lead = (pro->onset - RAND(0, 1)) * Speed;
 		}
 	} else if (isCone && !(apFlags & APF_FILL)) {
 		lead = RAND(0, std::min(100, rad));
@@ -1714,7 +1730,7 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 		// is not always wanted
 		pro->Speed -= RAND(0, 7);
 
-		int delay = Extension->Delay * extensionExplosionCount;
+		int delay = falling ? 0 : Extension->Delay * extensionExplosionCount;
 		if (apFlags & APF_BOTH && delay) {
 			delay = RAND(0, delay - 1);
 		}
@@ -1722,10 +1738,17 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 		//if(ExtFlags&PEF_FREEZE) {
 		delay += Extension->Delay;
 		//}
-		if (falling) {
-			delay = rad / std::max<int>(1, Speed);
+		int pace = std::max(1, speed);
+		if (apFlags & APF_RETREAT && !extensionExplosionCount) {
+			// the last ones vanish one after the other, starting at the edge
+			int wayBack = (Extension->ExplosionRadius - rad) / pace;
+			// a single explosion (eg. bg1 fireballs) turns back right away
+			if (firstExplosion) delay = wayBack + 1;
+			delay += wayBack;
 		}
 		pro->SetDelay(delay);
+		// they appear when the explosion passes
+		if (apFlags & APF_SCATTER && firstExplosion) pro->onset = rad / pace;
 		if (apFlags & APF_CYCLE) pro->ExtFlags |= PEF_CYCLE;
 	}
 
@@ -1773,17 +1796,7 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 		// they share the animations, mirroring them for all directions takes too long to do it for each
 		pro->travelData.anim = idx ? children.back().travelData.anim : pro->CreateAnimations(bam, pro->Seq1);
 	}
-	if (!falling && !(apFlags & APF_STAGGER)) SetupChild(*pro);
-
-	// currently needed by bg2/how Web (less obvious in bg1)
-	// the original hardcoded a cycle switch to 1 or 2 at random when reaching the end, which results in the same frame
-	// TODO: original behaviour was to repeat individually (per-child) not as a whole
-	if (pro->travelData.anim[0] && apFlags & APF_PLAYONCE) {
-		// set on all orients while we don't force one for single-orientation animations (see CreateOrientedAnimations)
-		for (auto& anim : pro->travelData.anim) {
-			anim.flags |= Animation::Flags::Once;
-		}
-	}
+	if (!pro->onset) SetupChild(*pro);
 
 	children.push_back(std::move(*pro));
 }
@@ -1848,7 +1861,7 @@ void Projectile::SpawnChildren()
 		if (apFlags & APF_BOTH) childCount /= 2; //intentionally decreases
 		if (apFlags & APF_MORE) {
 			childCount *= 2;
-			ringCount *= 2;
+			ringCount *= 3;
 		}
 	}
 

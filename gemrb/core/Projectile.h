@@ -153,6 +153,10 @@ enum class ProjectileState {
 #define APF_FALL 131072
 // the ring (or cone) starts with a few pieces, the others appear on the way to the edge (examples: fireball, cone of cold)
 #define APF_STAGGER 262144
+// at the end the filler pieces vanish one after the other, from the edge to the center (example: web)
+#define APF_RETREAT 524288
+// the explosion spreads slower than the projectile flies (example: bg1 fireball)
+#define APF_SLOW 1048576
 
 struct ConeShape {
 	int minDeg = 0;
@@ -296,6 +300,8 @@ private:
 	ieWord type = 0;
 	//these come from the extension area
 	int extensionDelay = 0;
+	// pieces of explosions wait this long before they appear
+	int onset = 0;
 	int extensionExplosionCount = 0;
 	int extensionTargetCount = 0;
 	Color tint;
