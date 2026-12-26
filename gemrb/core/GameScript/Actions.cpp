@@ -7499,8 +7499,6 @@ void GameScript::SpellCastEffect(Scriptable* Sender, Holder<Action> parameters)
 	}
 	adjustedDuration *= 10; // it's really not core->Time.defaultTicksPerSec
 
-	// tell the effect to not use the main casting glow
-	fx->Parameter4 = 1;
 	fx->ProbabilityRangeMax = 100;
 	fx->ProbabilityRangeMin = 0;
 	fx->Parameter2 = sparkle; //animation type

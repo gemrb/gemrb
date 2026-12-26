@@ -4584,13 +4584,7 @@ int fx_display_string(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 int fx_casting_glow(Scriptable* Owner, Actor* target, Effect* fx)
 {
 	if (fx->Parameter2 < gamedata->castingGlows.size()) {
-		// check if we're in SpellCastEffect mode for iwd2
-		ResRef& animRef = gamedata->castingGlows[fx->Parameter2];
-		if (fx->Parameter4) {
-			animRef = gamedata->castingHits[fx->Parameter2];
-		}
-
-		auto sca = gamedata->GetScriptedAnimation(animRef, false);
+		auto sca = gamedata->GetScriptedAnimation(gamedata->castingGlows[fx->Parameter2], false);
 		//remove effect if animation doesn't exist
 		if (!sca) {
 			return FX_NOT_APPLIED;
