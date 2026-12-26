@@ -1464,15 +1464,26 @@ void Projectile::Draw(const Region& viewport, BlitFlags flags)
 
 void Projectile::UpdateChildren()
 {
+	// webs vanish and grow again one by one
+	constexpr int lifetime = 80;
+	constexpr int absence = 45;
+	bool regrow = Extension->APFlags & APF_PLAYONCE && !(Extension->APFlags & APF_CYCLE);
+
 	for (auto it = children.begin(); it != children.end();) {
-		if (it->state == ProjectileState::NEW) {
+		if (it->onset > 0) {
+			it->onset--;
 			// the explosion hasn't reached its place yet
-			if (it->onset > 0) {
-				it->onset--;
+			if (it->state == ProjectileState::NEW) {
 				++it;
 				continue;
 			}
+		} else if (it->state == ProjectileState::NEW) {
 			SetupChild(*it);
+		} else if (regrow && it->ExtFlags & PEF_FREEZE && RAND(1, lifetime) == 1) {
+			it->onset = RAND(1, absence);
+			for (auto& anim : it->travelData.anim) {
+				anim.SetFrame(0);
+			}
 		}
 		it->Update();
 		if (Extension->APFlags & APF_FALL) {
@@ -1490,7 +1501,7 @@ void Projectile::DrawChildren(const Region& vp, BlitFlags flags)
 {
 	for (auto& child : children) {
 		// it will appear later
-		if (child.state == ProjectileState::NEW) continue;
+		if (child.onset || child.state == ProjectileState::NEW) continue;
 
 		// regardless of the state, always use this draw method
 		child.DrawTravel(vp, flags);
@@ -1596,7 +1607,6 @@ void Projectile::SetupChild(Projectile& child) const
 
 	// currently needed by bg2/how Web (less obvious in bg1), but not by the ring that runs to the edge
 	// the original hardcoded a cycle switch to 1 or 2 at random when reaching the end, which results in the same frame
-	// TODO: original behaviour was to repeat individually (per-child) not as a whole
 	bool ring = Extension->APFlags & APF_FILL && !(child.ExtFlags & PEF_FREEZE);
 	if (child.travelData.anim[0] && Extension->APFlags & APF_PLAYONCE && !ring) {
 		// set on all orients while we don't force one for single-orientation animations (see CreateOrientedAnimations)
@@ -1731,7 +1741,7 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 		pro->Speed -= RAND(0, 7);
 
 		int delay = falling ? 0 : Extension->Delay * extensionExplosionCount;
-		if (apFlags & APF_BOTH && delay) {
+		if (apFlags & APF_BOTH && delay && !(apFlags & APF_PLAYONCE)) {
 			delay = RAND(0, delay - 1);
 		}
 		// this needs to be commented out for ToB horrid wilting
@@ -1739,11 +1749,11 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 		delay += Extension->Delay;
 		//}
 		int pace = std::max(1, speed);
-		if (apFlags & APF_RETREAT && !extensionExplosionCount) {
+		if (apFlags & APF_RETREAT && (!extensionExplosionCount || apFlags & APF_PLAYONCE)) {
 			// the last ones vanish one after the other, starting at the edge
 			int wayBack = (Extension->ExplosionRadius - rad) / pace;
 			// a single explosion (eg. bg1 fireballs) turns back right away
-			if (firstExplosion) delay = wayBack + 1;
+			if (firstExplosion && !extensionExplosionCount) delay = wayBack + 1;
 			delay += wayBack;
 		}
 		pro->SetDelay(delay);
@@ -1869,6 +1879,8 @@ void Projectile::SpawnChildren()
 	// good for web, holy blight, horrid wilting and more
 	bool firstExplosion = true;
 	if (apFlags & APF_FILL) {
+		// webs are still there
+		if (apFlags & APF_PLAYONCE && !children.empty()) return;
 		children.clear();
 		if (childLocations.size() == childCount && !(apFlags & APF_FALL)) {
 			firstExplosion = false;
