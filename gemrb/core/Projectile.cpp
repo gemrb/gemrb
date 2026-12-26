@@ -752,20 +752,18 @@ ProjectileState Projectile::DoStep()
 	// good enough? Path has one node per px of distance and
 	// we don't account for diagonals or perspective
 	// ... but we slow it down manually any way
-	unsigned int timePerPx = static_cast<unsigned int>(1 * core->Time.Ticks2Ms(1) / Speed);
 	static constexpr unsigned int slowDownFactor = 2; // TODO: empirical, shouldn't be needed!
-	unsigned int timePerStep = slowDownFactor * std::max(1U, timePerPx);
+	// rounding it to whole milliseconds would make speed 40 as fast as 60
+	float_t timePerPx = std::max<float_t>(1, float_t(core->Time.Ticks2Ms(1)) / Speed);
+	float_t timePerStep = slowDownFactor * timePerPx;
 	tick_t time = GetMilliseconds();
 
 	auto step = path.begin() + path.currentStep;
 	auto start = step;
 	auto last = --path.end();
-	tick_t count = (time - timeStartStep) / timePerStep;
-	while (step != last && count > 0) {
-		++step;
-		--count;
-		timeStartStep += timePerStep;
-	}
+	auto count = std::min<ptrdiff_t>(last - step, ptrdiff_t((time - timeStartStep) / timePerStep));
+	step += count;
+	timeStartStep += tick_t(std::lround(count * timePerStep));
 
 	if (ExtFlags & PEF_CONTINUE) {
 		// check for every step along the way
@@ -791,16 +789,10 @@ ProjectileState Projectile::DoStep()
 		drawSpark = 1;
 	}
 
-	tick_t delta = time - timeStartStep;
+	float_t share = (time - timeStartStep) / timePerStep;
 	auto next = std::next(step);
-	if (next->point.x > step->point.x)
-		Pos.x += (next->point.x - Pos.x) * delta / timePerStep;
-	else
-		Pos.x -= (Pos.x - next->point.x) * delta / timePerStep;
-	if (next->point.y > step->point.y)
-		Pos.y += (next->point.y - Pos.y) * delta / timePerStep;
-	else
-		Pos.y -= (Pos.y - next->point.y) * delta / timePerStep;
+	Pos.x += int((next->point.x - Pos.x) * share);
+	Pos.y += int((next->point.y - Pos.y) * share);
 
 	return state;
 }
@@ -1781,9 +1773,6 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 		// speeds are horizontal, reaching the edge above or below takes as long as at the sides
 		size_t size = pro->path.Size();
 		size_t steps = size * rad / distance;
-		// DoStep rounds the time per pixel down, fireballs would be almost twice as fast
-		int tick = core->Time.Ticks2Ms(1);
-		if (speed && speed < tick) steps = steps * tick / (tick / speed * speed);
 		std::vector<PathNode> nodes(steps);
 		for (size_t i = 0; i < steps; ++i) {
 			nodes[i] = pro->path.GetStep(i * size / steps);
