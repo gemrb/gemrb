@@ -293,6 +293,9 @@ void Window::RedrawControls(const Control::varname_t& VarName) const
 View* Window::TrySetFocus(View* target)
 {
 	if (target == focusView) return focusView;
+	// GameControl ignores clicks during dialogs, so they end up here; keep the keyboard focus on it,
+	// otherwise hotkeys stop working and escape would close (hide) the game window
+	if (target == this && this == manager.GetGameWindow()) return focusView;
 
 	View* newFocus = focusView;
 	if (target && !target->CanLockFocus()) {
