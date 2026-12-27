@@ -1648,6 +1648,10 @@ void MoveNearerTo(Scriptable* Sender, const Scriptable* target, int distance, MN
 			return;
 		}
 		mover->UseExit(target->GetGlobalID());
+
+		// if we're aiming at the exit, and not the original target, do not set
+		// any stopping distance
+		distance = 0;
 	} else {
 		mover->UseExit(0);
 	}
