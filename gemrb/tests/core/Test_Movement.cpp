@@ -10,6 +10,9 @@
 
 	#include "TestGameMap.h"
 
+	#include "../../core/GameScript/GSUtils.h"
+	#include "../../core/Scriptable/InfoPoint.h"
+
 	#include <gtest/gtest.h>
 
 namespace GemRB {
@@ -1003,6 +1006,72 @@ TEST_P(BumpTest, ASolidCrowdIsWalkedAroundWithoutMoving)
 }
 
 INSTANTIATE_TEST_SUITE_P(AllAreas, BumpTest, testing::Values(HalfCircleAroundPc(), HalfCircleAroundSmallPc()));
+
+// === chasing a target into another area ===
+
+class ChaseThroughExitTest : public GameMapTest {
+};
+
+// gemrb#2719: a creature attacking a target that has left the area is sent to the travel exit
+// leading after it. The exit must be walked onto, not approached to within the attacker's weapon
+// range - stopping short of the travel region means it never fires and the chase silently ends.
+TEST_F(ChaseThroughExitTest, WalksOntoTheExitRatherThanStoppingAWeaponRangeShort)
+{
+	TestGameMap here {
+		"##################################################",
+		"#................................................#",
+		"#1..............................................E#",
+		"#................................................#",
+		"##################################################"
+	};
+	TestGameMap there {
+		"##########",
+		"#........#",
+		"#....b...#",
+		"#........#",
+		"##########"
+	};
+	there.GetMap()->SetScriptName("TSTCHASE");
+
+	Actor* chaser = here.ActorOf(0);
+	const Actor* fled = there.ActorOf(0);
+	ASSERT_NE(chaser, nullptr);
+	ASSERT_NE(fled, nullptr);
+
+	// construct the exit leading to the fled target's area, a small region around the drawn end
+	const Point exitPos = here.Drawing().End();
+	constexpr unsigned short areTravelRegion = 2;
+	Holder<InfoPoint> exit = here.GetMap()->GetTileMap()->AddInfoPoint("TSTEXIT", areTravelRegion, nullptr);
+	ASSERT_EQ(exit->Type, ST_TRAVEL);
+	exit->Pos = exitPos;
+	exit->TrapLaunch = exitPos;
+	exit->TalkPos = exitPos;
+	exit->BBox = Region(exitPos - Point(16, 12), Size(32, 24));
+	exit->Destination = there.GetMap()->GetScriptRef();
+	ASSERT_EQ(here.GetMap()->GetTileMap()->GetTravelTo(there.GetMap()->GetScriptRef()), exit.get());
+
+	// a weapon-range-like distance, far bigger than the exit region is
+	constexpr int weaponRange = 200;
+	MoveNearerTo(chaser, fled, weaponRange);
+	ASSERT_TRUE(chaser->InMove()) << "the chaser has to set off towards the exit";
+	EXPECT_EQ(chaser->Destination, exitPos) << "and it has to head for the exit, not the target";
+	ASSERT_TRUE(chaser->GetInternalFlag() & IF_USEEXIT) << "the chaser has to be allowed through the exit";
+
+	// a test hack: reset the chaser's exit, we don't want to fire the real travel code, it would segfault
+	// since it needs real maps. We only test here whether the movement mechanics delivered the chaser to
+	// the exit via `exit->Entered(chaser)`.
+	chaser->UseExit(0);
+
+	int frames = 0;
+	for (; frames < 400 && chaser->InMove(); ++frames) {
+		TestGameLoop::RunFrame();
+	}
+	EXPECT_LT(frames, 400) << "the chase has to end inside the frame budget";
+
+	EXPECT_TRUE(exit->Entered(chaser)) << "the chaser stopped at (" << chaser->Pos.x << ',' << chaser->Pos.y
+					   << "), " << Distance(exitPos, chaser) << "px short of the exit at ("
+					   << exitPos.x << ',' << exitPos.y << ")";
+}
 }
 
 #endif
