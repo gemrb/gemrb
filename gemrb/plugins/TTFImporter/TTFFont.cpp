@@ -9,6 +9,7 @@
 
 #include "Logging/Logging.h"
 #include "Strings/Iconv.h"
+#include "System/swab.h"
 #include "Video/Video.h"
 
 #include <cerrno>
@@ -29,15 +30,16 @@ const Glyph& TTFFont::AliasBlank(ieWord chr) const
 const Glyph& TTFFont::GetGlyph(ieWord chr) const
 {
 	if (!core->TLKEncoding.multibyte) {
-		char* oldchar = (char*) &chr;
+		// the bytes of the encoded character, independent of the host byte order
+		char encoded[2] = { (char) (chr & 0xff), (char) (chr >> 8) };
+		char* oldchar = encoded;
 		ieWord unicodeChr = 0;
 		char* newchar = (char*) &unicodeChr;
 		size_t in = (core->TLKEncoding.widechar) ? 2 : 1;
 		size_t out = 2;
 
-		// TODO: make this work on BE systems
 		// TODO: maybe we want to work with non-unicode fonts?
-		iconv_t cd = iconv_open("UTF-16LE", core->TLKEncoding.encoding.c_str());
+		iconv_t cd = iconv_open(IsBigEndian() ? "UTF-16BE" : "UTF-16LE", core->TLKEncoding.encoding.c_str());
 		size_t ret = portableIconv(cd, &oldchar, &in, &newchar, &out);
 
 		if (ret != GEM_OK) {
