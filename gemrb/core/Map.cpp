@@ -470,6 +470,7 @@ void Map::UpdateScripts()
 	// game for a textscreen, but one of the actor->ProcessActions calls
 	// below starts a cutscene, hiding the mouse. - wjp, 20060805
 	if (core->GetGameControl()->GetDialogueFlags() & DF_FREEZE_SCRIPTS) return;
+	if (!core->GetGameControl()->InDialog()) exitDialogNotice = false;
 
 	Game* game = core->GetGame();
 	bool timestop = game->IsTimestopActive();
@@ -598,7 +599,11 @@ void Map::UpdateScripts()
 					continue;
 				}
 				if (core->GetGameControl()->InDialog()) {
-					displaymsg->DisplayConstantString(HCStrings::DialogNoAreaMove, GUIColors::WHITE, actor);
+					// only notify once, since each new line pushes the dialog options away and resets the scroll position
+					if (!exitDialogNotice && ip->Entered(actor)) {
+						displaymsg->DisplayConstantString(HCStrings::DialogNoAreaMove, GUIColors::WHITE, actor);
+						exitDialogNotice = true;
+					}
 					continue;
 				}
 				// this is needed, otherwise the travel

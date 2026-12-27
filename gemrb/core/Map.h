@@ -304,6 +304,7 @@ public:
 	Holder<Sprite2D> Background = nullptr;
 	ieDword BgDuration = 0;
 	ieDword LastGoCloser = 0;
+	bool exitDialogNotice = false; // already told the player they can't leave during this dialog
 	ieDword LastSaveTime = 0; // used only to preserve the timestamp in resave tests
 
 private:
