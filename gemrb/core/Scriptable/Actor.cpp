@@ -663,8 +663,11 @@ TableMgr::index_t Actor::GetKitIndex(ieDword kit, ieDword baseclass) const
 		return GetIWD2KitIndex(kit, baseclass);
 	}
 
-	if ((kit & BG2_KITMASK) == KIT_BASECLASS && !baseclass) {
-		return 0;
+	if ((kit & BG2_KITMASK) == KIT_BASECLASS) {
+		// original creatures (eg. Keldorn, Valygar, Yoshimo, Cernd) and saves
+		// can store the kitlist.2da index here instead of the usability value
+		kitindex = kit & ~BG2_KITMASK;
+		if (!kitindex && !baseclass) return 0;
 	}
 
 	if (kitindex == 0) {
@@ -11792,6 +11795,17 @@ const std::string& Actor::GetClassName(ieDword classID) const
 // NOTE: returns first kit name for multikit chars
 const std::string& Actor::GetKitName(ieDword kitID) const
 {
+	// the kit can also be stored as an index, see GetKitIndex
+	if (creVersion != CREVersion::V2_2 && (kitID & BG2_KITMASK) == KIT_BASECLASS && kitID != KIT_BASECLASS) {
+		TableMgr::index_t row = kitID & ~BG2_KITMASK;
+		for (const auto& clsKitPair : class2kits) {
+			const auto& indices = clsKitPair.second.indices;
+			auto it = std::find(indices.begin(), indices.end(), row);
+			if (it != indices.end()) return clsKitPair.second.kitNames[it - indices.begin()];
+		}
+		return blank;
+	}
+
 	for (const auto& clsKitPair : class2kits) {
 		int kitIdx = 0;
 		for (const auto& kit : clsKitPair.second.ids) {
