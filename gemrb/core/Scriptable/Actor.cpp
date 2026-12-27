@@ -1435,11 +1435,12 @@ static void pcf_web(Actor* actor, ieDword oldValue, ieDword newValue)
 //de/activates the spell bounce background
 static void pcf_bounce(Actor* actor, ieDword oldValue, ieDword newValue)
 {
-	if (newValue) {
+	// there is none for those that just bounce whole spell levels
+	if (newValue & ~BNC_LEVEL) {
 		handle_overlay(actor, OV_BOUNCE);
 		return;
 	}
-	if (oldValue) {
+	if (oldValue & ~BNC_LEVEL) {
 		actor->RemoveVVCells(OV_BOUNCE);
 	}
 }
@@ -2866,6 +2867,11 @@ void Actor::RefreshEffects(bool first, const stats_t& previous)
 				(*f)(this, previous[i], Modified[i]);
 			}
 		}
+	}
+
+	// new avatars, eg. after a change of shape, start with the base colours
+	if (anims && anims->Colors != &Modified[IE_COLORS]) {
+		anims->SetColors(&Modified[IE_COLORS]);
 	}
 
 	// manually update the overlays
@@ -8361,12 +8367,9 @@ void Actor::DrawActorSprite(const Point& p, BlitFlags flags,
 {
 	if (tint.a == 0) return;
 
-	if (!anims->lockPalette) {
-		flags |= BlitFlags::COLOR_MOD;
-
-		if (tint.a < 255) {
-			flags |= BlitFlags::ALPHA_MOD;
-		}
+	flags |= BlitFlags::COLOR_MOD;
+	if (tint.a < 255) {
+		flags |= BlitFlags::ALPHA_MOD;
 	}
 
 	for (const auto& part : animParts) {
@@ -8747,8 +8750,8 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 	int State = Modified[IE_STATE_ID];
 
 	//adjust invisibility for enemies
-	if (Modified[IE_EA] > EA_GOODCUTOFF && (State & CFGCache.stateInvisible)) {
-		trans = 255;
+	if (State & CFGCache.stateInvisible) {
+		if (Modified[IE_EA] > EA_GOODCUTOFF) trans = 255;
 	} else if (State & STATE_BLUR) {
 		//can't move this, because there is permanent blur state where
 		//there is no effect (just state bit)
@@ -8840,8 +8843,12 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 		}
 	}
 
+	// shadows with pictures of their own (bg1) never become translucent
+	Color shadowTint = tint;
+	if (tint.a) shadowTint.a = 255;
+
 	if (!currentStance.shadow.empty()) {
-		DrawActorSprite(drawPos, flags, currentStance.shadow, tint);
+		DrawActorSprite(drawPos, flags, currentStance.shadow, shadowTint);
 	}
 
 	// infravision, independent of light map and global light
@@ -8867,6 +8874,7 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 		for (int i = 0; i < 3; ++i) {
 			blurPos += blurStep;
 			// FIXME: I don't think we ought to draw blurs that are behind a wall that the actor is in front of
+			DrawActorSprite(blurPos, flags, currentStance.shadow, shadowTint);
 			DrawActorSprite(blurPos, flags, currentStance.anim, tint);
 		}
 	}

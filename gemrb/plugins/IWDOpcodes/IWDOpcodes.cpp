@@ -1432,11 +1432,7 @@ static int fx_shroud_of_flame(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 
 	EXTSTATE_SET(EXTSTATE_SHROUD);
 	//directly modifying the color of the target
-	if (fx->Parameter2 == 1) {
-		target->SetColorMod(0xff, RGBModifier::ADD, -1, Color(0, 0, 0x96, 0));
-	} else {
-		target->SetColorMod(0xff, RGBModifier::ADD, -1, Color(0x96, 0, 0, 0));
-	}
+	target->SetColorMod(0xff, RGBModifier::ADD, -1, Color(0x96, 0, 0, 0));
 
 	//timing
 	if ((fx->Parameter4 == time) || (time % core->Time.round_size)) {
@@ -2272,7 +2268,9 @@ static int fx_visual_effect_iwd2(Scriptable* /*Owner*/, Actor* target, Effect* f
 			case OV_GLATH1:
 				target->SetOverlay(OV_GLATH2);
 				break;
-			case OV_BOUNCE: // TODO: blur
+			case OV_BOUNCE: // blur in iwd2, eg. the cloak of displacement
+				STATE_SET(STATE_BLUR);
+				return FX_APPLIED;
 			case OV_BOUNCE2: // TODO: invisibility
 				// why tf is this an overlay in iwd2?
 				return FX_NOT_APPLIED;
@@ -2859,7 +2857,7 @@ static int fx_damage_reduction(Scriptable* /*Owner*/, Actor* /*target*/, Effect*
 }
 
 //437 Disguise
-//modifies character animations to look like clerics of same gender/race
+//modifies character animations to look like human men
 static int fx_disguise(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 {
 	// print("fx_disguise(%2d) Amount: %d", fx->Opcode, fx->Parameter2);
@@ -2868,19 +2866,14 @@ static int fx_disguise(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 		if (fx->TimingMode == FX_DURATION_INSTANT_PERMANENT) {
 			BASE_SET(IE_ANIMATION_ID, fx->Parameter1);
 		} else {
-			STAT_SET(IE_ANIMATION_ID, fx->Parameter1);
+			STAT_SET_PCF(IE_ANIMATION_ID, fx->Parameter1);
 		}
 		return FX_PERMANENT;
 	}
 
 	ieDword anim = BASE_GET(IE_ANIMATION_ID);
-	if (anim >= 0x6000 && anim <= 0x6fff) {
-		STAT_SET(IE_ANIMATION_ID, anim & 0x600f);
-		return FX_APPLIED;
-	}
-
-	if (anim >= 0x5000 && anim <= 0x5fff) {
-		STAT_SET(IE_ANIMATION_ID, anim & 0x500f);
+	if (anim >= 0x5000 && anim <= 0x6fff) {
+		STAT_SET_PCF(IE_ANIMATION_ID, anim & 0xf000);
 		return FX_APPLIED;
 	}
 	//set avatar anim?

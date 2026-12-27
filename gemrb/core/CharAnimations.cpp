@@ -688,8 +688,7 @@ Holder<Palette> CharAnimations::GetPartPalette(int part) const
 	if (GetAnimType() == IE_ANI_NINE_FRAMES) {
 		//these animations use several palettes
 		type = NINE_FRAMES_PALETTE(stanceID);
-	} else if (GetAnimType() == IE_ANI_FOUR_FRAMES_2)
-		return nullptr;
+	}
 	// always use unmodified BAM palette for the supporting part
 	else if (GetAnimType() == IE_ANI_TWO_PIECE && part == 1)
 		return nullptr;
@@ -2332,49 +2331,46 @@ void CharAnimations::AddTwoFiles5Suffix(ResRef& dest, unsigned char stance,
 			Cycle += 27;
 			dest.Append("g1");
 			break;
-		case IE_ANI_DIE:
-			Cycle += 36;
-			dest.Append("g1");
-			break;
 		case IE_ANI_SLEEP:
 		case IE_ANI_TWITCH:
 			Cycle += 45;
 			dest.Append("g1");
 			break;
-		// dead but not quite dead...
-		//	Cycle += 54;
-		//	suffix = "g1";
-		//	break;
+		case IE_ANI_DIE: // 36 is kneeling, not used in the original
+			// dead but not quite dead...
+			Cycle += 54;
+			dest.Append("g1");
+			break;
 		case IE_ANI_GET_UP:
 		case IE_ANI_EMERGE:
 			Cycle += 63;
 			dest.Append("g1");
 			break;
 		case IE_ANI_ATTACK:
+		case IE_ANI_ATTACK_SLASH:
 			dest.Append("g2");
 			break;
-		case IE_ANI_SHOOT:
+		case IE_ANI_ATTACK_BACKSLASH:
 			Cycle += 9;
 			dest.Append("g2");
 			break;
-		// yet another attack
-		//	Cycle += 18;
-		//	suffix = "g2";
-		//	break;
-		case IE_ANI_ATTACK_BACKSLASH:
+		case IE_ANI_ATTACK_JAB:
+			Cycle += 18;
+			dest.Append("g2");
+			break;
+		case IE_ANI_SHOOT:
 			Cycle += 27;
 			dest.Append("g2");
 			break;
-		case IE_ANI_ATTACK_JAB:
-			Cycle += 36;
-			dest.Append("g2");
-			break;
-		case IE_ANI_CONJURE:
+		// yet another attack
+		//	Cycle += 36;
+		//	suffix = "g2";
+		//	break;
+		case IE_ANI_CAST: //looping
 			Cycle += 45;
 			dest.Append("g2");
 			break;
-		case IE_ANI_ATTACK_SLASH:
-		case IE_ANI_CAST:
+		case IE_ANI_CONJURE: //ending
 			Cycle += 54;
 			dest.Append("g2");
 			break;

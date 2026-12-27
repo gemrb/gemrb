@@ -1046,7 +1046,10 @@ bool Inventory::EquipItem(ieDword slot)
 		case SLOT_EFFECT_ITEM:
 			//adjusting armour level if needed
 			if (armorLevel >= IE_ANI_NO_ARMOR && armorLevel <= IE_ANI_HEAVY_ARMOR) {
-				if (Owner->GetBase(IE_ARMOR_TYPE) == ieDword(armorLevel)) {
+				// mages only change their look with robes, everybody else only with armour
+				const bool robe = itm->AnimationType[1] == 'W';
+				const bool mage = (Owner->GetBase(IE_ANIMATION_ID) & 0xF00) == 0x200;
+				if (robe != mage || Owner->GetBase(IE_ARMOR_TYPE) == ieDword(armorLevel)) {
 					ret = false;
 					goto final;
 				}
@@ -1363,6 +1366,12 @@ bool Inventory::SetEquippedSlot(ieWordSigned slotcode, ieWord header, bool noFX)
 	if (effects) {
 		CREItem* item = GetSlotItem(newslot);
 		item->Flags |= IE_INV_ITEM_EQUIPPED;
+		// things that can't be wielded do nothing in a weapon slot, eg. the "ring" of iwd's ghosts
+		if (effects == SLOT_EFFECT_MELEE) {
+			const Item* itm = gamedata->GetItem(item->ItemResRef, true);
+			noFX = noFX || !itm || itm->extHeaders.empty();
+			gamedata->FreeItem(itm, item->ItemResRef, false);
+		}
 		if (!noFX) {
 			AddSlotEffects(newslot);
 

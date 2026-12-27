@@ -267,7 +267,7 @@ void Projectile::Setup()
 		//(works for delaying triggers too)
 		//getting the explosion count here, so an absent caster won't cut short
 		//on the explosion count
-		if (Extension->AFlags & PAF_DELAY) {
+		if (Extension->AFlags & (PAF_DELAY | PAF_TRIGGER_D)) {
 			extensionDelay = Extension->Delay;
 		} else {
 			extensionDelay = 0;
@@ -997,7 +997,8 @@ ProjectileState Projectile::CheckTrigger(unsigned int radius)
 	}
 	if (overlap) {
 		if (state == ProjectileState::AWAITING_TRIGGER) {
-			extensionDelay = (ExtFlags & PEF_WALL) ? 5 : Extension->Delay;
+			// Extension->Delay is only the time between two explosions
+			extensionDelay = (ExtFlags & PEF_WALL) ? 5 : 0;
 			return ProjectileState::EXPLODING;
 		}
 	} else if (state == ProjectileState::EXPLODING && Extension->AFlags & PAF_DELAYED) {
@@ -1059,6 +1060,8 @@ void Projectile::LineTarget(Path::const_iterator beg, Path::const_iterator end)
 		const Point s = first->point;
 		const Point d = last->point;
 		Region bbox = Region::RegionFromPoints(s, d);
+		// a level line has no height; the exact distance is checked below
+		bbox.ExpandAllSides(Selectable::CircleSize2Radius(MAX_CIRCLESIZE) * 4);
 		const std::vector<Actor*>& actors = area->GetActorsInRect(bbox, targetFlags);
 
 		for (Actor* target : actors) {
@@ -1496,20 +1499,11 @@ void Projectile::InitExplodingPhase1() const
 		return;
 	}
 
-	std::unique_ptr<ScriptedAnimation> vvc;
 	auto vef = gamedata->GetVEFObject(Extension->VVCRes, false);
-	if (vef) {
-		if (vef->GetSingleObject()) {
-			vvc = vef->GetSingleObjectUptr();
-		} else {
-			vef.reset();
-		}
-	} else {
-		vvc = gamedata->GetScriptedAnimation(Extension->VVCRes, false);
-	}
-	if (!vvc) {
-		return;
-	}
+	if (!vef) return;
+
+	ScriptedAnimation* vvc = vef->GetSingleObject();
+	if (!vvc) return;
 
 	if (Extension->APFlags & APF_VVCPAL) {
 		// if the palette is used as tint (as opposed to clown colorset) tint the vvc
@@ -1537,11 +1531,7 @@ void Projectile::InitExplodingPhase1() const
 	}
 
 	vvc->SetBlend();
-	if (vef) {
-		area->AddVVCell(std::move(vef));
-	} else {
-		area->AddVVCell(std::move(vvc));
-	}
+	area->AddVVCell(std::move(vef));
 
 	// bg2 comet has the explosion split into two vvcs, with just a starting cycle difference
 	// until we actually need two vvc fields in the extension, let's just hack around it
@@ -1980,7 +1970,7 @@ void Projectile::DrawTravel(const Region& viewport, BlitFlags flags)
 
 	if (shadowAnim[face]) {
 		Holder<Sprite2D> frame = shadowAnim[face].NextFrame();
-		Draw(frame, pos, flags, tint2);
+		Draw(frame, pos, flags | BlitFlags::HALFTRANS, tint2);
 	}
 
 	pos.y -= ZPos;

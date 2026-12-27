@@ -457,7 +457,8 @@ bool ScriptedAnimation::UpdatePhase()
 		}
 		Delay = 0;
 
-		if (SequenceFlags & IE_VVC_LIGHTSPOT) {
+		// the ones of bg2 fireballs have no brightness at all
+		if (SequenceFlags & IE_VVC_LIGHTSPOT && LightZ) {
 			light = CreateLight(Size(LightX, LightY), LightZ);
 		}
 

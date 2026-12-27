@@ -1763,6 +1763,10 @@ int fx_set_invisible_state(Scriptable* Owner, Actor* target, Effect* fx)
 			// regular invisibility is gone, but not spell attacks
 			// this is done in Actor::CureInvisibility in case any user would care about the Parameter2 difference
 			STATE_SET(STATE_INVIS2);
+			// it hides even without the other opcode, eg. those who only wear bg2's impinvis
+			if (!core->HasFeature(GFFlags::HAS_EE_EFFECTS) && !core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+				STATE_SET(STATE_INVISIBLE);
+			}
 			break;
 		case 2: // EE: weak invisibility, like improved after being revealed (no backstabbing)
 			// iwd2 sets the main state instead
@@ -1786,18 +1790,19 @@ int fx_set_invisible_state(Scriptable* Owner, Actor* target, Effect* fx)
 		HandleBonus(target, IE_SAVEVSSPELL, 4, fx->TimingMode);
 	}
 
+	// party members fade back and forth between 40% and 80% translucency
 	ieDword Trans = fx->Parameter4;
 	if (fx->Parameter3) {
-		if (Trans >= 240) {
+		if (Trans >= 204) {
 			fx->Parameter3 = 0;
 		} else {
-			Trans += 4;
+			Trans += 5;
 		}
 	} else {
-		if (Trans <= 160) {
+		if (Trans <= 102) {
 			fx->Parameter3 = 1;
 		} else {
-			Trans -= 4;
+			Trans -= 5;
 		}
 	}
 	fx->Parameter4 = Trans;
@@ -3582,7 +3587,10 @@ int fx_protection_spelllevel(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 
 	int value = fx->Parameter1;
 	if (value <= 9) {
-		STAT_BIT_OR(IE_MINORGLOBE, 1 << value);
+		// bit 0 shows the globe, so level 0 must not set it
+		if (value > 0) {
+			STAT_BIT_OR(IE_MINORGLOBE, 1 << value);
+		}
 		STAT_BIT_OR(IE_IMMUNITY, IMM_LEVEL);
 		return FX_APPLIED;
 	}
@@ -4399,6 +4407,8 @@ static void CopyPolymorphStats(Actor* source, Actor* target)
 	for (size_t i = 0; i < polystats.size(); ++i) {
 		target->polymorphCache->stats[i] = source->Modified[polystats[i]];
 	}
+	auto& colors = target->polymorphCache->colors;
+	std::copy_n(&source->Modified[IE_COLORS], colors.size(), colors.begin());
 	// reset stance since some polymorph targets don't have conjuration animations
 	// eg. spin141 from iwd1
 	target->SetStance(IE_ANI_AWAKE);
@@ -4459,6 +4469,10 @@ int fx_polymorph(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 		for (size_t i = 0; i < polystats.size(); ++i) {
 			target->SetStat(polystats[i], target->polymorphCache->stats[i], 1);
 		}
+	}
+	// only the colours of the body, held items keep theirs
+	for (ieDword i = 0; i < target->polymorphCache->colors.size(); ++i) {
+		target->SetColor(i, target->polymorphCache->colors[i]);
 	}
 
 	return FX_APPLIED;
@@ -6193,7 +6207,8 @@ int fx_play_visual_effect(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 		// used for example in Horror, where you want only one screaming face at the target location, not all secondaries #198
 		// (both the main and secondary projectiles carry this effect with the same resource)
 		// BUT child pros shouldn't actually draw this, since their timing is not in sync and the last few frames will then flicker, as each copy ends
-		if (!fx->Source.IsZero()) {
+		// the source of effects on the caster is the caster, but eg. the head of Dragon's Breath belongs to the target point
+		if (!fx->Source.IsZero() && fx->Target != FX_TARGET_SELF) {
 			if (map->HasVVCCell(fx->Resource, fx->Source)) {
 				return FX_NOT_APPLIED;
 			}

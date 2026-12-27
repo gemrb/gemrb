@@ -837,6 +837,10 @@ Actor* CREImporter::GetActor(unsigned char is_in_party)
 	str->ReadDword(act->BaseStats[IE_XP]);
 	str->ReadDword(act->BaseStats[IE_GOLD]);
 	str->ReadDword(act->BaseStats[IE_STATE_ID]);
+	if (!core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+		// only effects make invisible, the originals ignore this flag
+		act->BaseStats[IE_STATE_ID] &= ~STATE_INVISIBLE;
+	}
 	ieWordSigned tmps;
 	str->ReadScalar(tmps);
 	act->BaseStats[IE_HITPOINTS] = (ieDwordSigned) tmps;
