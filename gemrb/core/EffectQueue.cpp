@@ -774,7 +774,7 @@ static bool DecreaseEffect(Effect* fx)
 }
 
 //lower decreasing immunities/bounces
-static int check_type(Actor* actor, const Effect& fx)
+static int check_type(Actor* actor, const Effect& fx, bool areaEffect)
 {
 	//the protective effect (if any)
 	Effect* efx;
@@ -784,8 +784,9 @@ static int check_type(Actor* actor, const Effect& fx)
 	bool self = (caster == actor);
 	// MagicAttack: these spells pierce most generic magical defences (because they need to be able to dispel them).
 	bool pierce = (fx.SecondaryType == 4);
-	// this bit only affects the decrementing immunity, bounces and spell trap that work by power level
-	bool bypassLevel = fx.Resistance & FX_NO_RESIST_BYPASS_BOUNCE;
+	// spell turning, deflection and traps (all by power level) only work against directly targeted spells
+	// the original set the resistance bit on everything delivered by explosions, so all the other checks still apply
+	bool bypassLevel = areaEffect || fx.Resistance & FX_NO_RESIST_BYPASS_BOUNCE;
 
 	//spell level immunity
 	if (fx.Power && actor->fxqueue.HasEffectWithParamPair(fx_level_immunity_ref, fx.Power, 0) && !self) {
@@ -2279,7 +2280,7 @@ int EffectQueue::ResolveEffect(EffectRef& effectReference)
 //returns 1 if effect block applicable
 //returns 0 if effect block disabled
 //returns -1 if effect block bounced
-int EffectQueue::CheckImmunity(Actor* target) const
+int EffectQueue::CheckImmunity(Actor* target, bool areaEffect) const
 {
 	//don't resist if target is non living
 	if (!target) {
@@ -2302,7 +2303,7 @@ int EffectQueue::CheckImmunity(Actor* target) const
 	// check level resistances
 	// check specific spell immunity
 	// check school/sectype immunity
-	int ret = check_type(target, fx);
+	int ret = check_type(target, fx, areaEffect);
 	if (ret < 0 && target->Modified[IE_SANCTUARY] & (1 << OV_BOUNCE)) {
 		target->Modified[IE_SANCTUARY] |= 1 << OV_BOUNCE2;
 	}

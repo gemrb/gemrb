@@ -353,7 +353,7 @@ Actor* Projectile::GetTarget()
 			return target;
 		}
 
-		int res = effects.CheckImmunity(target);
+		int res = effects.CheckImmunity(target, areaEffect);
 		//resisted
 		if (!res) {
 			return NULL;
@@ -1272,6 +1272,7 @@ void Projectile::SecondaryTarget()
 			pro->successSpell = successSpell;
 		}
 		pro->SetCaster(Caster, Level);
+		pro->areaEffect = true;
 		//this is needed to apply the success spell on the center point
 		pro->MoveTo(area, Pos);
 		pro->SetTarget(Pos);
