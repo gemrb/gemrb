@@ -4352,17 +4352,19 @@ int fx_set_petrified_state(Scriptable* /*Owner*/, Actor* target, Effect* /*fx*/)
 	}
 
 	BASE_STATE_SET(STATE_PETRIFIED);
-	if (target->InParty) core->GetGame()->LeaveParty(target);
-	target->SendDiedTrigger();
-
-	// end the game if everyone in the party gets petrified
-	Game* game = core->GetGame();
-	ProtagonistMode oldPM = game->protagonist;
-	game->SetProtagonistMode(ProtagonistMode::Team);
-	if (game->EveryoneDead()) {
-		core->GetGUIScriptEngine()->RunFunction("GUIWORLD", "DeathWindowPlot", false);
+	if (target->InParty) {
+		// the protagonist or last survivor has to stay in the party,
+		// so Game can notice they are gone and end the game
+		Game* game = core->GetGame();
+		bool lost;
+		if (game->protagonist == ProtagonistMode::Team) {
+			lost = game->EveryoneDead();
+		} else {
+			lost = target == game->GetPC(0, false);
+		}
+		if (!lost) game->LeaveParty(target);
 	}
-	game->SetProtagonistMode(oldPM);
+	target->SendDiedTrigger();
 
 	//always permanent effect, in fact in the original it is a death opcode (Avenger)
 	//i just would like this to be less difficult to use in mods (don't destroy petrified creatures)
