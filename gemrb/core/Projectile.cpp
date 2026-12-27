@@ -901,7 +901,9 @@ void Projectile::SetTarget(ieDword tar, bool fake)
 	}
 
 	if (!target) {
-		state = ProjectileState::EXPIRED;
+		// clouds and the like stay once they have arrived
+		bool arrived = state == ProjectileState::AWAITING_TRIGGER || state >= ProjectileState::EXPLODING;
+		if (!arrived || ExtFlags & PEF_LINE) state = ProjectileState::EXPIRED;
 		return;
 	}
 
