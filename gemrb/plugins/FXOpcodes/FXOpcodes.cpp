@@ -5358,7 +5358,13 @@ int fx_hold_creature_no_icon(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 	// print("fx_hold_creature_no_icon(%2d): Value: %d, IDS: %d", fx->Opcode, fx->Parameter1, fx->Parameter2);
 
 	//actually the original engine just skips this effect if the target is dead
-	if (STATE_GET(STATE_DEAD) || core->InCutSceneMode()) {
+	if (STATE_GET(STATE_DEAD)) {
+		return FX_NOT_APPLIED;
+	}
+
+	// holds from equipped items have to survive cutscenes, since nothing would restore them later
+	// eg. the statues in Watcher's Keep (ar3001) wear holdring until they're supposed to come alive
+	if (core->InCutSceneMode() && fx->TimingMode != FX_DURATION_INSTANT_WHILE_EQUIPPED) {
 		return FX_NOT_APPLIED;
 	}
 
