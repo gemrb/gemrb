@@ -2007,6 +2007,9 @@ void GameScript::ScreenShake(Scriptable* /*Sender*/, Holder<Action> parameters)
 		Point p(parameters->int1Parameter, parameters->int2Parameter);
 		core->timer.SetScreenShake(p, parameters->int0Parameter);
 	} else {
+		// clamp due to values in the thousands in dwface05 (Underdark imprisonment sphere) and others
+		parameters->pointParameter.x &= 0xff;
+		parameters->pointParameter.y &= 0xff;
 		core->timer.SetScreenShake(parameters->pointParameter, parameters->int0Parameter);
 	}
 }
