@@ -1,6 +1,5 @@
-GemRB git (f7790d69):
+GemRB v0.9.6 (2026-12-27):
   New features:
-    - 
     - multithreaded pathfinding with better paths
     - audio occlusion based on line of sight
     - intoxication, TobEx Limit effect stacking, modal feats
@@ -9,8 +8,7 @@ GemRB git (f7790d69):
     - moddable GUI code
 
   Improved features:
-    - 
-    - pathfinding, equipment colors
+    - pathfinding, avatar and equipment drawing
     - tooltips, fonts, iwd2 GUI, SDL1 backend
     - save game and ee compatibility, effects, projectiles, big-endian support
     - bugfixes
