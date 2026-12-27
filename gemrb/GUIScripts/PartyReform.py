@@ -84,7 +84,7 @@ def RemovePlayer (select):
 			GemRB.LeaveParty (select)
 
 		Window.Close ()
-		GemRB.GetView ("WIN_REFORM", 0).Close ()
+		CloseReformWindow ()
 		return
 
 	Button = Window.GetControl (1)
@@ -99,6 +99,11 @@ def RemovePlayer (select):
 	Button.MakeEscape()
 
 	return
+
+def CloseReformWindow ():
+	GemRB.GetView ("WIN_REFORM", 0).Close ()
+	# the core lifts the limit when it opens this window, so restore it
+	GemRB.GameSetPartySize (GameCheck.MAX_PARTY_SIZE)
 
 def OpenReformPartyWindow ():
 	hideFlag = CommonWindow.IsGameGUIHidden()
@@ -117,7 +122,7 @@ def OpenReformPartyWindow ():
 	# Done
 	Button = Window.GetControl (8)
 	Button.SetText (1403 if GameCheck.IsPST () else 11973)
-	Button.OnPress (Window.Close)
+	Button.OnPress (CloseReformWindow)
 	# deliberately (re)bind escape, so it doesn't close the window if there is party overflow to resolve
 	Button.MakeEscape ()
 
