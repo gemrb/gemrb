@@ -431,7 +431,8 @@ def SnapPortraitWindow (snap):
 		pbFrame = portButton.GetFrame ()
 		space = portWinFrame["h"] - 10 - (pbFrame["h"] + 5) * max(6, GemRB.GetPartySize ())
 		if space > portWinFrame["y"] - topWinFrame["y"]:
-			newY -= (portWinFrame["y"] - topWinFrame["y"])
+			# don't push the last portraits of bigger parties off the screen
+			newY = min(topWinFrame["y"], screenH - (portWinFrame["h"] - space))
 		# to resize instead:
 		# FIXME: shrinking the height cuts the window from the top, not the bottom
 		# 	newH = portWinFrame["h"] - space
