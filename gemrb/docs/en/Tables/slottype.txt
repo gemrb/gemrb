@@ -13,6 +13,7 @@ Columns:
        SAVEORDER - order in which slots and their indices are saved in the CRE file
 
 Rows: each row represents a creature item slot, even unused or invisible slots must be represented.
+Worn items take effect in the order of the rows, the weapon after all others (in iwd2 followed by its shield). If two of them change the same thing, the last one wins.
 
 Example (BG2):
            SLOTTYPE   ID         RESREF     TOOLTIP    EFFECT   FLAGS

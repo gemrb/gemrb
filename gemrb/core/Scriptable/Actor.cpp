@@ -5205,8 +5205,13 @@ void Actor::SetMap(Map* map)
 		//apply persistent feat spells
 		ApplyExtraSettings();
 
+		// if two items change the same thing, the last one wins: go in the order of the CRE file, then take
+		// the weapon and in iwd2, where every weapon has its own shield slot, the shield next to it
+		int lateShield = core->HasFeature(GFFlags::HAS_WEAPON_SETS) ? inventory.GetShieldSlot() : -1;
 		int SlotCount = inventory.GetSlotCount();
-		for (int Slot = 0; Slot < SlotCount; Slot++) {
+		for (int i = 0; i < SlotCount; i++) {
+			int Slot = core->QuerySlot(i);
+			if (Slot == lateShield) continue;
 			int slottype = core->QuerySlotEffects(Slot);
 			switch (slottype) {
 				case SLOT_EFFECT_NONE:
@@ -5229,6 +5234,7 @@ void Actor::SetMap(Map* map)
 		//find a quiver for the bow, etc
 		inventory.EquipItem(inventory.GetEquippedSlot());
 		SetEquippedQuickSlot(inventory.GetEquipped(), inventory.GetEquippedHeader());
+		if (lateShield != -1) inventory.EquipItem(lateShield);
 	}
 	if (BlocksSearchMap()) map->BlockSearchMapFor(this);
 }
