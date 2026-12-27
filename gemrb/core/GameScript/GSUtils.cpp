@@ -617,7 +617,14 @@ int SeeCore(Scriptable* Sender, const Trigger* parameters, int extraFlags)
 	if (!parameters->int0Parameter) { // can See see deaders?
 		flags |= GA_NO_DEAD;
 	}
+	const Object* oC = parameters->objectParameter.get();
 	const Scriptable* tar = GetScriptableFromObject(Sender, parameters, flags);
+	if (!tar && (flags & GA_NO_DEAD) && !core->HasFeature(GFFlags::RULES_3ED) && oC && oC->objectName[0]) {
+		// non-IWD2 See/Detect has no SeeDead parameter; named corpse actors (e.g. BG1UB DLOSTKAG)
+		// can still be seen if no living actor matches the script name
+		flags &= ~GA_NO_DEAD;
+		tar = GetScriptableFromObject(Sender, parameters, flags);
+	}
 	if (!tar) {
 		return 0;
 	}
