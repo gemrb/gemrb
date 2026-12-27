@@ -117,6 +117,7 @@ enum class AreaSong {
 #define SPARKLE_PUFF      1
 #define SPARKLE_EXPLOSION 2 //not in the original engine
 #define SPARKLE_SHOWER    3
+#define SPARKLE_TRAIL     4 //left behind by projectiles
 
 //in areas 10 is a magic number for resref counts
 #define MAX_RESCOUNT 10

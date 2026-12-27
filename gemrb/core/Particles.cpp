@@ -197,6 +197,30 @@ void Particles::DrawFragment(const Element& piece, const Point& p) const
 	VideoDriver->BlitGameSpriteWithPalette(frame, palette, ground - Point(0, piece.height), flags, tint);
 }
 
+// the originals show one shower of these for every step of a projectile
+void Particles::Drop()
+{
+	for (auto& spark : points) {
+		spark.life = RAND(18, 40);
+		spark.state = spark.life;
+		spark.pos = Point(RAND(0, pos.w - 1), RAND(0, 10));
+	}
+	phase = P_FADE;
+}
+
+void Particles::DrawDrop(const Element& spark, const Point& p) const
+{
+	float_t age = 1 - float_t(spark.state) / spark.life;
+	int fallen = int((pos.h - 2) * age * age);
+	int colorPhase = Clamp(int(age * 10) - 3, 0, MAX_SPARK_PHASE - 1);
+
+	Color clr = sparkcolors[colorIdx][colorPhase];
+	clr.r = uint8_t(std::min(255, clr.r * spark.brightness));
+	clr.g = uint8_t(std::min(255, clr.g * spark.brightness));
+	clr.b = uint8_t(std::min(255, clr.b * spark.brightness));
+	VideoDriver->DrawPoint(spark.pos - p + Point(0, fallen), clr);
+}
+
 void Particles::Draw(Point p)
 {
 	const Game* game = core->GetGame();
@@ -208,6 +232,13 @@ void Particles::Draw(Point p)
 	if (path == SP_PATH_THROW) {
 		for (const auto& piece : points) {
 			if (piece.state != -1) DrawFragment(piece, p);
+		}
+		return;
+	}
+
+	if (path == SP_PATH_DROP) {
+		for (const auto& spark : points) {
+			if (spark.state != -1) DrawDrop(spark, p);
 		}
 		return;
 	}
@@ -389,6 +420,10 @@ int Particles::Update()
 				break;
 			case SP_PATH_EXPL:
 				points[i].pos.y += 1;
+				break;
+			case SP_PATH_DROP:
+				// they only start to twinkle after a moment
+				if (points[i].life - points[i].state > 5) points[i].brightness = RAND(1, 4);
 				break;
 			case SP_PATH_FOUNT:
 				if (points[i].state <= MAX_SPARK_PHASE) {

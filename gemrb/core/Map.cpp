@@ -3365,6 +3365,12 @@ void Map::Sparkle(ieDword duration, ieDword color, ieDword type, const Point& po
 			width = 40;
 			ttl = core->GetGame()->GameTime + Zpos;
 			break;
+		case SPARKLE_TRAIL:
+			path = SP_PATH_DROP;
+			grow = SP_SPAWN_NONE;
+			size = 13;
+			width = 9;
+			break;
 		default:
 			break;
 	}
@@ -3382,6 +3388,7 @@ void Map::Sparkle(ieDword duration, ieDword color, ieDword type, const Point& po
 	sparkles->SetColorIndex(color);
 	sparkles->SetPhase(P_GROW);
 	if (path == SP_PATH_THROW) sparkles->Throw();
+	if (path == SP_PATH_DROP) sparkles->Drop();
 
 	spaIterator iter;
 	for (iter = particles.begin(); (iter != particles.end()) && ((*iter)->GetHeight() < pos.y); iter++);
