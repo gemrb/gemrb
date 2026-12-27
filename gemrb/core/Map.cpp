@@ -2930,9 +2930,14 @@ int Map::CheckRestInterruptsAndPassTime(const Point& pos, int hours, int day)
 
 	//based on ingame timer
 	int chance = day ? RestHeader.DayChance : RestHeader.NightChance;
-	bool interrupt = RAND(0, 99) < chance;
-	if (!interrupt) {
-		game->AdvanceTime(hours * core->Time.hour_size);
+	// the chance is per hour of rest, but some iwd maps would be impossible to sleep in with that
+	bool rollOnce = core->HasFeature(GFFlags::IWD_REST_SPAWNS) || core->HasFeature(GFFlags::RULES_3ED);
+	int quietHours = 0;
+	while (quietHours < hours && RAND(0, 99) >= chance) {
+		quietHours += rollOnce ? hours : 1;
+	}
+	game->AdvanceTime(quietHours * core->Time.hour_size);
+	if (quietHours >= hours) {
 		return 0;
 	}
 
@@ -2963,9 +2968,9 @@ int Map::CheckRestInterruptsAndPassTime(const Point& pos, int hours, int day)
 	unsigned int spawncount = 0;
 	int spawnamount = game->GetTotalPartyLevel(true) * RestHeader.Difficulty;
 	if (spawnamount < 1) spawnamount = 1;
-	// this loop is a bit odd, since we only check the interrupt chance once
-	// the only way this not to return immediately at hour 0 is from a data error
-	for (int i = 0; i < hours; i++) {
+	// this loop is a bit odd, since we already know the rest is interrupted
+	// the only way for this not to return immediately is from a data error
+	for (int i = quietHours; i < hours; i++) {
 		int idx = RAND(0, RestHeader.CreatureNum - 1);
 		const Actor* creature = gamedata->GetCreature(RestHeader.CreResRef[idx]);
 		if (!creature) {
