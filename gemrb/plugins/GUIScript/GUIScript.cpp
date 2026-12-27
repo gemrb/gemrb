@@ -1173,9 +1173,11 @@ PyDoc_STRVAR(GemRB_Scrollable_Scroll__doc,
   * y - y coordinate of point to scroll to\n\
   * relative - optional, set if you don't want an absolute scroll\n\
 \n\
+**Note:** A relative scroll by (0, 0) centers world maps on the current area.\n\
+\n\
 **Examples:**\n\
 \n\
-    WorldMapControl.Scroll (0, 0, False)\n\
+    WorldMapControl.Scroll (0, 0, True)\n\
 \n\
 **Return value:** N/A");
 
@@ -1189,7 +1191,10 @@ static PyObject* GemRB_Scrollable_Scroll(PyObject* self, PyObject* args)
 	View::Scrollable* scroller = dynamic_cast<View::Scrollable*>(view);
 	ABORT_IF_NULL(scroller);
 
-	if (relative) {
+	WorldMapControl* worldMap = dynamic_cast<WorldMapControl*>(view);
+	if (relative && worldMap && p.IsZero()) {
+		worldMap->CenterOnCurrentArea();
+	} else if (relative) {
 		scroller->ScrollDelta(p);
 	} else {
 		scroller->ScrollTo(p);

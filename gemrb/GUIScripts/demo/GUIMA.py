@@ -45,7 +45,7 @@ def InitMapWindow (Window, WorldMap = False):
 			WorldMapControl.OnPress (GUIMACommon.MoveToNewArea)
 
 		# center on current area
-		WorldMapControl.Scroll (0, 0, False)
+		WorldMapControl.Scroll (0, 0, True)
 		WorldMapControl.Focus ()
 	else:
 		if WorldMapControl:

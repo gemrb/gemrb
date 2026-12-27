@@ -41,6 +41,7 @@ public:
 	/** Allows modification of the scrolling factor from outside */
 	void ScrollDelta(const Point& delta) override;
 	void ScrollTo(const Point& pos) override;
+	void CenterOnCurrentArea();
 
 	Point Pos;
 	/** pointer to last pointed area */
