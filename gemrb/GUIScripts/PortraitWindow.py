@@ -108,9 +108,8 @@ def GetPortraitButtons (Window, ExtraSlots=0, Mode="vertical"):
 		GemRB.Log(LOG_ERROR, "GetPortraitButtons", "Parties larger than 6 are currently not supported in IWD2! Using 6 ...")
 		return portraitList
 
-	# GUIWORLD doesn't have a separate portraits window, so we need to skip
-	# all this magic when reforming an overflowing party
-	if PartySize > MAX_PARTY_SIZE:
+	# an overflowing party is about to be reformed, so only the reform window needs to show everyone
+	if PartySize > MAX_PARTY_SIZE and Mode != "horizontal":
 		return portraitList
 
 	# generate new buttons by copying from existing ones
@@ -122,14 +121,13 @@ def GetPortraitButtons (Window, ExtraSlots=0, Mode="vertical"):
 	yOffset = firstRect["y"]
 	windowRect = Window.GetFrame()
 	windowHeight = windowRect["h"]
-	windowWidth = windowRect["w"]
 	limit = limitStep = 0
 	scale = 0
 	if Mode ==  "horizontal":
-		xOffset += 3*buttonWidth  # width of other controls in party reform; we'll draw on the other side (at least in guiw8, guiw10 has no need for this)
-		maxWidth = windowWidth - xOffset
-		limit = maxWidth
-		limitStep = buttonWidth
+		# narrow the slots if the row would otherwise run into the other controls in party reform (done, remove)
+		maxWidth = min(Window.GetControl (8).GetFrame ()["x"], Window.GetControl (15).GetFrame ()["x"]) - xOffset
+		slotWidth = min(portraitList[1].GetFrame ()["x"] - xOffset, maxWidth // PartySize)
+		buttonWidth = min(buttonWidth, slotWidth)
 	else:
 		# reduce it by existing slots + 0 slots in framed views (eg. inventory) and
 		# 1 in main game control (for spacing and any other controls below (ai/select all in bg2))
@@ -155,7 +153,7 @@ def GetPortraitButtons (Window, ExtraSlots=0, Mode="vertical"):
 			portraitList.append(control)
 			continue
 		if Mode ==  "horizontal":
-			button = Window.CreateButton (nextID, xOffset+i*buttonWidth, yOffset, buttonWidth, buttonHeight)
+			button = Window.CreateButton (nextID, xOffset+i*slotWidth, yOffset, buttonWidth, buttonHeight)
 		else:
 			# vertical
 			button = Window.CreateButton (nextID, xOffset, i*buttonHeight+yOffset+i*2*scale, buttonWidth, buttonHeight)
@@ -172,6 +170,10 @@ def GetPortraitButtons (Window, ExtraSlots=0, Mode="vertical"):
 			button.SetSize (buttonWidth, buttonHeight)
 			button.SetPos (xOffset, yOffset + i * (buttonHeight + 2))
 			SetupButtonBorders (button)
+	elif Mode == "horizontal":
+		for i, button in enumerate(portraitList):
+			button.SetSize (buttonWidth, buttonHeight)
+			button.SetPos (xOffset + i * slotWidth, yOffset)
 
 	return portraitList
 
@@ -211,7 +213,7 @@ def SetupPortraitButton (Button, pcID, needControls = 0):
 	# pairwise hotkeys and would prefer the individual ones — so override
 	if pcID == 10:
 		Button.SetHotKey('0', 0, True)
-	else:
+	elif pcID < 10:
 		Button.SetHotKey(chr(ord('0') + pcID), 0, True)
 
 def AddStatusFlagLabel (Button, i):
