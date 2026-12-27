@@ -4340,7 +4340,7 @@ int fx_luck_cumulative(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 }
 
 // 0x86 State:Petrification
-int fx_set_petrified_state(Scriptable* /*Owner*/, Actor* target, Effect* /*fx*/)
+int fx_set_petrified_state(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 {
 	// print("fx_set_petrified_state(%2d): Mod: %d, Type: %d", fx->Opcode, fx->Parameter1, fx->Parameter2);
 
@@ -4349,6 +4349,14 @@ int fx_set_petrified_state(Scriptable* /*Owner*/, Actor* target, Effect* /*fx*/)
 		target->spellbook.RemoveSpell(SevenEyes[EYE_STONE]);
 		target->SetBaseBit(IE_EXTSTATE_ID, EXTSTATE_EYE_STONE, false);
 		return FX_ABORT;
+	}
+
+	// it counts as a kill, but don't pay twice if the statue gets shattered or restored
+	if (!(target->GetStat(IE_STATE_ID) & STATE_PETRIFIED)) {
+		const Actor* killer = Scriptable::As<Actor>(target->ResolveKiller(GetCasterObject()));
+		if (target->ProcessKillXP(killer, !core->InCutSceneMode())) {
+			target->SetBase(IE_XPVALUE, 0);
+		}
 	}
 
 	BASE_STATE_SET(STATE_PETRIFIED);
