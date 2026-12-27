@@ -840,6 +840,12 @@ Actor* CREImporter::GetActor(unsigned char is_in_party)
 	if (!core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
 		// only effects make invisible, the originals ignore this flag
 		act->BaseStats[IE_STATE_ID] &= ~STATE_INVISIBLE;
+		// deactivated actors have to stay hidden, since scripts often do it only once
+		// we track it separately, so clear the bit
+		if (act->BaseStats[IE_STATE_ID] & STATE_DEACTIVATED) {
+			act->BaseStats[IE_STATE_ID] &= ~STATE_DEACTIVATED;
+			act->Hide();
+		}
 	}
 	ieWordSigned tmps;
 	str->ReadScalar(tmps);
@@ -2033,7 +2039,11 @@ int CREImporter::PutHeader(DataStream* stream, const Actor* actor) const
 	}
 	stream->WriteDword(actor->BaseStats[IE_XP]);
 	stream->WriteDword(actor->BaseStats[IE_GOLD]);
-	stream->WriteDword(actor->BaseStats[IE_STATE_ID]);
+	ieDword state = actor->BaseStats[IE_STATE_ID];
+	if (!(actor->GetInternalFlag() & IF_VISIBLE) && !core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+		state |= STATE_DEACTIVATED;
+	}
+	stream->WriteDword(state);
 	ieWord tmpWord = static_cast<ieWord>(actor->BaseStats[IE_HITPOINTS]);
 	//decrease the hp back to the one without constitution bonus
 	// (but only player classes can have it)
