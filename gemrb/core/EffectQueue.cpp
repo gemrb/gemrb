@@ -784,6 +784,8 @@ static int check_type(Actor* actor, const Effect& fx)
 	bool self = (caster == actor);
 	// MagicAttack: these spells pierce most generic magical defences (because they need to be able to dispel them).
 	bool pierce = (fx.SecondaryType == 4);
+	// this bit only affects the decrementing immunity, bounces and spell trap that work by power level
+	bool bypassLevel = fx.Resistance & FX_NO_RESIST_BYPASS_BOUNCE;
 
 	//spell level immunity
 	if (fx.Power && actor->fxqueue.HasEffectWithParamPair(fx_level_immunity_ref, fx.Power, 0) && !self) {
@@ -829,7 +831,7 @@ static int check_type(Actor* actor, const Effect& fx)
 
 	//decrementing immunity checks
 	//decrementing level immunity
-	if (fx.Power && fx.Resistance != FX_NO_RESIST_BYPASS_BOUNCE && !self && !pierce && actor->fxqueue.HasEffectWithParam(fx_level_immunity_dec_ref, fx.Power)) {
+	if (fx.Power && !bypassLevel && !self && !pierce && actor->fxqueue.HasEffectWithParam(fx_level_immunity_dec_ref, fx.Power)) {
 		if (actor->fxqueue.DecreaseParam1OfEffect(fx_level_immunity_dec_ref, fx.Power)) {
 			Log(DEBUG, "EffectQueue", "Resisted by level immunity (decrementing)");
 			return 0;
@@ -863,7 +865,7 @@ static int check_type(Actor* actor, const Effect& fx)
 	}
 
 	//spelltrap (absorb)
-	if (fx.Power && fx.Resistance != FX_NO_RESIST_BYPASS_BOUNCE && !self && !pierce) {
+	if (fx.Power && !bypassLevel && !self && !pierce) {
 		efx = const_cast<Effect*>(actor->fxqueue.HasEffectWithParamPair(fx_spelltrap, 0, fx.Power));
 		if (efx) {
 			//storing the absorbed spell level
@@ -878,13 +880,13 @@ static int check_type(Actor* actor, const Effect& fx)
 		}
 	}
 
-	// bounce checks; skip all if this is set, or if casting on oneself (obviously)
-	if (fx.Resistance == FX_NO_RESIST_BYPASS_BOUNCE || self) {
+	// bounce checks; skip all if casting on oneself (obviously)
+	if (self) {
 		return 1;
 	}
 
 	ieDword bounce = actor->GetStat(IE_BOUNCE);
-	if (fx.Power) {
+	if (fx.Power && !bypassLevel) {
 		if ((bounce & BNC_LEVEL) && actor->fxqueue.HasEffectWithParamPair(fx_level_bounce_ref, 0, fx.Power)) {
 			Log(DEBUG, "EffectQueue", "Bounced by level");
 			return -1;
@@ -917,7 +919,7 @@ static int check_type(Actor* actor, const Effect& fx)
 	//decrementing bounce checks
 
 	//level decrementing bounce check
-	if (fx.Power && (bounce & BNC_LEVEL_DEC) && !pierce && actor->fxqueue.HasEffectWithParamPair(fx_level_bounce_dec_ref, 0, fx.Power)) {
+	if (fx.Power && !bypassLevel && (bounce & BNC_LEVEL_DEC) && !pierce && actor->fxqueue.HasEffectWithParamPair(fx_level_bounce_dec_ref, 0, fx.Power)) {
 		if (actor->fxqueue.DecreaseParam1OfEffect(fx_level_bounce_dec_ref, fx.Power)) {
 			Log(DEBUG, "EffectQueue", "Bounced by level (decrementing)");
 			return -1;
