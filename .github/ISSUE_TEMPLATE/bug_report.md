@@ -40,9 +40,9 @@ If applicable, add screenshots to help explain your problem.
 
 GemRB version (check as many as you know apply)
 - [ ] master as of this issue
+- [ ] 0.9.6
 - [ ] 0.9.5
 - [ ] 0.9.4
-- [ ] 0.9.3
 
 Video Driver (check as many as you know apply)
 - [ ] SDL1.2
