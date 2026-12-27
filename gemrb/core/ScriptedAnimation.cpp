@@ -373,9 +373,8 @@ void ScriptedAnimation::SetPalette(int gradient, int start)
 		start = 4;
 	}
 
-	constexpr int PALSIZE = 12;
-	const auto& pal16 = core->GetPalette16(gradient);
-	palette->CopyColors(start, &pal16[0], &pal16[PALSIZE]);
+	const auto& pal12 = core->GetPalette12(gradient);
+	palette->CopyColors(start, pal12.begin(), pal12.end());
 
 	if (twin) {
 		twin->SetPalette(gradient, start);

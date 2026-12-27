@@ -35,6 +35,7 @@
 #include "Audio/SpatialMonitor.h"
 #include "GUI/Control.h"
 #include "GUI/Tooltip.h"
+#include "Logging/Logging.h"
 #include "Strings/StringConversion.h"
 #include "Strings/StringMap.h"
 
@@ -319,12 +320,12 @@ private:
 
 	std::unique_ptr<TooltipBackground> TooltipBG;
 
-	ResRef Palette16;
+	ResRef Palette12;
 	ResRef Palette32;
 	ResRef Palette256;
 	std::vector<ColorPal<256>> palettes256;
 	std::vector<ColorPal<32>> palettes32;
-	std::vector<ColorPal<16>> palettes16;
+	std::vector<ColorPal<12>> palettes12;
 
 	std::vector<ieDword> slotmatrix; // itemtype vs slottype
 	std::vector<std::vector<int>> itemtypedata; //armor failure, critical multiplier, critical range
@@ -398,7 +399,7 @@ public:
 	String GetString(HCStrings idx, STRING_FLAGS options = STRING_FLAGS::NONE) const;
 	std::string GetMBString(ieStrRef strref, STRING_FLAGS options = STRING_FLAGS::NONE) const;
 	/** returns a gradient set */
-	const ColorPal<16>& GetPalette16(uint8_t idx) const { return (idx >= palettes16.size()) ? palettes16[0] : palettes16[idx]; }
+	const ColorPal<12>& GetPalette12(uint8_t idx) const { return (idx >= palettes12.size()) ? palettes12[0] : palettes12[idx]; }
 	const ColorPal<32>& GetPalette32(uint8_t idx) const { return (idx >= palettes32.size()) ? palettes32[0] : palettes32[idx]; }
 	const ColorPal<256>& GetPalette256(uint8_t idx) const { return (idx >= palettes256.size()) ? palettes256[0] : palettes256[idx]; }
 	/** Returns a preloaded Font */
@@ -643,11 +644,16 @@ private:
 	template<int SIZE>
 	bool LoadPalette(const ResRef& resref, std::vector<ColorPal<SIZE>>& palettes) const
 	{
-		static_assert(SIZE == 16 || SIZE == 32 || SIZE == 256, "invalid palette size");
+		static_assert(SIZE == 12 || SIZE == 32 || SIZE == 256, "invalid palette size");
 
 		ResourceHolder<ImageMgr> palim = gamedata->GetResourceHolder<ImageMgr>(resref);
 		if (palim) {
 			auto image = palim->GetSprite2D();
+			// most games don't have a 32 color palette and reuse the 12 color one on purpose
+			bool reused = SIZE == 32 && resref == Palette12;
+			if (image->Frame.w < SIZE && !reused) {
+				Log(WARNING, "Core", "Palette {} has only {} colors per gradient, expected {}!", resref, image->Frame.w, SIZE);
+			}
 			int height = image->Frame.h;
 			palettes.resize(height);
 			Region clip(0, 0, SIZE, height);

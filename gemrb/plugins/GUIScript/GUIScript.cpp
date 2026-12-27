@@ -3555,8 +3555,8 @@ static PyObject* GemRB_GetSprite(PyObject* /*self*/, PyObject* args)
 		auto pal = spr->GetPalette();
 		ABORT_IF_NULL(pal);
 		Holder<Palette> newpal = MakeHolder<Palette>(*pal);
-		const auto& pal16 = core->GetPalette16(static_cast<uint8_t>(palidx));
-		newpal->CopyColors(4, &pal16[0], &pal16[12]);
+		const auto& pal12 = core->GetPalette12(static_cast<uint8_t>(palidx));
+		newpal->CopyColors(4, pal12.begin(), pal12.end());
 		spr->SetPalette(newpal);
 	}
 
