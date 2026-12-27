@@ -20,8 +20,16 @@ CHECK_FUNCTION_EXISTS("memalign" HAVE_MEMALIGN)
 CHECK_FUNCTION_EXISTS("posix_memalign" HAVE_POSIX_MEMALIGN)
 
 # MSVC defines ldexpf inline in math.h, so a plain link check can't find it
+# FreeBSD has it only in libm, which a C test program is not linked with by default
 INCLUDE (CheckSymbolExists)
+INCLUDE (CMakePushCheckState)
+CMAKE_PUSH_CHECK_STATE()
+FIND_LIBRARY(MATH_LIBRARY m)
+IF(MATH_LIBRARY)
+	LIST(APPEND CMAKE_REQUIRED_LIBRARIES ${MATH_LIBRARY})
+ENDIF()
 CHECK_SYMBOL_EXISTS("ldexpf" "math.h" HAVE_LDEXPF)
+CMAKE_POP_CHECK_STATE()
 
 INCLUDE(CheckIncludeFiles)
 CHECK_INCLUDE_FILES("unistd.h" HAVE_UNISTD_H)
