@@ -1628,7 +1628,13 @@ void EffectQueue::RemoveAllEffectsWithParamAndResource(EffectRef& effectReferenc
 //probably also called by rest
 void EffectQueue::RemoveExpiredEffects(ieDword futuretime)
 {
+	static EffectRef fx_remove_item_ref = { "Item:Remove", -1 };
+	static EffectRef fx_remove_inventory_item_ref = { "Item:RemoveInventory", -1 };
+	Globals::ResolveEffectRef(fx_remove_item_ref);
+	Globals::ResolveEffectRef(fx_remove_inventory_item_ref);
+
 	ieDword GameTime = core->GetGame()->GameTime;
+	const ieDword now = GameTime;
 	// prevent overflows, since we pass the max futuretime for guaranteed expiry
 	if (GameTime + futuretime < GameTime) {
 		GameTime = 0xffffffff;
@@ -1640,6 +1646,13 @@ void EffectQueue::RemoveExpiredEffects(ieDword futuretime)
 		//FIXME: how this method handles delayed effects???
 		//it should remove them as well, i think
 		if (DelayType(fx.TimingMode) != TimingType::Permanent && fx.Duration <= GameTime) {
+			// temporary items (eg. from Flame Blade) wait for a delayed removal effect,
+			// so trigger it now, otherwise they would become permanent
+			bool removesItem = int(fx.Opcode) == fx_remove_item_ref.opcode || int(fx.Opcode) == fx_remove_inventory_item_ref.opcode;
+			if (removesItem && DelayType(fx.TimingMode) == TimingType::Delayed) {
+				fx.Duration = std::min(fx.Duration, now);
+				continue;
+			}
 			fx.TimingMode = FX_DURATION_JUST_EXPIRED;
 		}
 	}
