@@ -1,3 +1,11 @@
+GemRB git (ccff24e34):
+  New features:
+    - 
+
+  Improved features:
+    - 
+    - bugfixes
+
 GemRB v0.9.6 (2026-12-27):
   New features:
     - multithreaded pathfinding with better paths
