@@ -2972,15 +2972,16 @@ int Map::CheckRestInterruptsAndPassTime(const Point& pos, int hours, int day)
 	// the only way for this not to return immediately is from a data error
 	for (int i = quietHours; i < hours; i++) {
 		int idx = RAND(0, RestHeader.CreatureNum - 1);
-		const Actor* creature = gamedata->GetCreature(RestHeader.CreResRef[idx]);
-		if (!creature) {
+		// it can also be a spawn group
+		const ResRef& spawnRef = RestHeader.CreResRef[idx];
+		if (!Spawns::Get().vars.count(spawnRef) && !gamedata->Exists(spawnRef, IE_CRE_CLASS_ID, true)) {
 			game->AdvanceTime(core->Time.hour_size);
 			continue;
 		}
 
 		displaymsg->DisplayString(RestHeader.Strref[idx], GUIColors::GOLD, STRING_FLAGS::SOUND);
 		while (spawnamount > 0 && spawncount < RestHeader.Maximum) {
-			if (!SpawnCreature(pos, RestHeader.CreResRef[idx], Size(20, 20), RestHeader.RandomWalkDistance, &spawnamount, &spawncount)) {
+			if (!SpawnCreature(pos, spawnRef, Size(20, 20), RestHeader.RandomWalkDistance, &spawnamount, &spawncount)) {
 				break;
 			}
 		}
