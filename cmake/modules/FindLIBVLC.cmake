@@ -21,7 +21,7 @@
 
 #Put here path to custom location
 #example: /home/user/vlc/include etc..
-FIND_PATH(LIBVLC_INCLUDE_DIR vlc.h PATH_SUFFIXES vlc PATHS
+FIND_PATH(LIBVLC_INCLUDE_DIR vlc/vlc.h PATHS
   "$ENV{LIBVLC_INCLUDE_PATH}"
   "$ENV{LIB_DIR}/include"
   "/usr/include"
@@ -33,7 +33,7 @@ FIND_PATH(LIBVLC_INCLUDE_DIR vlc.h PATH_SUFFIXES vlc PATHS
   "C:/Program Files/VideoLAN/VLC/sdk/include"
   NO_DEFAULT_PATH
   )
-FIND_PATH(LIBVLC_INCLUDE_DIR vlc.h PATH_SUFFIXES vlc)
+FIND_PATH(LIBVLC_INCLUDE_DIR vlc/vlc.h)
 
 #Put here path to custom location
 #example: /home/user/vlc/lib etc..
