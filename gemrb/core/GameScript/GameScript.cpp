@@ -983,7 +983,7 @@ static const ActionLink actionnames[] = {
 	{ "setmoraleai", GameScript::SetMoraleAI, 0 },
 	{ "setmusic", GameScript::SetMusic, 0 },
 	{ "setmytarget", GameScript::SetMyTarget, 0 },
-	{ "setname", GameScript::SetApparentName, 0 },
+	{ "setname", GameScript::SetName, 0 },
 	{ "setnamelessclass", GameScript::SetNamelessClass, 0 },
 	{ "setnamelessdeath", GameScript::SetNamelessDeath, 0 },
 	{ "setnamelessdeathparty", GameScript::SetNamelessDeathParty, 0 },

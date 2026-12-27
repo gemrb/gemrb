@@ -1189,6 +1189,7 @@ public: //Script Functions
 	static void SetMoraleAI(Scriptable* Sender, Holder<Action> parameters);
 	static void SetMusic(Scriptable* Sender, Holder<Action> parameters);
 	static void SetMyTarget(Scriptable* Sender, Holder<Action> parameters);
+	static void SetName(Scriptable* Sender, Holder<Action> parameters);
 	static void SetNamelessClass(Scriptable* Sender, Holder<Action> parameters);
 	static void SetNamelessDeath(Scriptable* Sender, Holder<Action> parameters);
 	static void SetNamelessDeathParty(Scriptable* Sender, Holder<Action> parameters);
