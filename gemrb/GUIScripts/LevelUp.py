@@ -605,6 +605,8 @@ def GetNewSpells(actor, Classes, Level, LevelDiff, Kit=0):
 	NewDSpells = [0]*7
 	NewWSpells = [0]*9
 
+	NoPriestSpells = GUICommon.HasNoPriestSpells (actor)
+
 	# run through each class to detect new spells
 	for i in range(len(Classes)):
 		if Classes[i] == 0:
@@ -634,6 +636,8 @@ def GetNewSpells(actor, Classes, Level, LevelDiff, Kit=0):
 				if OldWSpells[j] > 0:
 					OldWSpells[j] += Specialist
 			DeltaWSpells = sum(NewWSpells)-sum(OldWSpells)
+		elif NoPriestSpells:
+			continue
 		elif ClericTable != "*":
 			# check for cleric spells
 			ClericTable = GemRB.LoadTable (ClericTable)
@@ -662,6 +666,10 @@ def SaveNewSpells():
 		for i in range(len(NewWSpells)):
 			if NewWSpells[i] > 0: # we have new spells, so update
 				GemRB.SetMemorizableSpellsCount(pc, NewWSpells[i], IE_SPELL_TYPE_WIZARD, i)
+
+	# clean up after older versions, which granted them regardless
+	if GUICommon.HasNoPriestSpells (pc):
+		Spellbook.RemoveKnownSpells (pc, IE_SPELL_TYPE_PRIEST, 1, 7, 1)
 
 	# save our number of memorizable priest spells
 	if DeltaDSpells <= 0: # druids and clerics count

@@ -52,7 +52,7 @@ def OnLoad():
 	TableName = CommonTables.ClassSkills.GetValue (ClassName, "CLERICSPELL", GTV_STR) # cleric spells
 	DruidTable = CommonTables.ClassSkills.GetValue (ClassName, "DRUIDSPELL", GTV_STR)
 
-	if TableName == "*" and DruidTable == "*":
+	if (TableName == "*" and DruidTable == "*") or GUICommon.HasNoPriestSpells (MyChar):
 		CharGenCommon.DisplayOverview (6)
 		return
 
