@@ -360,12 +360,16 @@ Actor* Projectile::GetTarget()
 		}
 		if (res == -1) {
 			if (original) {
+				original->objects.LastReflector = Target;
 				Target = original->GetGlobalID();
 				target = original;
 			} else {
 				Log(DEBUG, "Projectile", "GetTarget: caster not found, bailing out!");
 				return NULL;
 			}
+		} else if (original == target) {
+			// hit by our own spell without anyone's help
+			original->objects.LastReflector = 0;
 		}
 		effects.SetOwner(original);
 		return target;

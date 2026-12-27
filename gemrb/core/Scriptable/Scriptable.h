@@ -224,6 +224,7 @@ struct StoredObjects {
 	ieDword LastMarked = 0; // iwd2
 	ieDword MyTarget = 0; // iwd2, has nothing to do with LastTarget
 	ieDword LastKilled = 0; // ees
+	ieDword LastReflector = 0; // gemrb extension, whoever bounced our last spell back at us
 	int LastMarkedSpell = 0; // iwd2
 
 	ieDword LastSpellTarget = 0;
