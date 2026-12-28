@@ -4003,6 +4003,17 @@ void GameScript::SetApparentName(Scriptable* Sender, Holder<Action> parameters)
 	target->SetName(ieStrRef(parameters->int0Parameter), 1);
 }
 
+// changes both names, so the new one is shown before and after talking to the target
+void GameScript::SetName(Scriptable* Sender, Holder<Action> parameters)
+{
+	Scriptable* tar = GetScriptableFromObject(Sender, parameters);
+	Actor* target = Scriptable::As<Actor>(tar);
+	if (!target) {
+		return;
+	}
+	target->SetName(ieStrRef(parameters->int0Parameter), 0);
+}
+
 void GameScript::SetRegularName(Scriptable* Sender, Holder<Action> parameters)
 {
 	Scriptable* tar = GetScriptableFromObject(Sender, parameters);
