@@ -1068,8 +1068,8 @@ void Map::DrawMap(const Region& viewport, FogRenderer& fogRenderer, uint32_t dFl
 					} else {
 						pile->Draw(false, viewport, tint, flags);
 					}
-					pile = GetNextPile(pileIdx);
 				}
+				pile = GetNextPile(pileIdx);
 				break;
 			case AnimationObjectType::AREA:
 				a = DrawAreaAnimation(a);
