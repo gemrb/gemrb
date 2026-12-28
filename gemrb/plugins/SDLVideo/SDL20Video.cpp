@@ -417,17 +417,16 @@ void SDL20VideoDriver::BlitSpriteNativeClipped(SDL_Texture* texSprite, const Reg
 		stencilRect.y -= stencilBuffer->Origin().y;
 		SDL_RenderCopy(renderer, stencilTex, &stencilRect, &drect);
 
-		if (flags & (BlitFlags::ALPHA_MOD | BlitFlags::HALFTRANS)) {
-			Uint8 alpha = SDL_ALPHA_OPAQUE;
-			if (flags & BlitFlags::ALPHA_MOD) {
-				alpha = tint->a;
-			}
-
-			if (flags & BlitFlags::HALFTRANS) {
-				alpha /= 2;
-			}
-			SDL_SetTextureAlphaMod(ScratchBuffer(), alpha);
+		// always set it, since the scratchpad is shared and would keep the alpha of the last translucent sprite
+		Uint8 alpha = SDL_ALPHA_OPAQUE;
+		if (flags & BlitFlags::ALPHA_MOD) {
+			alpha = tint->a;
 		}
+
+		if (flags & BlitFlags::HALFTRANS) {
+			alpha /= 2;
+		}
+		SDL_SetTextureAlphaMod(ScratchBuffer(), alpha);
 		SDL_SetRenderTarget(renderer, CurrentRenderBuffer());
 		SetTextureBlendMode(ScratchBuffer(), flags);
 		ret = SDL_RenderCopy(renderer, ScratchBuffer(), &drect, &drect);
