@@ -880,6 +880,7 @@ int Game::LoadMap(const ResRef& resRef, bool loadscreen)
 	}
 
 	int ret = AddMap(newMap);
+	newMap->RemoveExpiredCorpses();
 
 	// spawn creatures on a map already in the game
 	for (auto pc : PCs) {

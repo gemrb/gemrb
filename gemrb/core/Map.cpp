@@ -1998,6 +1998,27 @@ void Map::SelectActors() const
 	}
 }
 
+static bool IsExpiredCorpse(const Actor* actor)
+{
+	// petrified actors aren't dead, eg. Branwen's script-created statue in bgt ar3800
+	if (!(actor->Modified[IE_STATE_ID] & (STATE_NOSAVE & ~STATE_PETRIFIED))) return false;
+	if (actor->Modified[IE_MC_FLAGS] & MC_KEEP_CORPSE) return false;
+	if (actor->Timers.removalTime > core->GetGame()->GameTime) return false;
+	//don't delete persistent actors
+	return !actor->Persistent();
+}
+
+// corpses can expire while their area is swapped out
+void Map::RemoveExpiredCorpses()
+{
+	size_t i = actors.size();
+	while (i--) {
+		// unset for corpses that didn't die in game, eg. those created by scripts
+		if (!actors[i]->Timers.removalTime) continue;
+		if (IsExpiredCorpse(actors[i])) DeleteActor(i);
+	}
+}
+
 //before writing the area out, perform some cleanups
 void Map::PurgeArea(bool items)
 {
@@ -2010,20 +2031,7 @@ void Map::PurgeArea(bool items)
 		//we're going to drop the map from memory so clear the reference
 		ac->SetMap(nullptr);
 
-		// petrified actors aren't dead, eg. Branwen's script-created statue in bgt ar3800
-		if (ac->Modified[IE_STATE_ID] & (STATE_NOSAVE & ~STATE_PETRIFIED)) {
-			if (ac->Modified[IE_MC_FLAGS] & MC_KEEP_CORPSE) {
-				continue;
-			}
-
-			if (ac->Timers.removalTime > core->GetGame()->GameTime) {
-				continue;
-			}
-
-			//don't delete persistent actors
-			if (ac->Persistent()) {
-				continue;
-			}
+		if (IsExpiredCorpse(ac)) {
 			//even if you delete it, be very careful!
 			DeleteActor(i);
 		}
