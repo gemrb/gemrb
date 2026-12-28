@@ -155,7 +155,8 @@ int GameScript::Alignment(Scriptable* Sender, const Trigger* parameters)
 
 int GameScript::Allegiance(Scriptable* Sender, const Trigger* parameters)
 {
-	const Scriptable* scr = GetScriptableFromObject(Sender, parameters);
+	// corpses don't count, scripts check for them separately with Dead
+	const Scriptable* scr = GetScriptableFromObject(Sender, parameters, GA_NO_DEAD);
 	const Actor* actor = Scriptable::As<Actor>(scr);
 	if (!actor) {
 		return 0;
