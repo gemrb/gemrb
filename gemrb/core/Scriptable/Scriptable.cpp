@@ -254,6 +254,9 @@ void Scriptable::TickScripting()
 	// Charmed actors don't get frequent updates.
 	if ((actorState & STATE_CHARMED) && IdleTicks < 5) {
 		needsUpdate = false;
+		// ... but that's only for scripts: forced actions like the attacks of
+		// dire charmed party members are short, so they need to be renewed in time
+		ExecuteScript(0);
 	}
 
 	if (!needsUpdate) {
@@ -334,7 +337,7 @@ void Scriptable::ExecuteScript(int scriptCount)
 		}
 
 		// if party AI is disabled, don't run non-override scripts
-		if (act->InParty && !(game->ControlStatus & CS_PARTY_AI)) scriptCount = 1;
+		if (act->InParty && !(game->ControlStatus & CS_PARTY_AI)) scriptCount = std::min(scriptCount, 1);
 
 		// hardcoded action overrides like charm, confusion, panic and berserking
 		if (act->OverrideActions()) {

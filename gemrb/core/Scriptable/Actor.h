@@ -709,6 +709,7 @@ public:
 	Holder<Sprite2D> CopyPortrait(int which) const;
 
 	void ResetAttackProjectile() { attackProjectile = nullptr; }
+	bool HasAttackProjectile() const { return attackProjectile != nullptr; }
 	void SetName(String str, unsigned char type);
 	void SetName(ieStrRef strref, unsigned char type);
 	/* Returns by how much movement speed should be divided to account for loot weight */
