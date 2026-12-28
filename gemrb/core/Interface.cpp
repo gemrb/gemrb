@@ -177,8 +177,8 @@ static const ieWord IDT_SKILLPENALTY = 3;
 // for now use a dummy until we truly implement this as a drag event
 Control ItemDragOp::dragDummy = Control(Region());
 
-ItemDragOp::ItemDragOp(CREItem* item)
-	: ControlDragOp(&dragDummy), item(item)
+ItemDragOp::ItemDragOp(CREItem* item, ieDword ownerID)
+	: ControlDragOp(&dragDummy), item(item), ownerID(ownerID)
 {
 	const Item* i = gamedata->GetItem(item->ItemResRef);
 	assert(i);
@@ -3140,7 +3140,7 @@ void Interface::ReleaseDraggedItem()
 	winmgr->GetGameWindow()->SetCursor(nullptr);
 }
 
-void Interface::DragItem(CREItem* item, const ResRef& /*Picture*/)
+void Interface::DragItem(CREItem* item, const ResRef& /*Picture*/, ieDword ownerID)
 {
 	//We should drop the dragged item and pick this up,
 	//we shouldn't have a valid DraggedItem at this point.
@@ -3153,7 +3153,7 @@ void Interface::DragItem(CREItem* item, const ResRef& /*Picture*/)
 
 	if (!item) return;
 
-	DraggedItem.reset(new ItemDragOp(item));
+	DraggedItem.reset(new ItemDragOp(item, ownerID));
 	winmgr->GetGameWindow()->SetCursor(DraggedItem->cursor);
 }
 

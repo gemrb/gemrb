@@ -259,8 +259,9 @@ enum FeedbackType {
 // to get the appropriate CREItem
 struct ItemDragOp : public Control::ControlDragOp {
 	CREItem* item;
+	ieDword ownerID; // global id of the actor it was taken from
 
-	explicit ItemDragOp(CREItem* item);
+	ItemDragOp(CREItem* item, ieDword ownerID);
 	~ItemDragOp() override;
 
 private:
@@ -536,7 +537,7 @@ public:
 	/*handles the load screen*/
 	void LoadProgress(int percent);
 
-	void DragItem(CREItem* item, const ResRef& Picture);
+	void DragItem(CREItem* item, const ResRef& Picture, ieDword ownerID);
 	const ItemDragOp* GetDraggedItem() const { return DraggedItem.get(); }
 	/* use this only when the dragged item is dropped */
 	void ReleaseDraggedItem();

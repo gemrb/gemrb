@@ -9225,7 +9225,7 @@ not_a_scroll:
 	return dict;
 }
 
-static void DragItem(CREItem* si)
+static void DragItem(CREItem* si, const Actor* owner)
 {
 	if (!si) {
 		return;
@@ -9234,7 +9234,7 @@ static void DragItem(CREItem* si)
 	if (!item) {
 		return;
 	}
-	core->DragItem(si, item->ItemIcon);
+	core->DragItem(si, item->ItemIcon, owner->GetGlobalID());
 	gamedata->FreeItem(item, si->ItemResRef, false);
 }
 
@@ -9432,7 +9432,7 @@ static PyObject* GemRB_DragItem(PyObject* /*self*/, PyObject* args)
 		Py_RETURN_NONE;
 	}
 
-	core->DragItem(si, ResRefFromPy(resref));
+	core->DragItem(si, ResRefFromPy(resref), actor->GetGlobalID());
 	Py_RETURN_NONE;
 }
 
@@ -9450,7 +9450,7 @@ be dropped in an unspecified inventory slot, the ground, or an equippable \n\
 slot fitting for the item.\n\
 \n\
 **Parameters:**\n\
-  * PartyID - the actor's inparty index\n\
+  * PartyID - the actor's inparty index or 0 for whoever the item was taken from\n\
   * Slot    - the Inventory Slot or special values:\n\
     * -1 any equippable slot fitting for the item\n\
     * -2 ground\n\
@@ -9479,7 +9479,20 @@ static PyObject* GemRB_DropDraggedItem(PyObject* /*self*/, PyObject* args)
 	}
 
 	GET_GAME();
+	// the selection can change while dragging, so don't rely on it for the source
+	const Actor* owner = game->GetActorByGlobalID(core->GetDraggedItem()->ownerID);
+	if (!owner) owner = game->FindPC(game->GetSelectedPCSingle());
+	if (globalID == 0 && owner) globalID = owner->GetGlobalID();
 	GET_ACTOR_GLOBAL();
+
+	// too far away?
+	unsigned int maxPassingDistance = gamedata->GetMiscRule("MAX_DRAGGING_DISTANCE");
+	if (owner && owner != actor &&
+	    (actor->GetCurrentArea() != owner->GetCurrentArea() ||
+	     SquaredPersonalDistance(actor, owner) > maxPassingDistance * maxPassingDistance)) {
+		displaymsg->DisplayConstantString(HCStrings::TooFarAway, GUIColors::WHITE);
+		return PyLong_FromLong(ASI_FAILED);
+	}
 
 	if (Slot == -2) {
 		Map* map = actor->GetCurrentArea();
@@ -9519,16 +9532,6 @@ static PyObject* GemRB_DropDraggedItem(PyObject* /*self*/, PyObject* args)
 			Slot = core->QuerySlot(Slot);
 			Slottype = core->QuerySlotType(Slot);
 			Effect = core->QuerySlotEffects(Slot);
-	}
-
-	// too far away?
-	unsigned int maxPassingDistance = gamedata->GetMiscRule("MAX_DRAGGING_DISTANCE");
-	const Actor* current = game->FindPC(game->GetSelectedPCSingle());
-	if (current && current != actor &&
-	    (actor->GetCurrentArea() != current->GetCurrentArea() ||
-	     SquaredPersonalDistance(actor, current) > maxPassingDistance * maxPassingDistance)) {
-		displaymsg->DisplayConstantString(HCStrings::TooFarAway, GUIColors::WHITE);
-		return PyLong_FromLong(ASI_FAILED);
 	}
 
 	CREItem* slotitem = core->GetDraggedItem()->item;
@@ -9613,7 +9616,7 @@ static PyObject* GemRB_DropDraggedItem(PyObject* /*self*/, PyObject* args)
 			//just emptied (canuseitemtype already confirmed too)
 			actor->inventory.AddSlotItem(slotitem, Slot, Slottype);
 			core->ReleaseDraggedItem();
-			DragItem(tmp);
+			DragItem(tmp, actor);
 			// switched items, not returned by normal AddSlotItem
 			res = ASI_SWAPPED;
 			//EquipItem (in AddSlotItem) already called RefreshEffects
