@@ -632,20 +632,38 @@ void ScriptedAnimation::Draw(const Region& vp, Color tint, int height, BlitFlags
 		flags &= ~BlitFlags::STENCIL_MASK;
 	}
 
+	const auto& anim = anims[Phase * MAX_ORIENT + Orientation];
+	Holder<Sprite2D> frame = anim ? anim->CurrentFrame() : nullptr;
+	if (frame) {
+		// the blitter only flips the pixels, so mirror the frame's hotspot as well
+		// otherwise animations with varying frame sizes jitter around their position
+		BlitFlags mirrorFlags = GetMirrorFlags();
+		Point framePos = p;
+		if (mirrorFlags & BlitFlags::MIRRORX) {
+			framePos.x += 2 * frame->Frame.x - frame->Frame.w;
+		}
+		if (mirrorFlags & BlitFlags::MIRRORY) {
+			framePos.y += 2 * frame->Frame.y - frame->Frame.h;
+		}
+		VideoDriver->BlitGameSpriteWithPalette(frame, palette, framePos, flags | mirrorFlags | BlitFlags::BLENDED, tint);
+	}
+
+	if (light) {
+		VideoDriver->BlitGameSprite(light, p, flags | BlitFlags::BLENDED, tint);
+	}
+}
+
+// orientation dependent mirroring, applied at draw time
+BlitFlags ScriptedAnimation::GetMirrorFlags() const
+{
+	BlitFlags flags = BlitFlags::NONE;
 	if (Transparency & IE_VVC_MIRRORX && Orientation >= N) {
 		flags |= BlitFlags::MIRRORX;
 	}
 	if (Transparency & IE_VVC_MIRRORY && Orientation >= WNW && Orientation < E) {
 		flags |= BlitFlags::MIRRORY;
 	}
-
-	const auto& anim = anims[Phase * MAX_ORIENT + Orientation];
-	if (anim)
-		VideoDriver->BlitGameSpriteWithPalette(anim->CurrentFrame(), palette, p, flags | BlitFlags::BLENDED, tint);
-
-	if (light) {
-		VideoDriver->BlitGameSprite(light, p, flags | BlitFlags::BLENDED, tint);
-	}
+	return flags;
 }
 
 Region ScriptedAnimation::DrawingRegion() const
@@ -655,6 +673,13 @@ Region ScriptedAnimation::DrawingRegion() const
 	const auto& anim = anims[Phase * MAX_ORIENT + Orientation];
 	if (anim) {
 		Region animArea = anim->animArea;
+		BlitFlags mirrorFlags = GetMirrorFlags();
+		if (mirrorFlags & BlitFlags::MIRRORX) {
+			animArea.x = -animArea.w - animArea.x;
+		}
+		if (mirrorFlags & BlitFlags::MIRRORY) {
+			animArea.y = -animArea.h - animArea.y;
+		}
 		animArea.x += XOffset + Pos.x;
 		animArea.y += (YOffset - ZOffset) + Pos.y;
 		r.ExpandToRegion(animArea);
