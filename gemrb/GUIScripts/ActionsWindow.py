@@ -1310,8 +1310,8 @@ def SetupControls (Window, pc, actionOffset, customBar = None):
 			btn.SetState (IE_GUI_BUTTON_UNPRESSED)
 			btn.SetDisabled (True)
 		else:
-			btn.SetState (state)
 			btn.SetDisabled (False)
+			btn.SetState (state) # also disables the button if needed, so it has to come last
 
 		# you have to set this overlay up
 		# this state check looks bizarre, but without it most buttons get misrendered
