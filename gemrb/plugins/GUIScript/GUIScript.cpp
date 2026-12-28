@@ -10629,6 +10629,22 @@ static PyObject* GemRB_HasResource(PyObject* /*self*/, PyObject* args)
 	}
 }
 
+// most items with a single ability have no dedicated tooltip, so use their name
+static ieStrRef GetAbilityTooltip(const Actor* actor, const ItemExtHeader& ability)
+{
+	if (!core->GetString(ability.Tooltip).empty()) return ability.Tooltip;
+
+	const CREItem* slotItem = actor->inventory.GetSlotItem(ability.slot);
+	if (!slotItem) return ability.Tooltip;
+
+	const Item* itm = gamedata->GetItem(ability.itemName, true);
+	if (!itm) return ability.Tooltip;
+
+	ieStrRef name = itm->GetItemName(slotItem->Flags & IE_INV_ITEM_IDENTIFIED);
+	gamedata->FreeItem(itm, ability.itemName, false);
+	return name;
+}
+
 PyDoc_STRVAR(GemRB_Window_SetupEquipmentIcons__doc,
 	     "===== Window_SetupEquipmentIcons =====\n\
 \n\
@@ -10663,7 +10679,8 @@ static PyObject* GemRB_Window_SetupEquipmentIcons(PyObject* self, PyObject* args
 	GET_ACTOR_GLOBAL();
 
 	// -1 because of the left/right scroll icons
-	static std::vector<ItemExtHeader> ItemArray(GUIBT_COUNT);
+	// needs to start out empty, otherwise unused buttons would show abilities from previous calls
+	std::vector<ItemExtHeader> ItemArray(GUIBT_COUNT);
 	bool more = actor->inventory.GetEquipmentInfo(ItemArray, Start, GUIBT_COUNT - (Start ? 1 : 0));
 	int i;
 	if (Start || more) {
@@ -10718,11 +10735,12 @@ static PyObject* GemRB_Window_SetupEquipmentIcons(PyObject* self, PyObject* args
 			btn->SetState(Button::State::UNPRESSED);
 			btn->SetFlags(IE_GUI_BUTTON_PICTURE | IE_GUI_BUTTON_ALIGN_BOTTOM | IE_GUI_BUTTON_ALIGN_RIGHT, BitOp::SET);
 
-			SetViewTooltipFromRef(btn, item.Tooltip);
+			SetViewTooltipFromRef(btn, GetAbilityTooltip(actor, item));
 
 			if (item.Charges && item.Charges != 0xffff) {
 				SetItemText(btn, item.Charges, false);
-			} else if (!item.Charges && item.ChargeDepletion == CHG_NONE) {
+			} else if (!item.Charges && (item.ChargeDepletion == CHG_NONE || item.ChargeDepletion == CHG_DAY)) {
+				// used up, permanently or for today
 				btn->SetState(Button::State::DISABLED);
 			}
 		}
