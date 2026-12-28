@@ -3966,7 +3966,10 @@ static void ForceOverrideAction(Actor* actor, std::string actionString)
 	Holder<Action> action = GenerateAction(std::move(actionString));
 	assert(action);
 	// the original was as aggressive, clearing the queue and stopping movement
-	actor->Stop();
+	// but don't cancel a swing that is still being animated or it would never deal damage
+	if (actor->GetCurrentAction() || !actor->HasAttackProjectile()) {
+		actor->Stop();
+	}
 	actor->AddAction(std::move(action));
 }
 
