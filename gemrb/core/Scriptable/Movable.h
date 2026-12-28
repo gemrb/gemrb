@@ -73,6 +73,8 @@ private: // these seem to be sensitive, so get protection
 	int bumpBackTries = 0;
 	// how often the current order was re-pathed because a step would have ended in a wall
 	int wallTries = 0;
+	// for how many ticks another actor has kept us from taking the next step
+	unsigned int blockedTicks = 0;
 	bool pathAbandoned = false;
 
 protected:

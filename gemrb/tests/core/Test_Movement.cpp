@@ -679,6 +679,9 @@ TEST_F(TraversabilityLiveTest, LiveCacheTreatsAMovingActorAsAlwaysBlocking)
 	}
 	ASSERT_TRUE(blocker->IsInMovingStance());
 
+	// a party member would follow the blocker instead of giving up
+	walker->InParty = 0;
+
 	// the walker asks for the same corridor; its request drives the cache update, and the walking
 	// blocker has to read as solid, so there is no way through for it either
 	walker->WalkTo(to, 0, 0);
@@ -1003,6 +1006,62 @@ TEST_F(BumpTest, CantBumpIfNoSpace)
 	}
 	EXPECT_TRUE(anybodyMoved) << "the walker must actually shove the bumpable crowd aside";
 	EXPECT_NE(pc->Pos, goal) << "the walker should not reach the goal";
+}
+
+// A doorway with somebody in it we can't push: walk up to it, wait and go on once it is free.
+TEST_F(BumpTest, WaitsForABlockedPassageToClear)
+{
+	TestGameMap live {
+		"###########",
+		"#....#....#",
+		"#1...a...E#",
+		"#....#....#",
+		"###########"
+	};
+	Actor* pc = PcOf(live);
+	std::vector<Point> home;
+	std::vector<Actor*> crowd = CrowdOf(live, home, 1, EA_ENEMY);
+
+	const Point goal = live.Drawing().End();
+	const Point start = pc->Pos;
+	pc->WalkTo(goal, 0, 0);
+	// enough to get there, but not to give up
+	TestGameLoop::RunFrames(int(core->Time.round_size) * 2 / 3);
+	EXPECT_TRUE(pc->InMove()) << "the walker must not forget its order";
+	EXPECT_GT(pc->Pos.x, start.x) << "the walker should wait at the passage";
+	EXPECT_LT(pc->Pos.x, crowd[0]->Pos.x) << "the walker must not walk through the blocker";
+
+	crowd[0]->SetPosition(SearchmapPoint(8, 1).ToNavmapCenter(), false);
+	for (int frame = 0; frame < 400 && pc->InMove(); ++frame) {
+		TestGameLoop::RunFrame();
+	}
+	EXPECT_EQ(pc->Pos, goal);
+}
+
+// Same doorway, but it never clears: get as close as possible, then give up.
+TEST_F(BumpTest, GivesUpOnAPassageThatStaysBlocked)
+{
+	TestGameMap live {
+		"###########",
+		"#....#....#",
+		"#1...a...E#",
+		"#....#....#",
+		"###########"
+	};
+	Actor* pc = PcOf(live);
+	std::vector<Point> home;
+	std::vector<Actor*> crowd = CrowdOf(live, home, 1, EA_ENEMY);
+
+	const Point start = pc->Pos;
+	pc->WalkTo(live.Drawing().End(), 0, 0);
+	// a round of waiting, plus some time to get there
+	const int budget = int(core->Time.round_size) * 2;
+	for (int frame = 0; frame < budget && pc->InMove(); ++frame) {
+		TestGameLoop::RunFrame();
+	}
+	EXPECT_FALSE(pc->InMove()) << "the walker must not wait for much longer than a round";
+	EXPECT_GT(pc->Pos.x, start.x) << "the walker should get close first";
+	EXPECT_LT(pc->Pos.x, crowd[0]->Pos.x) << "the walker must not walk through the blocker";
 }
 
 // Bumpable: the walker shoulders through the half-circle. Every NPC the walker touches has to
