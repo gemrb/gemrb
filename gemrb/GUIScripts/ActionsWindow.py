@@ -1310,8 +1310,8 @@ def SetupControls (Window, pc, actionOffset, customBar = None):
 			btn.SetState (IE_GUI_BUTTON_UNPRESSED)
 			btn.SetDisabled (True)
 		else:
-			btn.SetState (state)
 			btn.SetDisabled (False)
+			btn.SetState (state) # also disables the button if needed, so it has to come last
 
 		# you have to set this overlay up
 		# this state check looks bizarre, but without it most buttons get misrendered
@@ -1460,7 +1460,8 @@ def SetupActionButton (pc, action, btn, i, pcStats, invInfo):
 			spellType = (1 << IE_SPELL_TYPE_INNATE) - 1
 
 		# returns true if there are ANY spells to cast
-		if len(GemRB.GetSpelldata (pc, spellType)) == 0 or not HasAnyActiveCasterLevel (pc):
+		# creatures like the summoned nymph have spells without having a caster class
+		if len(GemRB.GetSpelldata (pc, spellType)) == 0 or (pcStats and not HasAnyActiveCasterLevel (pc)):
 			state = IE_GUI_BUTTON_DISABLED
 	elif action in [ACT_BARD, ACT_CLERIC, ACT_DRUID, ACT_PALADIN, ACT_RANGER, ACT_SORCERER, ACT_WIZARD, ACT_DOMAIN]:
 		if GameCheck.IsIWD2 ():

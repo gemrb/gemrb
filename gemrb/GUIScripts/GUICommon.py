@@ -104,6 +104,7 @@ def CantUseSpellbookWindow (pc, priest = False):
 	if priest:
 		CantCast = CommonTables.ClassSkills.GetValue (ClassName, "DRUIDSPELL") == "*"
 		CantCast &= CommonTables.ClassSkills.GetValue (ClassName, "CLERICSPELL") == "*"
+		CantCast |= HasNoPriestSpells (pc)
 	else:
 		CantCast = CommonTables.ClassSkills.GetValue (ClassName, "MAGESPELL") == "*"
 
@@ -321,6 +322,18 @@ def GetKitIndex (actor):
 			KitIndex = 0
 
 	return KitIndex
+
+# inquisitors are the only paladins without priest spells
+# the kit data only disables their casting button, so they could still learn and memorize them
+def HasNoPriestSpells (actor):
+	if not GameCheck.IsBG2OrEE ():
+		return False
+
+	KitIndex = GetKitIndex (actor)
+	if not KitIndex:
+		return False
+	KitRow = CommonTables.KitList.GetRowName (KitIndex)
+	return CommonTables.KitList.GetValue (KitRow, "ROWNAME", GTV_STR) == "INQUISITOR"
 
 # returns the plaintext kit name, which is in the first column
 # returns the class name for unkitted actors
