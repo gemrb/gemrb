@@ -167,7 +167,10 @@ static Holder<Condition> ReadCondition(DataStream* stream)
 Holder<ResponseBlock> GameScript::ReadResponseBlock(DataStream* stream)
 {
 	std::string line;
-	stream->ReadLine(line, 10);
+	// some scripts have blank lines between blocks, eg. gnolldr.bcs in bgt
+	while (line.empty()) {
+		if (stream->ReadLine(line, 10) == DataStream::Error) return nullptr;
+	}
 	if (line.compare(0, 2, "CR") != 0) {
 		return nullptr;
 	}
