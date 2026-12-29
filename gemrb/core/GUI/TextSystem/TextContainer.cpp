@@ -187,6 +187,10 @@ LayoutRegions TextSpan::LayoutForPointInRegion(Point layoutPoint, const Region& 
 						newline = true;
 						lineSegment.w = LINE_REMAINDER;
 						end--;
+						if (noFit && lineExclusions.empty()) {
+							// the line stays empty, so make sure drawing doesn't squeeze part of the next word into it
+							begin = end = String::npos;
+						}
 					} else {
 						assert(printSize.w);
 						lineSegment.w = printSize.w;
@@ -208,7 +212,13 @@ newline:
 			}
 			if (numPrinted == 0) {
 				emptyPrints++;
-				if (emptyPrints == 2) break;
+				if (emptyPrints == 2) {
+					// the word doesn't fit anywhere, so let it be cut
+					for (auto& lrgn : layoutRegions) {
+						lrgn = std::make_shared<TextLayoutRegion>(lrgn->region, 0, text.length());
+					}
+					break;
+				}
 			}
 		} while (numPrinted < text.length());
 #undef LINE_REMAINDER
@@ -231,6 +241,10 @@ void TextSpan::DrawContentsInRegions(const LayoutRegions& rgns, const Point& off
 {
 	size_t charsPrinted = 0;
 	for (const auto& lrgn : rgns) {
+		if (static_cast<const TextLayoutRegion&>(*lrgn).beginCharIdx == String::npos) {
+			continue; // the first word didn't fit and starts on the next line
+		}
+
 		Region drawRect = lrgn->region;
 		drawRect.x += offset.x;
 		drawRect.y += offset.y;
