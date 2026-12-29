@@ -5458,7 +5458,12 @@ void GameScript::StartStore(Scriptable* Sender, Holder<Action> parameters)
 	if (core->GetCurrentStore()) {
 		return;
 	}
-	core->SetCurrentStore(parameters->resref0Parameter, Sender->GetGlobalID());
+	const Store* store = core->SetCurrentStore(parameters->resref0Parameter, Sender->GetGlobalID());
+	// the second parameter is the customer, usually LastTalkedToBy
+	const Actor* customer = Scriptable::As<Actor>(GetStoredActorFromObject(Sender, parameters));
+	if (store && customer && customer->InParty) {
+		core->GetDictionary().Set("BARTER_PC", customer->InParty);
+	}
 	core->SetEventFlag(EF_OPENSTORE);
 	//sorry, i have absolutely no idea when i should do this :)
 	Sender->ReleaseCurrentAction();
