@@ -6,7 +6,7 @@ version: build-{build}
 branches:
   only:
   - master
-  - /v\d+\.\d+\.\d+/
+  - /v?\d+\.\d+\.\d+/
 
 image: Visual Studio 2019
 configuration: Release
