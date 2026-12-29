@@ -16,6 +16,9 @@ IF(SDL_BACKEND STREQUAL "SDL2")
 		ADD_GEMRB_PLUGIN(SDLVideo ${COMMON_FILES} SDL20Video.cpp GLSLProgram.cpp)
 		target_compile_definitions(SDLVideo PRIVATE USE_OPENGL_BACKEND)
 		target_compile_definitions(SDLVideo PRIVATE USE_$<UPPER_CASE:${OPENGL_BACKEND}_API>)
+		IF(APPLE)
+			target_compile_definitions(SDLVideo PRIVATE GL_SILENCE_DEPRECATION)
+		ENDIF()
 
 		TARGET_LINK_LIBRARIES(SDLVideo ${SDL_LIBRARY} Threads::Threads ${COCOA_LIBRARY_PATH})
 
