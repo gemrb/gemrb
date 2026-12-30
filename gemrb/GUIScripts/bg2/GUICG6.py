@@ -39,9 +39,8 @@ def OnLoad():
 
 	# can't be moved earlier as this var will be set in the setup call above
 	if not GemRB.GetVar ("SkillPointsLeft"): #skipping
-		if SkillWindow:
-			SkillWindow.Close ()
-		GemRB.SetNextScript("GUICG9")
+		# Bards and rangers still have automatic skills to save.
+		NextPress()
 		return
 	
 	BackButton = SkillWindow.GetControl(31 if GameCheck.IsAnyEE () else 25)
