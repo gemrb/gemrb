@@ -5702,7 +5702,7 @@ void Actor::Die(Scriptable* killer, bool grantXP)
 	ieDword gore = core->GetDictionary().Get("Gore", 0);
 	if (LastDamageType & DAMAGE_CHUNKING && gore) {
 		ChunkActor(this);
-	} else if (GetStance() != IE_ANI_DIE && !(Modified[IE_STATE_ID] & STATE_FROZEN)) {
+	} else if (GetStance() != IE_ANI_DIE && !(Modified[IE_STATE_ID] & (STATE_FROZEN | STATE_PETRIFIED))) {
 		SetStance(IE_ANI_DIE);
 	}
 	BaseStats[IE_GENERAL] = GEN_DEAD;
