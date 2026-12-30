@@ -67,6 +67,31 @@ bool GAMImporter::Import(DataStream* stream)
 	return true;
 }
 
+// Party members that died instantly used to be mistaken for kicked out ones, leaving them
+// with the wrong dialog and no default script. That breaks any dialog they interject into,
+// so undo it for existing saves.
+static void RepairPartyDialog(Actor* actor, ieDword expansion)
+{
+	if (!core->HasFeature(GFFlags::HAS_DPLAYER)) return;
+
+	AutoTable pdtable = gamedata->LoadTable("pdialog", true);
+	if (!pdtable) return;
+
+	const ieVariable& scriptName = actor->GetScriptName();
+	if (pdtable->GetRowIndex(scriptName) == TableMgr::npos) return;
+
+	bool tob = expansion == GAME_TOB;
+	ResRef postDialog = pdtable->QueryField(scriptName, StringView(tob ? "25POST_DIALOG_FILE" : "POST_DIALOG_FILE"));
+	ResRef joinDialog = pdtable->QueryField(scriptName, StringView(tob ? "25JOIN_DIALOG_FILE" : "JOIN_DIALOG_FILE"));
+	if (IsStar(postDialog) || IsStar(joinDialog) || actor->GetDialog() != postDialog) return;
+
+	Log(MESSAGE, "GAMImporter", "Restoring the party dialog of {}: {} -> {}", scriptName, postDialog, joinDialog);
+	actor->SetDialog(joinDialog);
+	if (actor->GetScript(SCR_DEFAULT, true).IsEmpty()) {
+		actor->SetScript("DPLAYER2", SCR_DEFAULT, false);
+	}
+}
+
 std::unique_ptr<Game> GAMImporter::LoadGame(std::unique_ptr<Game> newGame, GAMVersion forceVersion)
 {
 	// saving in original version requires the original version
@@ -174,6 +199,7 @@ std::unique_ptr<Game> GAMImporter::LoadGame(std::unique_ptr<Game> newGame, GAMVe
 	for (unsigned int i = 0; i < PCCount; i++) {
 		str->Seek(PCOffset + (i * PCSize), GEM_STREAM_START);
 		Actor* actor = GetActor(aM, true);
+		RepairPartyDialog(actor, newGame->Expansion);
 		newGame->JoinParty(actor, actor->Selected ? JP_SELECT : 0);
 		// potentially override the current area, now that the pcs are loaded
 		if (newGame->version != GAMVersion::PST && static_cast<ieWord>(actor->InParty - 1) == newGame->NPCAreaViewed) {
