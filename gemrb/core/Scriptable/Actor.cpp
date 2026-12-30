@@ -53,6 +53,7 @@ static const std::string blank;
 constexpr int ref_lightness = 43;
 static constexpr Actor::stat_t MAX_FEATV = 4294967295U; // 1<<32-1 (used for the triple-stat feat handling)
 static constexpr ieWord IT_SCROLL = 11;
+static constexpr ieWord IT_DAGGER = 16;
 static constexpr ieWord IT_WAND = 35;
 static constexpr Actor::stat_t CLASS_INNOCENT = 155;
 static constexpr Actor::stat_t CLASS_FLAMINGFIST = 156;
@@ -7013,8 +7014,9 @@ int Actor::GetProficiencyBonus(int& style, bool leftOrRight, int& damageBonus, i
 	ieDword dualWielding = IsDualWielding();
 	const WeaponInfo& wi = weaponInfo[leftOrRight && dualWielding];
 
-	// Elves get a racial THAC0 bonus with swords and bows, halflings with slings
-	int prof = gamedata->GetRacialTHAC0Bonus(wi.prof, GetRaceName());
+	// Elves get a racial THAC0 bonus with swords and bows, halflings with slings and darts
+	// daggers have the same proficiency as short swords in bg1, but don't get the bonus
+	int prof = wi.itemtype == IT_DAGGER ? 0 : gamedata->GetRacialTHAC0Bonus(wi.prof, GetRaceName());
 
 	if (third) {
 		if (!dualWielding) return prof;

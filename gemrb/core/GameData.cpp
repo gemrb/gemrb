@@ -477,6 +477,8 @@ int GameData::GetRacialTHAC0Bonus(ieDword proficiency, const std::string& raceNa
 		return 0;
 	}
 
+	// the table uses stat numbers, but the proficiencies of the older games start at 0
+	if (proficiency < IE_PROFICIENCYBASTARDSWORD) proficiency += IE_PROFICIENCYBASTARDSWORD;
 	return raceTHAC0Bonus->QueryFieldSigned<int>(fmt::to_string(proficiency), raceName);
 }
 
