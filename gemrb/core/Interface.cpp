@@ -1471,6 +1471,7 @@ static const EnumArray<GFFlags, StringView> game_flags {
 	"StartActive", // GFFlags::START_ACTIVE
 	"HasInfopointDialogs", // GFFlags::INFOPOINT_DIALOGS
 	"ImplicitAreaAnimBackground", // GFFlags::IMPLICIT_AREAANIM_BACKGROUND
+	"HasteDoublesAPR", // GFFlags::HASTE_DOUBLES_APR
 	"HealOn100Plus", // GFFlags::HEAL_ON_100PLUS
 	"InPartyAllowsDead", // GFFlags::IN_PARTY_ALLOWS_DEAD
 	"ZeroTimerIsValid", // GFFlags::ZERO_TIMER_IS_VALID

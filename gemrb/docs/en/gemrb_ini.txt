@@ -398,6 +398,12 @@ Toggles whether the game has separate spell lists. Used in iwd2 for the
 wider selection of spell books/types.
 
 
+HasteDoublesAPR = <bool>
+- - - - - - - - - - - - -
+Set to 1 if haste doubles the number of attacks (BG1, IWD). Otherwise it adds
+one, and only improved haste doubles them (BG2).
+
+
 HasUsePointFlag = <bool>
 - - - - - - - - - - - - -
 Detail about how infopoints react when used (iwd2).

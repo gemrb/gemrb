@@ -254,7 +254,6 @@ static EffectRef fx_item_usability_ref = { "Usability:ItemUsability", -1 };
 static EffectRef fx_remove_invisible_state_ref = { "ForceVisible", -1 };
 static EffectRef fx_remove_sanctuary_ref = { "Cure:Sanctuary", -1 };
 static EffectRef fx_disable_button_ref = { "DisableButton", -1 };
-static EffectRef fx_attacks_per_round_modifier_ref = { "AttacksPerRoundModifier", -1 };
 static EffectRef fx_animation_override_data_ref = { "AnimationOverrideData", -1 };
 static EffectRef fx_save_vs_school_bonus_ref = { "SaveVsSchoolModifier", -1 };
 static EffectRef fx_set_diseased_state_ref = { "State:Diseased", -1 };
@@ -2871,6 +2870,16 @@ void Actor::RefreshEffects(bool first, const stats_t& previous)
 		RefreshPCStats();
 	}
 
+	// these come on top of what the creature and its weapon provide, while haste is added later
+	// without it nobody gets more than 5 (they are stored doubled)
+	if (!third) {
+		int apr = (signed) Modified[IE_NUMBEROFATTACKS] + 2 * IsDualWielding() + GetStyleExtraAPR();
+		if (inventory.FistsEquipped()) {
+			apr += gamedata->GetMonkBonus(0, GetMonkLevel(), this);
+		}
+		Modified[IE_NUMBEROFATTACKS] = Clamp(apr, 0, 10);
+	}
+
 	//if the animation ID was not modified by any effect, it may still be modified by something else
 	// but not if pst is playing disguise tricks (GameScript::SetNamelessDisguise)
 	ieDword pst_appearance = 0;
@@ -2901,14 +2910,19 @@ void Actor::RefreshEffects(bool first, const stats_t& previous)
 
 	// apply haste bonuses to attacks per round, possibly exceeding the limit of 5
 	// this must be done after ALL other modifiers, including skill effects in RefreshPCStats() above
-	if (GetStat(IE_STATE_ID) & STATE_HASTED) {
+	// neither pst nor iwd2 do it like this
+	if (!third && !pstflags && GetStat(IE_STATE_ID) & STATE_HASTED) {
 		int apr = GetStat(IE_NUMBEROFATTACKS);
 		switch ((signed) GetStat(IE_IMPROVEDHASTE)) {
 			case 1: // improved
 				apr += apr; // x2
 				break;
 			case 0: // normal
-				apr += 2 - apr % 2; // +1, round down
+				if (core->HasFeature(GFFlags::HASTE_DOUBLES_APR)) {
+					apr += apr;
+				} else {
+					apr += 2 - apr % 2; // +1, round down
+				}
 				break;
 			case -1: // weak
 				if (apr % 2) apr++; // round up
@@ -3076,33 +3090,33 @@ void Actor::RefreshHP()
 	Timers.lastConBonus = bonus;
 }
 
-int Actor::GetStyleExtraAPR(bool& isEligible) const
+// some classes attack more often with experience and training, regardless of the type of weapon
+int Actor::GetStyleExtraAPR() const
 {
-	if (third || weaponInfo[0].wflags & WEAPON_RANGED) return 0;
-
-	ieDword stars = GetProficiency(weaponInfo[0]);
-	// tenser's transformation ensures the actor is at least proficient with any weapon
-	if (!stars && HasSpellState(SS_TENSER)) stars = 1;
-	if (!stars) return 0;
-	// ... except monks are marked as receiving the warrior apr bonus, but don't actually get it
-	if (weaponInfo[0].prof == 254) return 0;
+	if (third) return 0;
+	// monks are marked as receiving the bonus, but have one of their own for their fists
+	if (inventory.FistsEquipped() && GetMonkLevel()) return 0;
 
 	AutoTable weaponMisc = gamedata->LoadTable("clswpbon", true);
 	assert(weaponMisc);
-	// if a kit is not present in the table, check its class
-	// unfortunately it has a non-distinct default value, so it's hard to be smart about it
+	// the highest level of the eligible classes counts, inactive ones have level 0
+	ieDword level = 0;
+	for (int cls = 0; cls < ISCLASSES; cls++) {
+		if (weaponMisc->QueryFieldSigned<int>(isclassnames[cls], "GETS_PROF_APR") == 0) continue;
+		level = std::max(level, GetClassLevel(cls));
+	}
 	// we support kits enabling the bonus for classes that don't have it, but not disabling for those that do
-	const std::string& className = GetClassName(GetActiveClass());
-	isEligible = weaponMisc->QueryFieldSigned<int>(className, "GETS_PROF_APR") != 0;
-	if (BaseStats[IE_KIT] != KIT_BASECLASS) {
-		const std::string& kitName = GetKitName(BaseStats[IE_KIT]);
-		isEligible = isEligible || weaponMisc->QueryFieldSigned<int>(kitName, "GETS_PROF_APR") != 0;
+	if (BaseStats[IE_KIT] != KIT_BASECLASS && weaponMisc->QueryFieldSigned<int>(GetKitName(BaseStats[IE_KIT]), "GETS_PROF_APR") != 0) {
+		level = std::max(level, GetHighestLevel());
 	}
-	if (isEligible) {
-		return gamedata->GetWeaponStyleAPRBonus(stars, GetHighestLevel() - 1);
-	} else {
-		return gamedata->GetWeaponStyleAPRBonus(stars, 0);
-	}
+	if (!level) return 0;
+
+	int stars = GetProficiency(weaponInfo[0]);
+	// tenser's transformation ensures the actor is at least proficient with any weapon
+	if (!stars && HasSpellState(SS_TENSER)) stars = 1;
+	// only the party has to be proficient for it
+	if (!stars && InParty) return 0;
+	return gamedata->GetWeaponStyleAPRBonus(stars, level - 1);
 }
 
 // refresh stats on creatures (PC or NPC) with a valid class (not animals etc)
@@ -3149,40 +3163,6 @@ void Actor::RefreshPCStats()
 		}
 	} else {
 		SetBase(IE_MORALE, 10);
-	}
-
-	//get the wspattack bonuses for proficiencies
-	const ITMExtHeader* header = GetWeapon(false);
-
-	if (header && !third) {
-		// haste and monk bonuses are added on top, later
-		int defaultattacks = 2 + 2 * IsDualWielding();
-		bool eligibleForFullBonus = false;
-		int bonus = GetStyleExtraAPR(eligibleForFullBonus);
-		if (bonus) {
-			// In bg2 the proficiency and warrior level bonus is added after effects, so also ranged weapons are affected,
-			// since their rate of fire (apr) is set using an effect with a flat modifier.
-			// SetBase will compensate only for the difference between the current two stats, not considering the default
-			// example: actor with a bow gets 4 due to the equipping effect, while the wspatck bonus is 0-3
-			// the adjustment results in a base of 2-5 (2+[0-3]) and the modified stat degrades to 4+(4-[2-5]) = 8-[2-5] = 3-6
-			// instead of 4+[0-3] = 4-7
-			// For a master ranger at level 14, the difference ends up as 2 (1 apr).
-			defaultattacks += bonus;
-			if (eligibleForFullBonus) {
-				int mod = Modified[IE_NUMBEROFATTACKS] - BaseStats[IE_NUMBEROFATTACKS];
-				BaseStats[IE_NUMBEROFATTACKS] = defaultattacks;
-				if (fxqueue.HasEffectWithParam(fx_attacks_per_round_modifier_ref, 1)) { // launcher sets base APR
-					Modified[IE_NUMBEROFATTACKS] += bonus; // no default
-				} else {
-					Modified[IE_NUMBEROFATTACKS] = BaseStats[IE_NUMBEROFATTACKS] + mod;
-				}
-			} else {
-				SetBase(IE_NUMBEROFATTACKS, defaultattacks);
-			}
-		} else {
-			// unproficient user - force defaultattacks
-			SetBase(IE_NUMBEROFATTACKS, defaultattacks);
-		}
 	}
 
 	// apply the intelligence and wisdom bonus to lore
@@ -6827,11 +6807,11 @@ ieDword Actor::GetNumberOfAttacks()
 		if (fx) bonus -= 2;
 		// iwd2 uses only regular haste
 		if (GetStat(IE_STATE_ID) & STATE_HASTED) bonus += 2;
+		// and slowness doesn't matter for those with only one or two attacks
+		if (GetStat(IE_STATE_ID) & STATE_SLOWED && base + bonus > 4) bonus -= 2;
 	} else {
 		base = GetStat(IE_NUMBEROFATTACKS);
-		if (inventory.FistsEquipped()) {
-			bonus = gamedata->GetMonkBonus(0, GetMonkLevel(), this);
-		}
+		if (GetStat(IE_STATE_ID) & STATE_SLOWED && !pstflags) base /= 2;
 	}
 	return base + bonus;
 }
@@ -6946,15 +6926,16 @@ void Actor::InitRound(ieDword gameTime)
 	//add one for second round to get an extra attack only if we
 	//are x/2 attacks per round
 	attackcount = GetNumberOfAttacks();
+	const bool half = attackcount == 1;
 	if (secondround) {
 		attackcount++;
 	}
 	//all numbers of attacks are stored at twice their value
 	attackcount >>= 1;
 
-	//make sure we always get at least 1apr
+	//make sure we always get at least 1apr, unless it is 1/2, eg. when slowed
 	// but only if it wasn't 0 from the start, like rats in Candlekeep
-	if (attackcount < 1 && BaseStats[IE_NUMBEROFATTACKS] != 0) {
+	if (attackcount < 1 && !half && BaseStats[IE_NUMBEROFATTACKS] != 0) {
 		attackcount = 1;
 	}
 

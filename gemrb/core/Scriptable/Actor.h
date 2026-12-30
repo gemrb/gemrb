@@ -836,7 +836,7 @@ public:
 	void AttackedBy(const Actor* actor);
 	/* reorients to face target (for immediate attack) */
 	void FaceTarget(const Scriptable* actor);
-	/* returns the number of attacks (handles monk barehanded bonus) */
+	/* returns the number of attacks */
 	ieDword GetNumberOfAttacks();
 	/* starts combat round*/
 	void InitRound(ieDword gameTime);
@@ -849,7 +849,7 @@ public:
 	int GetDefense(int headerDamageType, ieDword wflags, const Actor* attacker) const;
 	/* returns the number of allocated proficiency points (stars) */
 	int GetStars(stat_t proficiency) const;
-	int GetStyleExtraAPR(bool& isEligible) const;
+	int GetStyleExtraAPR() const;
 	static bool IsCriticalEffectEligible(const WeaponInfo& wi, const Effect* fx);
 	/* get the current hit bonus */
 	bool GetCombatDetails(int& tohit, bool leftorright,
