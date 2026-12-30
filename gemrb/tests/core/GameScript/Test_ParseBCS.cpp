@@ -318,8 +318,7 @@ RE
 TEST_F(ParseBCSTest, ResponseSetWeights)
 {
 	// the first response has no actions
-	auto responseSet = ReadResponseSet(R"(RS
-RE
+	auto responseSet = ReadResponseSet(R"(RE
 25RE
 RE
 75AC
@@ -341,13 +340,9 @@ RS
 	EXPECT_EQ(responseSet->responses[1]->actions.size(), 1U);
 }
 
-TEST_F(ParseBCSTest, EmptyAndMissingResponseSet)
+TEST_F(ParseBCSTest, EmptyResponseSet)
 {
-	auto responseSet = ReadResponseSet("RS\nRS\n");
-	ASSERT_NE(responseSet, nullptr);
-	EXPECT_TRUE(responseSet->responses.empty());
-
-	EXPECT_EQ(ReadResponseSet("CR\n"), nullptr);
+	EXPECT_EQ(ReadResponseSet("RS\n"), nullptr);
 }
 
 TEST_F(ParseBCSTest, BlocksEndAtClosingSC)
@@ -374,6 +369,13 @@ TEST_F(ParseBCSTest, BlockWithoutTriggers)
 	EXPECT_NE(block->responseSet, nullptr);
 }
 
+TEST_F(ParseBCSTest, BlockWithoutResponses)
+{
+	auto block = ReadResponseBlock(Open("CR\nCO\nCO\nRS\nRS\nCR\n").get());
+	ASSERT_NE(block, nullptr);
+	EXPECT_EQ(block->responseSet, nullptr);
+}
+
 TEST_F(ParseBCSTest, IncompleteBlock)
 {
 	const std::string responses = "RS\nRE\n100RE\nRS\n";
@@ -384,6 +386,7 @@ TEST_F(ParseBCSTest, IncompleteBlock)
 	EXPECT_EQ(ReadResponseBlock(Open("CR\nCO\nCO\nXX\nCR\n").get()), nullptr);
 	// only the opening line is wrong; the rest is fine, so nothing else can reject the block
 	EXPECT_EQ(ReadResponseBlock(Open("CR\nXX\nCO\n" + responses + "CR\n").get()), nullptr);
+	EXPECT_EQ(ReadResponseBlock(Open("CR\nCO\nCO\nXX\nRE\n100RE\nRS\nCR\n").get()), nullptr);
 	// an invalid trigger is not the same as no triggers
 	const std::string invalid = "TR\n" + std::to_string(MAX_TRIGGERS) + " 0 0 0 0 \"\" \"\" OB\n0 0 0 0 0 0 0 0 0 0 0 0 \"\"OB\nTR\n";
 	EXPECT_EQ(ReadResponseBlock(Open("CR\nCO\n" + invalid + "CO\n" + responses + "CR\n").get()), nullptr);
@@ -402,6 +405,33 @@ TEST_F(ParseBCSTest, RunsBlocksWithoutTriggers)
 
 	script.EvaluateAllBlocks(true);
 	EXPECT_NE(game->GetNextAction(), nullptr);
+	game->ClearActions();
+}
+
+TEST_F(ParseBCSTest, RunsBlocksWithoutResponses)
+{
+	Game* game = core->GetGame();
+	GameScript script("noresp", game);
+	// the block does nothing, but its condition is met, so later blocks would not be reached
+	bool done = false;
+	EXPECT_TRUE(script.Update(nullptr, &done));
+	EXPECT_TRUE(done);
+	script.EvaluateAllBlocks(true);
+	script.EvaluateAllBlocks(false);
+	EXPECT_EQ(game->GetNextAction(), nullptr);
+}
+
+TEST_F(ParseBCSTest, ChecksConditionsWithoutResponses)
+{
+	// the first two blocks check the same timer, which only works once; the first has no responses,
+	// so only the third one, which has no condition, can do anything
+	Game* game = core->GetGame();
+	GameScript script("timer", game);
+	game->StartTimer(7, 0);
+	script.EvaluateAllBlocks(true);
+	const auto action = game->GetNextAction();
+	ASSERT_NE(action, nullptr);
+	EXPECT_EQ(action->int0Parameter, 6);
 	game->ClearActions();
 }
 

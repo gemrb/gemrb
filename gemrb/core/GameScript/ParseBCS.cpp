@@ -187,11 +187,11 @@ Holder<ResponseBlock> GameScript::ReadResponseBlock(DataStream* stream)
 	}
 	// null if there are no triggers, eg. in rcow.bcs in bg1 and bg2; such blocks always run
 	Holder<Condition> condition = ReadCondition(stream);
-	Holder<ResponseSet> responseSet = ReadResponseSet(stream);
-	if (!responseSet) {
+	if (!ReadMarker(stream, "RS")) {
 		Log(ERROR, "GameScript", "Script block without a response set, ignoring it and the rest of the script!");
 		return nullptr;
 	}
+	Holder<ResponseSet> responseSet = ReadResponseSet(stream);
 	if (!ReadMarker(stream, "CR")) {
 		Log(ERROR, "GameScript", "Script block truncated or not closed, ignoring it and the rest of the script!");
 		return nullptr;
@@ -203,19 +203,17 @@ Holder<ResponseBlock> GameScript::ReadResponseBlock(DataStream* stream)
 	return rB;
 }
 
+// expects the opening RS to be read already; returns null if there are no responses
 Holder<ResponseSet> GameScript::ReadResponseSet(DataStream* stream)
 {
-	std::string line;
-	stream->ReadLine(line, 10);
-	if (line.compare(0, 2, "RS") != 0) {
-		return nullptr;
-	}
-
 	auto rS = MakeHolder<ResponseSet>();
 	while (true) {
 		auto rE = ReadResponse(stream);
 		if (!rE) break;
 		rS->responses.push_back(std::move(rE));
+	}
+	if (rS->responses.empty()) {
+		return nullptr;
 	}
 	return rS;
 }

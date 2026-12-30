@@ -1923,7 +1923,7 @@ bool GameScript::Update(bool* continuing, bool* done)
 			lastResponseBlock = a;
 		}
 		running = true;
-		continueExecution = rB->responseSet->Execute(MySelf) != 0;
+		continueExecution = rB->responseSet && rB->responseSet->Execute(MySelf) != 0;
 		running = false;
 		if (continuing) *continuing = continueExecution;
 		if (!continueExecution) {
@@ -1953,10 +1953,9 @@ void GameScript::EvaluateAllBlocks(bool testConditions)
 		// this is the more logical way of executing a cutscene, which
 		// evaluates conditions and doesn't just use the first response
 		for (const auto& rB : script->responseBlocks) {
-			if (!rB->responseSet) continue;
-			if (!rB->condition || rB->condition->Evaluate(MySelf)) {
-				rB->responseSet->Execute(MySelf);
-			}
+			// some triggers have side effects, so check the condition even if there is nothing to execute
+			if (rB->condition && !rB->condition->Evaluate(MySelf)) continue;
+			if (rB->responseSet) rB->responseSet->Execute(MySelf);
 		}
 		return;
 	}
@@ -1967,7 +1966,7 @@ void GameScript::EvaluateAllBlocks(bool testConditions)
 	// and then add the actions to that object's queue.
 	for (const auto& rB : script->responseBlocks) {
 		const ResponseSet* rS = rB->responseSet.get();
-		if (rS->responses.empty()) continue;
+		if (!rS) continue;
 
 		auto response = rS->responses[0];
 		if (response->actions.empty()) continue;
