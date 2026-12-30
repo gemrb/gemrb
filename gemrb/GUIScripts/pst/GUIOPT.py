@@ -117,7 +117,7 @@ def OpenVideoOptionsWindow ():
 	
 def GammaFeedback (feedback_ref):
 	GemRB.GetView ("OPTHELP").SetText (feedback_ref)
-	GemRB.SetGamma (GemRB.GetVar("Brightness Correction")/5,GemRB.GetVar("Gamma Correction")/20)
+	GemRB.SetGamma (GemRB.GetVar ("Brightness Correction") // 5, GemRB.GetVar ("Gamma Correction") // 20)
 	return
 
 ###################################################
