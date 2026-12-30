@@ -163,16 +163,11 @@ def FindPortraitTableRowName(PortraitsTableToSearch, PortraitName, GenderToFind)
 def RandomPortrait():
 	global LastPortrait
 	PortraitsStart = PortraitsTable.FindValue(0, 2)
-	FemaleCountAdd = 1
-	LastPortraitOffset = 0
-	if GameCheck.IsIWD2():
-		FemaleCountAdd = 0
-		LastPortraitOffset = -1
-	FemaleCount = PortraitsTable.GetRowCount() - PortraitsStart + FemaleCountAdd
+	FemaleCount = PortraitsTable.GetRowCount() - PortraitsStart
 	if Gender == 2:
 		LastPortrait = GemRB.Roll(1, FemaleCount, PortraitsStart - 1)
 	else:
-		LastPortrait = GemRB.Roll(1, PortraitsTable.GetRowCount() - FemaleCount, LastPortraitOffset)
+		LastPortrait = GemRB.Roll(1, PortraitsStart, -1)
 
 # Function for getting the gender.
 def GetGender():
