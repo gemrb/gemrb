@@ -7687,7 +7687,7 @@ void Actor::PerformAttack(ieDword gameTime)
 		} else if (roll == 1) {
 			success = false;
 		} else {
-			success = (roll + rollMod) > (ReverseToHit ? tohit : defense);
+			success = (roll + rollMod) >= (ReverseToHit ? tohit : defense);
 		}
 	}
 
