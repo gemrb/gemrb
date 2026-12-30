@@ -189,7 +189,7 @@ def OpenGameplayOptionsWindow ():
 	GUIOPTControls.OptSlider (31232, 1, 13, 31481, "Tooltips", UpdateTooltips, 1)
 	GUIOPTControls.OptSlider (31230, 2, 14, 31482, "Mouse Scroll Speed", UpdateMouseSpeed)
 	GUIOPTControls.OptSlider (31231, 3, 15, 31480, "Keyboard Scroll Speed")
-	GUIOPTControls.OptSlider (31233, 4, 16, 31479, "Difficulty Level")
+	GUIOPTControls.OptDifficultySlider (31233, 4, 16, 31479)
 
 	GUIOPTControls.OptCheckbox (31222, 5, 17, 31217, "Always Dither")
 	GUIOPTControls.OptCheckbox (31223, 6, 18, 31218, "Gore")

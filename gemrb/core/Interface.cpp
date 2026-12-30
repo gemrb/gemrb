@@ -1605,6 +1605,7 @@ void Interface::LoadGemRBINI()
 
 	int maxOpcode = ini->GetKeyAsInt("resources", "MaxFXOpcode", 999999);
 	vars.Set("MaxFXOpcode", maxOpcode);
+	vars.Set("DefaultDifficulty", ini->GetKeyAsInt("resources", "DefaultDifficulty", UnderType(Difficulty::Core)));
 
 	// fix the resolution default if needed
 	config.Width = std::max(config.Width, ini->GetKeyAsInt("resources", "MinWidth", 800));
@@ -2342,6 +2343,11 @@ bool Interface::InitializeVarsWithINI(const path_t& iniFileName)
 	}
 	if (!overrides) {
 		overrides = defaults;
+	}
+
+	// the games don't all start at the same difficulty, and their inis may not have one yet
+	if (!vars.Get("Difficulty Level") && overrides->GetKeyAsInt("Game Options", "Difficulty Level", -1) == -1) {
+		vars.Set("Difficulty Level", vars.Get("DefaultDifficulty", UnderType(Difficulty::Core)));
 	}
 
 	for (auto& group : *defaults) {

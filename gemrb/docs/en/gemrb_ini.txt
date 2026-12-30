@@ -129,6 +129,12 @@ where resources exist for circle sizes 2 and 3 only.
 (e.g. GroundCircleBAM1 = wmpickl/3)
 
 
+DefaultDifficulty = <number>
+- - - - - - - - - - - - - -
+The difficulty level (1 to 5) for those who haven't chosen one yet. Defaults to
+3, which is core rules.
+
+
 INIConfig = <filename>
 - - - - - - - - - - - -
 Name of INI file from the original game. This file is searched for in

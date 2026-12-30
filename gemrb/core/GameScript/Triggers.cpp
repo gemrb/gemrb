@@ -3626,21 +3626,21 @@ int GameScript::Difficulty(Scriptable* /*Sender*/, const Trigger* parameters)
 	if (!mode) {
 		mode = DiffMode::EQUALS;
 	}
-	return DiffCore(diff + 1, (ieDword) parameters->int0Parameter, mode);
+	return DiffCore(diff, (ieDword) parameters->int0Parameter, mode);
 }
 
 int GameScript::DifficultyGT(Scriptable* /*Sender*/, const Trigger* parameters)
 {
 	ieDword diff = core->GetDictionary().Get("Difficulty Level", 0);
 
-	return diff + 1 > (ieDword) parameters->int0Parameter;
+	return diff > (ieDword) parameters->int0Parameter;
 }
 
 int GameScript::DifficultyLT(Scriptable* /*Sender*/, const Trigger* parameters)
 {
 	ieDword diff = core->GetDictionary().Get("Difficulty Level", 0);
 
-	return diff + 1 < (ieDword) parameters->int0Parameter;
+	return diff < (ieDword) parameters->int0Parameter;
 }
 
 // supposedly returns true only if the area is about to be unloaded because

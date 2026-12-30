@@ -1638,17 +1638,14 @@ GEM_EXPORT void UpdateActorConfig()
 	if (nightMare || (game && game->HOFMode)) {
 		CFGCache.gameDifficulty = Difficulty::Insane;
 		if (game) game->HOFMode = true;
-		// also set it for GUIOPT
-		vars.Set("Difficulty Level", UnderType(Difficulty::Hard));
 	} else {
-		int diff = core->GetDictionary().Get("Difficulty Level", 0);
-		CFGCache.gameDifficulty = Difficulty(++diff); // slider starts at 0, real levels at 1
+		// 1 to 5, like in the ini files of the original games
+		CFGCache.gameDifficulty = Difficulty(vars.Get("Difficulty Level", UnderType(Difficulty::Core)));
 	}
 	ieDword newMode = core->GetDictionary().Get("Story Mode", 0);
 	if (newMode != CFGCache.storyMode) {
 		if (newMode) {
 			CFGCache.gameDifficulty = Difficulty::Easy;
-			vars.Set("Difficulty Level", UnderType(Difficulty::Default));
 
 			// add all the immunities and bonuses to party
 			for (int i = 0; game && i < game->GetPartySize(false); i++) {
@@ -1665,6 +1662,7 @@ GEM_EXPORT void UpdateActorConfig()
 		CFGCache.storyMode = newMode;
 	}
 	CFGCache.gameDifficulty = Clamp(CFGCache.gameDifficulty, Difficulty::Easy, Difficulty::Insane);
+	vars.Set("Difficulty Level", UnderType(CFGCache.gameDifficulty)); // for GUIOPT and the triggers
 	// cache hot path mods
 	CFGCache.difficultyLuckMod = gamedata->GetDifficultyMod(2, CFGCache.gameDifficulty);
 	CFGCache.difficultyDamageMod = gamedata->GetDifficultyMod(0, CFGCache.gameDifficulty);
