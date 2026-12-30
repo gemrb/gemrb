@@ -36,6 +36,7 @@ class Action;
 class Animation;
 class DataFileMgr;
 class Map;
+struct CombatRound;
 enum class Feat : uint8_t;
 
 #define MAX_STATS 256
@@ -308,11 +309,11 @@ struct SaveInfo {
 
 struct TimerData {
 	ieDword lastOverrideCheck = 0; // confusion timer to limit overriding actions to once per round
-	ieDword lastAttack = 0; // time of the last attack
-	ieDword nextAttack = 0; // time of our next attack
+	ieDword lastAttack = 0; // the last time PerformAttack was called
 	ieDword nextComment = 0; // do something random (area comment, interaction)
 	ieDword nextWalkSound = 0; // when to play the next walk sound
 	ieDword roundStart = 0; // time the last combat round started
+	ieDword roundUpdate = 0; // the last time it went on
 	ieDword removalTime = 0;
 	ieDword fatigueComplaintDelay = 0; // stagger tired messages
 	ieDword lastScriptCheck = 0;
@@ -554,6 +555,10 @@ private:
 	std::unique_ptr<Projectile> attackProjectile; // regular weapon payload projectile
 	bool secondround = false; // true every second round of attack
 	int attacksperround = 0;
+	int roundAttacks = 0; // the same before rounding x/2, so stored at twice its value
+	ieDword roundTime = 0; // how much of the combat round is over, in half ticks
+	int speedFactor = 0; // of the current combat round
+	bool swinging = false; // the animation of the next attack has already started
 
 	/** paint the actor itself. Called internally by Draw() */
 	void DrawActorSprite(const Point& p, BlitFlags flags,
@@ -836,8 +841,11 @@ public:
 	void AttackedBy(const Actor* actor);
 	/* reorients to face target (for immediate attack) */
 	void FaceTarget(const Scriptable* actor);
-	/* returns the number of attacks */
-	ieDword GetNumberOfAttacks();
+	/* returns the number of attacks in a normal round, or in a combat round, which is
+	 * shorter for the hasted and longer for the slowed */
+	ieDword GetNumberOfAttacks(bool combatRound = false);
+	/* returns how many half ticks pass for the actor in each tick */
+	int GetActionSpeed() const;
 	/* starts combat round*/
 	void InitRound(ieDword gameTime);
 	bool HasMeleeWeapon() const;
@@ -854,8 +862,12 @@ public:
 	/* get the current hit bonus */
 	bool GetCombatDetails(int& tohit, bool leftorright,
 			      int& DamageBonus, int& speed, int& CriticalBonus, int& style, const Actor* target);
-	/* performs attack against target */
+	/* lets the combat round go on and makes the attacks that are due */
 	void PerformAttack(ieDword gameTime);
+	/* starts the animation of an attack */
+	void StartSwing();
+	/* performs attack against target */
+	void MakeAttack();
 	/* returns the adjusted weapon range, since items have odd values stored */
 	unsigned int GetWeaponRange(bool leftOrRight) const;
 	/* filter out any damage reduction that is cancelled by high weapon enchantment and return the resulting resistance */
