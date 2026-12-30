@@ -1882,7 +1882,7 @@ bool GameScript::Update(bool* continuing, bool* done)
 	RandomNumValue = RAND<int>();
 	for (size_t a = 0; a < script->responseBlocks.size(); a++) {
 		auto rB = script->responseBlocks[a];
-		if (!rB->condition->Evaluate(MySelf)) {
+		if (rB->condition && !rB->condition->Evaluate(MySelf)) {
 			continue;
 		}
 
@@ -1953,8 +1953,8 @@ void GameScript::EvaluateAllBlocks(bool testConditions)
 		// this is the more logical way of executing a cutscene, which
 		// evaluates conditions and doesn't just use the first response
 		for (const auto& rB : script->responseBlocks) {
-			if (!rB->condition || !rB->responseSet) continue;
-			if (rB->condition->Evaluate(MySelf)) {
+			if (!rB->responseSet) continue;
+			if (!rB->condition || rB->condition->Evaluate(MySelf)) {
 				rB->responseSet->Execute(MySelf);
 			}
 		}

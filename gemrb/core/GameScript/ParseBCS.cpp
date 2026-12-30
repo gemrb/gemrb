@@ -140,14 +140,15 @@ Holder<Trigger> GameScript::ReadTrigger(DataStream* stream)
 	return tR;
 }
 
-Holder<Condition> GameScript::ReadCondition(DataStream* stream)
+static bool ReadMarker(DataStream* stream, const char* marker)
 {
 	std::string line;
-	stream->ReadLine(line, 10);
-	if (line.compare(0, 2, "CO") != 0) {
-		return nullptr;
-	}
+	return stream->ReadLine(line, 10) != DataStream::Error && line.compare(0, 2, marker) == 0;
+}
 
+// expects the opening CO to be read already; returns null if there are no triggers
+Holder<Condition> GameScript::ReadCondition(DataStream* stream)
+{
 	Condition cO;
 	Holder<Object> triggerer;
 	while (true) {
@@ -160,6 +161,9 @@ Holder<Condition> GameScript::ReadCondition(DataStream* stream)
 	}
 	if (triggerer) {
 		Log(WARNING, "GameScript", "Condition ends with NextTriggerObject, ignoring it.");
+	}
+	if (cO.triggers.empty()) {
+		return nullptr;
 	}
 	return MakeHolder<Condition>(std::move(cO));
 }
@@ -177,17 +181,18 @@ Holder<ResponseBlock> GameScript::ReadResponseBlock(DataStream* stream)
 
 	// a missing section leaves the rest of the stream out of step,
 	// so returning null also stops reading the script
-	Holder<Condition> condition = ReadCondition(stream);
-	if (!condition) {
+	if (!ReadMarker(stream, "CO")) {
 		Log(ERROR, "GameScript", "Script block without a condition, ignoring it and the rest of the script!");
 		return nullptr;
 	}
+	// null if there are no triggers, eg. in rcow.bcs in bg1 and bg2; such blocks always run
+	Holder<Condition> condition = ReadCondition(stream);
 	Holder<ResponseSet> responseSet = ReadResponseSet(stream);
 	if (!responseSet) {
 		Log(ERROR, "GameScript", "Script block without a response set, ignoring it and the rest of the script!");
 		return nullptr;
 	}
-	if (stream->ReadLine(line, 10) == DataStream::Error || line.compare(0, 2, "CR") != 0) {
+	if (!ReadMarker(stream, "CR")) {
 		Log(ERROR, "GameScript", "Script block truncated or not closed, ignoring it and the rest of the script!");
 		return nullptr;
 	}

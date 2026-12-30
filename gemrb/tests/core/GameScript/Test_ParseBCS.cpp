@@ -167,8 +167,7 @@ TR
 
 TEST_F(ParseBCSTest, ConditionTriggersInOrder)
 {
-	auto condition = ReadCondition(R"(CO
-TR
+	auto condition = ReadCondition(R"(TR
 16419 0 0 0 0 "" "" OB
 0 0 0 0 0 0 0 0 0 0 0 0 ""OB
 TR
@@ -188,8 +187,7 @@ CO
 TEST_F(ParseBCSTest, ConditionNextTriggerObject)
 {
 	// NextTriggerObject(Player1) only sets the sender of the next trigger
-	auto condition = ReadCondition(R"(CO
-TR
+	auto condition = ReadCondition(R"(TR
 16608 0 0 0 0 "" "" OB
 0 0 0 0 0 0 0 21 0 0 0 0 ""OB
 TR
@@ -214,13 +212,9 @@ CO
 	EXPECT_EQ(condition->triggers[1]->senderObject, nullptr);
 }
 
-TEST_F(ParseBCSTest, EmptyAndMissingCondition)
+TEST_F(ParseBCSTest, EmptyCondition)
 {
-	auto condition = ReadCondition("CO\nCO\n");
-	ASSERT_NE(condition, nullptr);
-	EXPECT_TRUE(condition->triggers.empty());
-
-	EXPECT_EQ(ReadCondition("RS\n"), nullptr);
+	EXPECT_EQ(ReadCondition("CO\n"), nullptr);
 }
 
 TEST_F(ParseBCSTest, ResponseActionParameters)
@@ -372,15 +366,43 @@ TEST_F(ParseBCSTest, BlocksEndAtClosingSC)
 	EXPECT_EQ(ReadResponseBlock(stream.get()), nullptr);
 }
 
+TEST_F(ParseBCSTest, BlockWithoutTriggers)
+{
+	auto block = ReadResponseBlock(Open("CR\nCO\nCO\nRS\nRE\n100RE\nRS\nCR\n").get());
+	ASSERT_NE(block, nullptr);
+	EXPECT_EQ(block->condition, nullptr);
+	EXPECT_NE(block->responseSet, nullptr);
+}
+
 TEST_F(ParseBCSTest, IncompleteBlock)
 {
-	EXPECT_NE(ReadResponseBlock(Open("CR\nCO\nCO\nRS\nRS\nCR\n").get()), nullptr);
-	// no condition, no response set; the rest is fine, so nothing else can reject the block
-	EXPECT_EQ(ReadResponseBlock(Open("CR\nXX\nRS\nRS\nCR\n").get()), nullptr);
+	const std::string responses = "RS\nRE\n100RE\nRS\n";
+	// no condition, no response set
+	EXPECT_EQ(ReadResponseBlock(Open("CR\n" + responses + "CR\n").get()), nullptr);
+	EXPECT_EQ(ReadResponseBlock(Open("CR\nXX\n" + responses + "CR\n").get()), nullptr);
+	EXPECT_EQ(ReadResponseBlock(Open("CR\nCO\nCO\nCR\n").get()), nullptr);
 	EXPECT_EQ(ReadResponseBlock(Open("CR\nCO\nCO\nXX\nCR\n").get()), nullptr);
+	// only the opening line is wrong; the rest is fine, so nothing else can reject the block
+	EXPECT_EQ(ReadResponseBlock(Open("CR\nXX\nCO\n" + responses + "CR\n").get()), nullptr);
+	// an invalid trigger is not the same as no triggers
+	const std::string invalid = "TR\n" + std::to_string(MAX_TRIGGERS) + " 0 0 0 0 \"\" \"\" OB\n0 0 0 0 0 0 0 0 0 0 0 0 \"\"OB\nTR\n";
+	EXPECT_EQ(ReadResponseBlock(Open("CR\nCO\n" + invalid + "CO\n" + responses + "CR\n").get()), nullptr);
 	// not closed
-	EXPECT_EQ(ReadResponseBlock(Open("CR\nCO\nCO\nRS\nRS\n").get()), nullptr);
-	EXPECT_EQ(ReadResponseBlock(Open("CR\nCO\nCO\nRS\nRS\nSC\n").get()), nullptr);
+	EXPECT_EQ(ReadResponseBlock(Open("CR\nCO\nCO\n" + responses).get()), nullptr);
+	EXPECT_EQ(ReadResponseBlock(Open("CR\nCO\nCO\n" + responses + "SC\n").get()), nullptr);
+}
+
+TEST_F(ParseBCSTest, RunsBlocksWithoutTriggers)
+{
+	Game* game = core->GetGame();
+	GameScript script("nocond", game);
+	EXPECT_TRUE(script.Update());
+	EXPECT_NE(game->GetNextAction(), nullptr);
+	game->ClearActions();
+
+	script.EvaluateAllBlocks(true);
+	EXPECT_NE(game->GetNextAction(), nullptr);
+	game->ClearActions();
 }
 
 TEST_F(ParseBCSTest, SkipsBlankLinesBeforeBlocks)
