@@ -7708,11 +7708,14 @@ void Actor::MakeAttack()
 	}
 
 	int defense = target->GetDefense(damagetype, wi.wflags, this);
-	int rollMod = luck + (ReverseToHit ? defense : tohit);
+	// the originals add up what the attacker has, also in the feedback; only effects change the THAC0 itself
+	const int thac0 = ToHit.GetBase() + ToHit.GetFxBonus();
+	int bonus = luck + (ReverseToHit ? thac0 - tohit : tohit);
+	int needed = ReverseToHit ? thac0 - defense : defense;
 	// autohit immobile enemies (true for atleast stun, sleep, timestop)
 	const bool helpless = target->Immobile() || (target->GetStat(IE_STATE_ID) & STATE_SLEEP);
 	const auto hits = [=](int die) {
-		return helpless || (die > 1 && die + rollMod >= (ReverseToHit ? tohit : defense));
+		return helpless || (die > 1 && die + bonus >= needed);
 	};
 	bool critical;
 	bool success;
@@ -7751,7 +7754,7 @@ void Actor::MakeAttack()
 		} else {
 			hitMiss = core->GetString(HCStrings::Miss);
 		}
-		String rollLog = fmt::format(u"{} {} {} {} = {} : {}", leftRight, roll, (rollMod >= 0) ? u"+" : u"-", std::abs(rollMod), roll + rollMod, hitMiss);
+		String rollLog = fmt::format(u"{} {} {} {} = {} : {}", leftRight, roll, (bonus >= 0) ? u"+" : u"-", std::abs(bonus), roll + bonus, hitMiss);
 		displaymsg->DisplayStringName(std::move(rollLog), GUIColors::WHITE, this);
 	}
 
