@@ -234,6 +234,12 @@ void ToHitStats::SetBase(int tohit, int /*mod*/)
 	RefreshTotal();
 }
 
+void ToHitStats::SetCalculatedBase(int tohit)
+{
+	base = tohit;
+	RefreshTotal();
+}
+
 void ToHitStats::SetProficiencyBonus(int bonus, int mod)
 {
 	SetBonus(proficiencyBonus, bonus, mod);
@@ -306,7 +312,7 @@ int ToHitStats::GetTotalForAttackNum(unsigned int number) const
 	number--;
 	// compute the cascaded values
 	// at low levels with poor stats, even the total can be negative
-	return total - number * babDecrement;
+	return total - std::min<int>(number * babDecrement, std::max(0, base));
 }
 
 std::string ToHitStats::dump() const

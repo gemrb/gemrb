@@ -2079,7 +2079,7 @@ int CREImporter::PutHeader(DataStream* stream, const Actor* actor) const
 	stream->WriteScalar<Actor::stat_t, ieWord>(actor->BaseStats[IE_ACMISSILEMOD]);
 	stream->WriteScalar<Actor::stat_t, ieWord>(actor->BaseStats[IE_ACPIERCINGMOD]);
 	stream->WriteScalar<Actor::stat_t, ieWord>(actor->BaseStats[IE_ACSLASHINGMOD]);
-	stream->WriteScalar<int, ieByte>(actor->ToHit.GetBase());
+	stream->WriteScalar<Actor::stat_t, ieByte>(actor->BaseStats[IE_TOHIT]);
 
 	ieByte tmpByte = static_cast<ieByte>(actor->BaseStats[IE_NUMBEROFATTACKS]);
 	if (actor->creVersion == CREVersion::V2_2) {
