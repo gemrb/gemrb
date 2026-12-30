@@ -780,7 +780,7 @@ public:
 	void PlayWalkSound();
 	/* play the proper hit sound (in pst) */
 	void PlayHitSound(const DataFileMgr* resdata, int damagetype, bool suffix) const;
-	void PlaySwingSound(const WeaponInfo& wi) const;
+	void PlaySwingSound(const WeaponInfo& wi, bool justForShow = false) const;
 	/* drops items from inventory to current spot */
 	void DropItem(const ResRef& resref, unsigned int flags);
 	void DropItem(int slot, unsigned int flags);

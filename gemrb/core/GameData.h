@@ -98,6 +98,7 @@ struct CombatRound {
 		ieWord roll; // the attack itself
 	};
 	std::vector<Attack> attacks;
+	std::vector<ieWord> flourishes; // swings that are just for show
 };
 
 // item usability array
