@@ -8591,18 +8591,21 @@ bool Actor::AdvanceAnimations()
 	const int partCount = anims->GetTotalPartCount();
 	const auto zOrder = anims->GetZOrder(face);
 
+	const float speed = GetActionSpeed() / 2.0F;
 	// display current frames in the right order
 	for (int part = 0; part < partCount; ++part) {
 		int partnum = part;
 		if (zOrder) partnum = zOrder[part];
 		auto anim = stanceAnim->at(partnum);
 		if (anim) {
+			anim->speed = speed;
 			currentStance.anim.emplace_back(anim, anims->GetPartPalette(partnum));
 		}
 
 		if (shadows) {
 			auto shadowAnim = shadows->at(partnum);
 			if (shadowAnim) {
+				shadowAnim->speed = speed;
 				currentStance.shadow.emplace_back(shadowAnim, anims->GetShadowPalette());
 			}
 		}

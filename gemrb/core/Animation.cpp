@@ -81,7 +81,7 @@ Animation::frame_t Animation::NextFrame(void)
 		return ret;
 
 	tick_t time;
-	tick_t delta = 1000 / fps; // duration per frame in ms
+	tick_t delta = 1000 / (fps * speed); // duration per frame in ms
 	if (gameAnimation && core->IsFreezed()) {
 		time = lastTime;
 		paused = true;
