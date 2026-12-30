@@ -262,6 +262,7 @@ struct WeaponInfo {
 	ieDword itemtype = 0;
 	ieDword itemflags = 0;
 	ieByte prof = 0;
+	ieByte oldProf = 0; // in the style of bg1
 	bool backstabbing = false;
 	ieDword wflags = 0;
 	int critmulti = 0; // critical hit multiplier (usually 2)
@@ -645,6 +646,7 @@ public:
 	bool GetSavingThrow(ieDword type, int modifier, const Effect* fx = nullptr);
 	/* returns the weapon proficiency stat of the actor */
 	int GetProficiency(ieByte proftype) const;
+	int GetProficiency(const WeaponInfo& wi) const;
 	/** Returns true if the actor is targetable */
 	bool ValidTarget(int ga_flags, const Scriptable* checker = NULL) const;
 	/** Clamps a stat value to the valid range for the respective stat */

@@ -2970,20 +2970,29 @@ int Actor::GetProficiency(ieByte proftype) const
 		case 255: // -1, no proficiency
 			return 0;
 		default:
-			// bg2 actually supported both styles of proficiencies, so take whichever is better
-			// bg1 style proficiencies
-			stat_t prof = 0;
-			if (proftype <= IE_EXTRAPROFICIENCY20 - IE_PROFICIENCYBASTARDSWORD) {
-				prof = GetStat(IE_PROFICIENCYBASTARDSWORD + proftype);
-			}
-
 			// bg2 style proficiencies
 			// iwd2 feat-based ones are in the same range as IE_FEAT_BOW == IE_PROFICIENCYBASTARDSWORD
 			if (proftype >= IE_PROFICIENCYBASTARDSWORD && proftype <= IE_EXTRAPROFICIENCY20) {
-				prof = std::max(prof, GetStat(proftype));
+				if (Persistent() || creVersion == CREVersion::V2_2) return GetStat(proftype);
+				// outside of the party only effects set them, the stats are still the bg1 style ones from the file
+				static EffectRef fx_proficiency_ref = { "Proficiency", -1 };
+				return fxqueue.MaxParam1(fx_proficiency_ref, true, proftype);
 			}
-			return int(prof);
+
+			// bg1 style proficiencies
+			if (proftype <= IE_EXTRAPROFICIENCY20 - IE_PROFICIENCYBASTARDSWORD) {
+				return BaseStats[IE_PROFICIENCYBASTARDSWORD + proftype];
+			}
+			return 0;
 	}
+}
+
+int Actor::GetProficiency(const WeaponInfo& wi) const
+{
+	int stars = GetProficiency(wi.prof) & PROFS_MASK;
+	if (Persistent() || creVersion == CREVersion::V2_2) return stars;
+	// bg2 actually supported both styles of proficiencies, so take whichever is better
+	return std::max(stars, GetProficiency(wi.oldProf) & PROFS_MASK);
 }
 
 // recalculates the constitution bonus to hp and adds it to the stat
@@ -3070,7 +3079,7 @@ int Actor::GetStyleExtraAPR(bool& isEligible) const
 {
 	if (third || weaponInfo[0].wflags & WEAPON_RANGED) return 0;
 
-	ieDword stars = GetProficiency(weaponInfo[0].prof) & PROFS_MASK;
+	ieDword stars = GetProficiency(weaponInfo[0]);
 	// tenser's transformation ensures the actor is at least proficient with any weapon
 	if (!stars && HasSpellState(SS_TENSER)) stars = 1;
 	if (!stars) return 0;
@@ -7119,7 +7128,7 @@ bool Actor::GetCombatDetails(int& toHit, bool leftOrRight, int& damageBonus,
 	damageBonus += GetStat(IE_DAMAGEBONUS);
 
 	// add in proficiency bonuses
-	ieDword stars = GetProficiency(wi.prof) & PROFS_MASK;
+	ieDword stars = GetProficiency(wi);
 
 	// tenser's transformation makes the actor proficient in any weapons
 	// also conjured weapons are wielded without penalties

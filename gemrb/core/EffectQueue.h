@@ -329,7 +329,7 @@ public:
 	bool DecreaseParam1OfEffect(EffectRef& effectReference, ieDword amount);
 	int DecreaseParam3OfEffect(EffectRef& effectReference, ieDword amount, ieDword param2);
 	int BonusForParam2(EffectRef& effectReference, ieDword param2) const;
-	int MaxParam1(EffectRef& effectReference, bool positive) const;
+	int MaxParam1(EffectRef& effectReference, bool positive, int param2 = -1) const;
 	bool HasAnyDispellableEffect() const;
 	//getting summarised effects
 	int BonusAgainstCreature(EffectRef& effectReference, const Actor* actor) const;
@@ -376,7 +376,7 @@ private:
 	bool DecreaseParam1OfEffect(ieDword opcode, ieDword amount);
 	int DecreaseParam3OfEffect(ieDword opcode, ieDword amount, ieDword param2);
 	int BonusForParam2(ieDword opcode, ieDword param2) const;
-	int MaxParam1(ieDword opcode, bool positive) const;
+	int MaxParam1(ieDword opcode, bool positive, int param2 = -1) const;
 	int BonusAgainstCreature(ieDword opcode, const Actor* actor) const;
 	bool WeaponImmunity(ieDword opcode, int enchantment, ieDword weapontype) const;
 	void RemoveBonusMemorizations(const Effect& fx);
