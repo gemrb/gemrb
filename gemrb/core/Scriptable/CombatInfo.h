@@ -83,6 +83,7 @@ public:
 	void SetOwner(Actor* owner);
 	// no total, it is always kept up to date with RefreshTotal
 	void SetBase(int tohit, int mod = 1);
+	void SetCalculatedBase(int tohit); // without changing the stat
 	void SetProficiencyBonus(int bonus, int mod = 1);
 	void SetArmorBonus(int bonus, int mod = 1);
 	void SetShieldBonus(int bonus, int mod = 1);

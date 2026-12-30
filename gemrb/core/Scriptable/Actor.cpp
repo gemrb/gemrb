@@ -6482,9 +6482,11 @@ int Actor::IsDualWielding() const
 
 	//if the item is usable in weapon slot, then it is weapon
 	int weapon = core->CheckItemType(itm, SLOT_WEAPON);
+	// the claws of iwd2 monsters have no weapon type
+	const bool naturalWeapon = third && itm->ItemType == 0 && itm->GetWeaponHeader(false);
 	gamedata->FreeItem(itm, wield->ItemResRef, false);
 	//is just weapon>0 ok?
-	return (weapon > 0) ? 1 : 0;
+	return (weapon > 0 || naturalWeapon) ? 1 : 0;
 }
 
 // returns weapon header currently used (arrow in case of bow + arrow)
@@ -6855,6 +6857,15 @@ int Actor::SetBaseAPRandAB(bool CheckRapidShot)
 		return 0;
 	}
 
+	// creatures can have an attack bonus of their own in the base stat, so it has to stay as it is
+	// the number of attacks always depends on the levels
+	const auto setBAB = [this](int bab) {
+		if (InParty) {
+			ToHit.SetBase(bab);
+		} else {
+			ToHit.SetCalculatedBase(BaseStats[IE_TOHIT] ? int(BaseStats[IE_TOHIT]) : bab);
+		}
+	};
 	for (int i = 0; i < ISCLASSES; i++) {
 		int level = GetClassLevel(i);
 		if (!level) continue;
@@ -6873,7 +6884,7 @@ int Actor::SetBaseAPRandAB(bool CheckRapidShot)
 		LevelSum += level;
 		if (LevelSum == Modified[IE_CLASSLEVELSUM]) {
 			// skip to apr calc, no need to check the other classes
-			ToHit.SetBase(pBAB);
+			setBAB(pBAB);
 			ToHit.SetBABDecrement(pBABDecrement);
 			return BAB2APR(pBAB, pBABDecrement, CheckRapidShot);
 		}
@@ -6893,7 +6904,7 @@ int Actor::SetBaseAPRandAB(bool CheckRapidShot)
 	}
 
 	assert(LevelSum == Modified[IE_CLASSLEVELSUM]);
-	ToHit.SetBase(pBAB);
+	setBAB(pBAB);
 	ToHit.SetBABDecrement(pBABDecrement);
 	return BAB2APR(pBAB, pBABDecrement, CheckRapidShot);
 }
@@ -7226,17 +7237,17 @@ bool Actor::HasMeleeAdvantage(ieDword Flags, const Actor* target) const
 int Actor::GetToHit(ieDword Flags, const Actor* target)
 {
 	int generic = 0;
-	int attacknum = attackcount;
+	// the first attack is the best one, but out of combat there are none left
+	int attacknum = attackcount ? std::max(1, attacksperround - attackcount + 1) : 1;
 
 	//get our dual wielding modifier
 	if (IsDualWielding()) {
 		if (Flags & WEAPON_LEFTHAND) {
 			generic = GetStat(IE_HITBONUSLEFT);
-			attacknum = 1; // shouldn't be needed, but let's play safe
 		} else {
 			generic = GetStat(IE_HITBONUSRIGHT);
-			attacknum--; // remove 1, since it is for the other hand (otherwise we would never use the max tohit for this hand)
 		}
+		attacknum = 1; // all the attacks are equally good
 	}
 
 	// set up strength/dexterity boni
@@ -7296,16 +7307,8 @@ int Actor::GetToHit(ieDword Flags, const Actor* target)
 		// but also doesn't count when cascading, so make sure that if
 		// there are more attacks afterwads, they don't have a double step
 		// do we need to limit this more?
-		bool rapid = HasSpellState(SS_RAPIDSHOT);
-		rapid = rapid && (Flags & WEAPON_STYLEMASK) == WEAPON_RANGED;
-		if (rapid) {
-			rapid = attackcount + 1 == attacksperround;
-			// an attack later than the extra one?
-			if (!rapid && attacksperround > 2 && attacknum > 2) {
-				attacknum--;
-			} else if (rapid) {
-				attacknum = 0; // get max to hit
-			}
+		if (attacknum > 1 && HasSpellState(SS_RAPIDSHOT) && (Flags & WEAPON_STYLEMASK) == WEAPON_RANGED) {
+			attacknum--;
 		}
 		return ToHit.GetTotalForAttackNum(attacknum);
 	}
