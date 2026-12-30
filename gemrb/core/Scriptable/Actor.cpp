@@ -6761,6 +6761,7 @@ void Actor::StopAttack()
 	SetStance(IE_ANI_READY);
 	Timers.lastAttack = 0;
 	secondround = false;
+	swinging = false;
 	if (InParty) {
 		core->Autopause(AUTOPAUSE::NOTARGET, this);
 	}
@@ -6794,7 +6795,16 @@ void Actor::DoStep(unsigned int newWalkScale, ieDword time)
 	Movable::DoStep(newWalkScale, time);
 }
 
-ieDword Actor::GetNumberOfAttacks()
+// in the originals everything happens twice as fast with haste and half as fast with slowness, but not in iwd2 and pst
+int Actor::GetActionSpeed() const
+{
+	const ieDword state = GetStat(IE_STATE_ID);
+	if (third || pstflags) return 2;
+	if (state & STATE_HASTED) return 4;
+	return state & STATE_SLOWED ? 1 : 2;
+}
+
+ieDword Actor::GetNumberOfAttacks(bool combatRound)
 {
 	int base = 0;
 	int bonus = 0;
@@ -6817,7 +6827,10 @@ ieDword Actor::GetNumberOfAttacks()
 		if (GetStat(IE_STATE_ID) & STATE_SLOWED && base + bonus > 4) bonus -= 2;
 	} else {
 		base = GetStat(IE_NUMBEROFATTACKS);
-		if (GetStat(IE_STATE_ID) & STATE_SLOWED && !pstflags) base /= 2;
+		// haste makes two short combat rounds out of one, slowness one long one out of two
+		// the bonus for haste is already included
+		const int speed = GetActionSpeed();
+		if (combatRound ? speed == 4 : speed == 1) base /= 2;
 	}
 	return base + bonus;
 }
@@ -6924,30 +6937,51 @@ void Actor::InitRound(ieDword gameTime)
 	secondround = !secondround;
 
 	//reset variables used in PerformAttack
-	attackcount = 0;
-	attacksperround = 0;
-	Timers.nextAttack = 0;
 	Timers.lastAttack = 0;
-
-	//add one for second round to get an extra attack only if we
-	//are x/2 attacks per round
-	attackcount = GetNumberOfAttacks();
-	const bool half = attackcount == 1;
-	if (secondround) {
-		attackcount++;
-	}
-	//all numbers of attacks are stored at twice their value
-	attackcount >>= 1;
-
-	//make sure we always get at least 1apr, unless it is 1/2, eg. when slowed
-	// but only if it wasn't 0 from the start, like rats in Candlekeep
-	if (attackcount < 1 && !half && BaseStats[IE_NUMBEROFATTACKS] != 0) {
-		attackcount = 1;
-	}
-
-	//set our apr and starting round time
-	attacksperround = attackcount;
 	Timers.roundStart = gameTime;
+	Timers.roundUpdate = gameTime;
+	roundTime = 0;
+	swinging = false;
+
+	//all numbers of attacks are stored at twice their value
+	roundAttacks = std::min<int>(10, GetNumberOfAttacks(true));
+	//make sure we always get at least 1apr, unless it is 1/2
+	// but only if it wasn't 0 from the start, like rats in Candlekeep
+	if (roundAttacks < 1 && BaseStats[IE_NUMBEROFATTACKS] != 0) {
+		roundAttacks = 2;
+	}
+
+	// nothing to attack with
+	if (!weaponInfo[0].extHeader) {
+		roundAttacks = 0;
+		attacksperround = 0;
+		attackcount = 0;
+		return;
+	}
+
+	// initiative calculation (lucky 1d6-1 + item speed + speed stat + constant):
+	// speed contains the bonus from the physical speed stat and the proficiency level
+	speedFactor = 0;
+	int tohit;
+	int damageBonus;
+	int speed;
+	int criticalBonus;
+	int style;
+	if (GetCombatDetails(tohit, false, damageBonus, speed, criticalBonus, style, nullptr)) {
+		speedFactor = std::max(0, weaponInfo[0].extHeader->Speed + speed);
+		// -3: k/2 in the original, hardcoded to 6; -1 for the difference in rolls - the original rolled 0-5
+		speedFactor = Clamp(speedFactor + LuckyRoll(1, 6, -4, LR_NEGATIVE), 0, 10);
+	}
+
+	//with x/2 attacks per round the last one only takes place in every second round
+	const int attacks = (roundAttacks + 1) / 2;
+	const CombatRound& combatRound = gamedata->GetCombatRound(attacks, speedFactor, GetStat(IE_ANIMATION_ID));
+	attacksperround = attacks ? int(combatRound.attacks.size()) : 0;
+	// in pst the second of two attacks is marked as the first one, so 3/2 attacks per round are always two
+	if (attacksperround && roundAttacks % 2 && !secondround && combatRound.attacks.back().number == attacks) {
+		attacksperround--;
+	}
+	attackcount = attacksperround;
 
 	//print a little message :)
 	Log(COMBAT, "InitRound", "Name: {} | Attacks: {} | Start: {}", fmt::WideToChar { ShortName }, attacksperround, gameTime);
@@ -7470,9 +7504,6 @@ static void ApplyCriticalEffect(Actor* actor, Actor* target, const WeaponInfo& w
 
 void Actor::PerformAttack(ieDword gameTime)
 {
-	static int attackRollDiceSides = gamedata->GetMiscRule("ATTACK_ROLL_DICE_SIDES");
-	static EffectRef fx_puppetmarker_ref = { "PuppetMarker", -1 };
-
 	// don't let imprisoned or otherwise missing actors continue their attack
 	if (Modified[IE_AVATARREMOVAL]) return;
 
@@ -7482,32 +7513,67 @@ void Actor::PerformAttack(ieDword gameTime)
 		game->PartyAttack = true;
 	}
 
-	if (!Timers.roundStart || (gameTime - Timers.roundStart > core->Time.attack_round_size)) { // the original didn't use a normal round
-		// TODO: do we need cleverness for secondround here?
+	//we check lastattack because we will get the same gameTime a few times
+	if (gameTime == Timers.lastAttack) return;
+	// it is reset by the UpdateActorState hack below if the target was out of reach
+	const bool wasAway = Timers.lastAttack == 0;
+
+	roundTime += (gameTime - Timers.roundUpdate) * GetActionSpeed();
+	Timers.roundUpdate = gameTime;
+	if (!Timers.roundStart || roundTime >= 2 * core->Time.attack_round_size) { // the original didn't use a normal round
 		InitRound(gameTime);
+	}
+	Timers.lastAttack = gameTime;
+
+	const CombatRound& combatRound = gamedata->GetCombatRound((roundAttacks + 1) / 2, speedFactor, GetStat(IE_ANIMATION_ID));
+	// attacks that were due in the meantime are lost
+	if (wasAway) {
+		swinging = false;
+		while (attackcount && combatRound.attacks[attacksperround - attackcount].roll * 2U < roundTime) {
+			attackcount--;
+		}
 	}
 
 	//only return if we don't have any attacks left this round
-	if (attackcount == 0) {
-		// this is also part of the UpdateActorState hack below. sorry!
-		Timers.lastAttack = gameTime;
-		return;
-	}
+	if (attackcount == 0) return;
 
-	// this check shouldn't be necessary, but it causes a divide-by-zero below,
-	// so i would like it to be clear if it ever happens
-	if (attacksperround == 0) {
-		Log(COMBAT, "Actor", "APR was 0 in PerformAttack!");
-		return;
+	const int left = attackcount - 1;
+	const CombatRound::Attack& attack = combatRound.attacks[attacksperround - attackcount];
+	if (!swinging && roundTime >= attack.swing * 2U) StartSwing();
+	if (roundTime >= attack.roll * 2U) {
+		MakeAttack();
+		// even if it wasn't possible
+		attackcount = left;
+		swinging = false;
 	}
+}
 
-	//don't continue if we can't make the attack yet
-	//we check lastattack because we will get the same gameTime a few times
-	if (Timers.nextAttack > gameTime || gameTime == Timers.lastAttack) {
-		// fuzzie added the following line as part of the UpdateActorState hack below
-		Timers.lastAttack = gameTime;
-		return;
+void Actor::StartSwing()
+{
+	//which hand is used
+	//we do apr - attacksleft so we always use the main hand first
+	// however, in 3ed, only one attack can be made by the offhand
+	if (third) {
+		usedLeftHand = false;
+		// make only the last attack with the offhand (iwd2)
+		if (attackcount == 1 && IsDualWielding()) {
+			usedLeftHand = true;
+		}
+	} else {
+		usedLeftHand = (bool) ((attacksperround - attackcount) & 1);
 	}
+	// anything in the left hand at all?
+	if (usedLeftHand && !weaponInfo[usedLeftHand].extHeader) usedLeftHand = false;
+
+	SetStance(AttackStance);
+	PlaySwingSound(weaponInfo[usedLeftHand]);
+	swinging = true;
+}
+
+void Actor::MakeAttack()
+{
+	static int attackRollDiceSides = gamedata->GetMiscRule("ATTACK_ROLL_DICE_SIDES");
+	static EffectRef fx_puppetmarker_ref = { "PuppetMarker", -1 };
 
 	if (ShouldStopAttack()) {
 		// this should be avoided by the AF_ALIVE check by all the calling actions
@@ -7540,20 +7606,9 @@ void Actor::PerformAttack(ieDword gameTime)
 
 	Log(COMBAT, "Actor", "Performattack for {}, target is: {}", fmt::WideToChar { GetShortName() }, fmt::WideToChar { target->GetShortName() });
 
-	//which hand is used
-	//we do apr - attacksleft so we always use the main hand first
-	// however, in 3ed, only one attack can be made by the offhand
-	if (third) {
-		usedLeftHand = false;
-		// make only the last attack with the offhand (iwd2)
-		if (attackcount == 1 && IsDualWielding()) {
-			usedLeftHand = true;
-		}
-	} else {
-		usedLeftHand = (bool) ((attacksperround - attackcount) & 1);
-	}
-	// anything in the left hand at all?
-	if (usedLeftHand && !weaponInfo[usedLeftHand].extHeader) usedLeftHand = false;
+	// the swing came first, except for cleaves
+	if (!swinging) StartSwing();
+	swinging = false;
 
 	const WeaponInfo& wi = weaponInfo[usedLeftHand];
 	const ITMExtHeader* hittingheader = wi.extHeader;
@@ -7566,38 +7621,13 @@ void Actor::PerformAttack(ieDword gameTime)
 		return;
 	}
 
-	//if this is the first call of the round, we need to update next attack
-	if (Timers.nextAttack == 0) {
-		// initiative calculation (lucky 1d6-1 + item speed + speed stat + constant):
-		// speed contains the bonus from the physical speed stat and the proficiency level
-		int spdfactor = hittingheader->Speed + speed;
-		if (spdfactor < 0) spdfactor = 0;
-		// -3: k/2 in the original, hardcoded to 6; -1 for the difference in rolls - the original rolled 0-5
-		spdfactor = Clamp(spdfactor + LuckyRoll(1, 6, -4, LR_NEGATIVE), 0, 10);
-
-		//(round_size/attacks_per_round)*(initiative) is the first delta
-		Timers.nextAttack = core->Time.attack_round_size * spdfactor / (attacksperround * 10) + gameTime;
-
-		//we can still attack this round if we have a speed factor of 0
-		if (Timers.nextAttack > gameTime) {
-			return;
-		}
-	}
-
 	if (!WithinPersonalRange(this, target, GetWeaponRange(usedLeftHand)) || GetCurrentArea() != target->GetCurrentArea()) {
 		// this is a temporary double-check, remove when bugfixed
 		Log(COMBAT, "Actor", "Attack action didn't bring us close enough!");
 		return;
 	}
 
-	SetStance(AttackStance);
-	PlaySwingSound(wi);
-
-	//figure out the time for our next attack since the old time has the initiative
-	//in it, we only have to add the basic delta
 	attackcount--;
-	Timers.nextAttack += core->Time.round_size / attacksperround;
-	Timers.lastAttack = gameTime;
 
 	if (PCStats) {
 		// wi.item is the ammo for ranged weapons, but we want the launcher
@@ -7617,7 +7647,6 @@ void Actor::PerformAttack(ieDword gameTime)
 	}
 	if (attacksperround) {
 		AppendFormat(buffer, "Left: {} | ", attackcount);
-		AppendFormat(buffer, "Next: {} ", Timers.nextAttack);
 	}
 	if (fxqueue.HasEffectWithParam(fx_puppetmarker_ref, 1) || fxqueue.HasEffectWithParam(fx_puppetmarker_ref, 2)) { // illusions can't hit
 		ResetState();
