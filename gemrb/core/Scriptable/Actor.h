@@ -838,8 +838,8 @@ public:
 	ieDword GetNumberOfAttacks();
 	/* starts combat round*/
 	void InitRound(ieDword gameTime);
-	/* returns melee penalty */
-	int MeleePenalty() const;
+	bool HasMeleeWeapon() const;
+	bool HasMeleeAdvantage(ieDword Flags, const Actor* target) const;
 	/* gets the to hit value */
 	int GetToHit(ieDword Flags, const Actor* target);
 	void GetTHAbilityBonus(ieDword Flags);

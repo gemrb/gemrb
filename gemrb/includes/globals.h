@@ -96,6 +96,7 @@ enum class GFFlags : uint32_t {
 	CASTING_SOUNDS2, //bg2
 	FORCE_AREA_SCRIPT, //how and iwd2 (maybe iwd1)
 	AREA_OVERRIDE, //pst maze and other hardcode
+	ARMED_MELEE_BONUS, // bg2
 	NO_NEW_VARIABLES, //pst
 	SOUNDS_INI, //iwd/how/iwd2
 	USEPOINT_400, //all except pst and iwd2

@@ -182,6 +182,12 @@ Toggles use of area customisation scripts. Used to implement the PST
 random modron mazes.
 
 
+ArmedMeleeBonus = <bool>
+- - - - - - - - - - - -
+Set to 1 if melee weapons have +4 to hit and +4 damage against those who have
+bare hands, except for monks, or a ranged weapon (BG2).
+
+
 AutomapINI = <bool>
 - - - - - - - - - -
 If set to 1, automap entries will be done PST style.

@@ -1461,6 +1461,7 @@ static const EnumArray<GFFlags, StringView> game_flags {
 	"EnhancedCastingSounds", // GFFlags::CASTING_SOUNDS2
 	"ForceAreaScript", // GFFlags::FORCE_AREA_SCRIPT
 	"AreaOverride", // GFFlags::AREA_OVERRIDE
+	"ArmedMeleeBonus", // GFFlags::ARMED_MELEE_BONUS
 	"NoNewVariables", // GFFlags::NO_NEW_VARIABLES
 	"HasSoundsIni", // GFFlags::SOUNDS_INI
 	"HasNoNPCFlag", // GFFlags::USEPOINT_400

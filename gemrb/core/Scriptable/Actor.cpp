@@ -7134,6 +7134,11 @@ bool Actor::GetCombatDetails(int& toHit, bool leftOrRight, int& damageBonus,
 	// table value, so this lookup is fine
 	speed += gamedata->GetWSpecialBonus(2, stars);
 
+	// see GetToHit
+	if (HasMeleeAdvantage(wi.wflags, target)) {
+		damageBonus += 4;
+	}
+
 	// racial enemies suffer 4hp more in all games
 	int favoredEnemy = GetRacialEnemyBonus(target);
 	if (GetRangerLevel() && favoredEnemy) {
@@ -7171,11 +7176,18 @@ bool Actor::GetCombatDetails(int& toHit, bool leftOrRight, int& damageBonus,
 	return true;
 }
 
-int Actor::MeleePenalty() const
+// a monk's fists are as good as any weapon
+bool Actor::HasMeleeWeapon() const
 {
-	if (GetMonkLevel()) return 0;
-	if (inventory.FistsEquipped()) return -4;
-	return 0;
+	if (inventory.FistsEquipped()) return GetMonkLevel() > 0;
+	return !(weaponInfo[0].wflags & WEAPON_RANGED);
+}
+
+// in bg2 it is easier to hit and hurt somebody who has nothing to parry with: bare hands or a ranged weapon
+bool Actor::HasMeleeAdvantage(ieDword Flags, const Actor* target) const
+{
+	if (!target || !core->HasFeature(GFFlags::ARMED_MELEE_BONUS)) return false;
+	return (Flags & WEAPON_STYLEMASK) == WEAPON_MELEE && HasMeleeWeapon() && !target->HasMeleeWeapon();
 }
 
 // FIXME: can get called on its own and ToHit could erroneously give weapon and some prof boni in that case
@@ -7220,13 +7232,9 @@ int Actor::GetToHit(ieDword Flags, const Actor* target)
 	}
 
 	if (target) {
-		// if the target is using a ranged weapon while we're meleeing, we get a +4 bonus
-		if ((Flags & WEAPON_STYLEMASK) != WEAPON_RANGED && target->weaponInfo[usedLeftHand].wflags & WEAPON_RANGED) {
+		if (HasMeleeAdvantage(Flags, target)) {
 			generic += 4;
 		}
-
-		// melee vs. unarmed
-		generic += target->MeleePenalty() - MeleePenalty();
 
 		// add +4 attack bonus vs racial enemies
 		if (GetRangerLevel()) {
