@@ -106,6 +106,7 @@ enum class GFFlags : uint32_t {
 	START_ACTIVE, //bg1
 	INFOPOINT_DIALOGS, //pst, but only bg1 has garbage there
 	IMPLICIT_AREAANIM_BACKGROUND, //idw,how,iwd2
+	HASTE_DOUBLES_APR, // bg1, iwd1
 	HEAL_ON_100PLUS, //bg1, bg2, pst
 	IN_PARTY_ALLOWS_DEAD, //all except bg2
 	ZERO_TIMER_IS_VALID, // how, not bg2, other unknown
