@@ -9863,7 +9863,9 @@ void Actor::ModifyWeaponDamage(const WeaponInfo& wi, Actor* target, int& damage,
 		}
 	}
 
+	const bool harmful = damage > 0;
 	damage += WeaponDamageBonus(wi);
+	if (harmful && damage < 1) damage = 1; // from a weakling
 
 	if (weaponImmunity) {
 		//'my weapon has no effect'
