@@ -5011,7 +5011,7 @@ void Actor::PlayHitSound(const DataFileMgr* resdata, int damagetype, bool suffix
 //   - like Infinity Sounds we disable them and just use the animation 2das that weren't available for bg1
 // - the item type based swing sound is played (item type is unset for the hardcoded cases, so no overlap)
 //
-void Actor::PlaySwingSound(const WeaponInfo& wi) const
+void Actor::PlaySwingSound(const WeaponInfo& wi, bool justForShow) const
 {
 	// VBs: there's the 4 attack ones, but there's 5 in the 2da: attack + 3x melee + shoot
 	// this extra ATTACK in 2das was always played, together with anything else
@@ -5044,7 +5044,7 @@ void Actor::PlaySwingSound(const WeaponInfo& wi) const
 	if (vb != Verbal::count) {
 		bool found = false;
 		// limit to once per round so high APR actors don't spam
-		if (!InParty || attackcount == attacksperround) {
+		if (!InParty || (!justForShow && attackcount == attacksperround)) {
 			VerbalConstant(vb);
 		}
 		// retry with 2da for soundsets, since they only checked one thing
@@ -7531,7 +7531,18 @@ void Actor::PerformAttack(ieDword gameTime)
 	}
 	Timers.lastAttack = gameTime;
 
+	// melee weapons are also swung just for show
+	const auto isDue = [this](ieWord time) {
+		return time * 2U <= roundTime && time * 2U + GetActionSpeed() > roundTime;
+	};
 	const CombatRound& combatRound = gamedata->GetCombatRound((roundAttacks + 1) / 2, speedFactor, GetStat(IE_ANIMATION_ID));
+	const auto& flourishes = combatRound.flourishes;
+	const bool canFlourish = roundAttacks && !(weaponInfo[0].wflags & WEAPON_RANGED);
+	if (canFlourish && std::any_of(flourishes.begin(), flourishes.end(), isDue)) {
+		SetStance(AttackStance);
+		PlaySwingSound(weaponInfo[0], true);
+	}
+
 	// attacks that were due in the meantime are lost
 	if (wasAway) {
 		swinging = false;

@@ -999,7 +999,7 @@ const std::vector<ItemUseType>& GameData::GetItemUse()
 }
 
 // The originals have a picture for each number of attacks per round, with a row for each speed factor and a column for
-// each tick. Every attack starts with a colour of its own and is made at the red pixel.
+// each tick. Every attack starts with a colour of its own and is made at the red pixel. Teal is a swing just for show.
 const CombatRound& GameData::GetCombatRound(size_t attacks, size_t speed, ieDword animID)
 {
 	static const std::array<Color, 5> attackColors {
@@ -1010,6 +1010,7 @@ const CombatRound& GameData::GetCombatRound(size_t attacks, size_t speed, ieDwor
 		Color(0, 0xff, 0xff, 0xff)
 	};
 	static const Color rollColor(0xff, 0, 0, 0xff);
+	static const Color flourishColor(0, 0x80, 0x80, 0xff);
 	static constexpr size_t speedFactors = 11; // the height of the pictures
 
 	attacks = Clamp<size_t>(attacks, 1, attackColors.size());
@@ -1045,6 +1046,8 @@ const CombatRound& GameData::GetCombatRound(size_t attacks, size_t speed, ieDwor
 				round.push_back({ ieByte(color - attackColors.begin() + 1), ieWord(x), ieWord(x) });
 			} else if (pixel == rollColor && !round.empty()) {
 				round.back().roll = ieWord(x);
+			} else if (pixel == flourishColor) {
+				rounds[y].flourishes.push_back(ieWord(x));
 			}
 		}
 	}
