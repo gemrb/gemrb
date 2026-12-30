@@ -67,7 +67,6 @@ namespace GemRB {
 #define IE_ANI_FRAGMENT      13 //fragment animation
 #define IE_ANI_FOUR_FILES_2  14 //METT
 #define IE_ANI_CODE_MIRROR_3 15 //MSPS
-#define IE_ANI_TWO_FILES_3B  16 //iwd animations (eg. MBBM)
 #define IE_ANI_TWO_PIECE     17 //MAKH
 #define IE_ANI_FOUR_FILES_3  18 //mostly civilians
 #define IE_ANI_TWO_FILES_4   19

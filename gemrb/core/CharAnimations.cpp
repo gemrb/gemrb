@@ -116,7 +116,7 @@ CharAnimations::AvatarTableLoader::AvatarTableLoader() noexcept
 	// The few exceptions are in stances.2da.
 	const bool iwd = core->HasFeature(GFFlags::IWD_REST_SPAWNS) || core->HasFeature(GFFlags::RULES_3ED);
 	for (auto& row : table) {
-		if (row.AnimationType != IE_ANI_TWO_FILES_3 && row.AnimationType != IE_ANI_TWO_FILES_3B && row.AnimationType != IE_ANI_TWO_FILES_3C) continue;
+		if (row.AnimationType != IE_ANI_TWO_FILES_3 && row.AnimationType != IE_ANI_TWO_FILES_3C) continue;
 
 		const auto missing = [&row](StringView suffix) {
 			return !gamedata->Exists(fmt::format("{}{}", row.Prefixes[0], suffix), IE_BAM_CLASS_ID, true);
@@ -339,7 +339,6 @@ bool CharAnimations::HasOwnWeapons() const
 		case IE_ANI_CODE_MIRROR_2:
 		case IE_ANI_CODE_MIRROR_3:
 		case IE_ANI_TWO_FILES_3:
-		case IE_ANI_TWO_FILES_3B:
 			return true;
 		default:
 			return false;
@@ -351,7 +350,6 @@ bool CharAnimations::HasGetUpAnimation() const
 {
 	switch (GetAnimType()) {
 		case IE_ANI_TWO_FILES_3:
-		case IE_ANI_TWO_FILES_3B:
 		case IE_ANI_TWO_FILES_3C:
 		case IE_ANI_TWO_FILES_5:
 		case IE_ANI_TWO_PIECE:
@@ -415,7 +413,6 @@ int CharAnimations::GetTotalPartCount() const
 		case IE_ANI_CODE_MIRROR_2:
 		case IE_ANI_CODE_MIRROR_3:
 		case IE_ANI_TWO_FILES_3:
-		case IE_ANI_TWO_FILES_3B:
 			return GetActorPartCount() + 1; // only weapon
 		case IE_ANI_CODE_MIRROR:
 			return GetActorPartCount() + 3; // equipment
@@ -923,17 +920,6 @@ IE_ANI_TWO_FILES_3:	Animations using this type are stored using the following te
 			This is the standard IWD animation, but BG2 also has it.
 			See MMR
 
-IE_ANI_TWO_FILES_3B:	Animations using this type are stored using the following template:
-			[NAME][ACTIONTYPE][/E]
-
-			Example:
-			MBFI*
-			MBFI*E
-
-			This is a cut down version of IE_ANI_TWO_FILES_3. A2, CA and SP suffixes are missing.
-			This is the standard IWD animation, but BG2 also has it.
-			See MOR2
-
 IE_ANI_TWO_FILES_3C:	Animations using this type are stored using the following template:
 			[NAME][ACTIONTYPE]
 
@@ -1351,7 +1337,6 @@ const CharAnimations::PartAnim* CharAnimations::GetAnimation(unsigned char stanc
 		case IE_ANI_TWENTYTWO:
 		case IE_ANI_TWO_FILES_2:
 		case IE_ANI_TWO_FILES_3:
-		case IE_ANI_TWO_FILES_3B:
 		case IE_ANI_TWO_FILES_3C:
 		case IE_ANI_FOUR_FILES:
 		case IE_ANI_FOUR_FILES_2:
@@ -1560,7 +1545,6 @@ void CharAnimations::GetAnimResRef(unsigned char stance,
 			break;
 
 		case IE_ANI_TWO_FILES_3: //IWD style anims
-		case IE_ANI_TWO_FILES_3B:
 			AddMMRSuffix(NewResRef, stance, Cycle, Orient, false);
 			EquipData.Suffix = SubStr(NewResRef, ResRefBase.length());
 			EquipData.Cycle = Cycle;
@@ -1654,7 +1638,6 @@ void CharAnimations::GetEquipmentResRef(AnimRef equipRef, bool offhand,
 			Cycle = equip.Cycle;
 			break;
 		case IE_ANI_TWO_FILES_3:
-		case IE_ANI_TWO_FILES_3B:
 			// only the first letter of the look is part of the name, eg. mskassd for a sword (S1)
 			dest.Format("{}{}{}", ResRefBase, equipRef[0], equip.Suffix);
 			Cycle = equip.Cycle;
@@ -1690,7 +1673,6 @@ const int* CharAnimations::GetZOrder(unsigned char Orient) const
 		case IE_ANI_TWO_PIECE:
 			return zOrder_TwoPiece;
 		case IE_ANI_TWO_FILES_3:
-		case IE_ANI_TWO_FILES_3B:
 			// bg2 draws the weapon behind the body when it is in the far hand or when the actor is seen from behind,
 			// the iwds always draw it on top; there are pictures of only 8 directions
 			if (core->HasFeature(GFFlags::IWD_REST_SPAWNS) || core->HasFeature(GFFlags::RULES_3ED)) return nullptr;
