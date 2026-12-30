@@ -79,8 +79,8 @@ enum class WS : uint16_t {
 enum class WSB : uint16_t {
 	DamageRight,
 	DamageLeft,
-	THAC0Left,
 	THAC0Right,
+	THAC0Left,
 	ACBase,
 	ACMissile,
 	Speed,

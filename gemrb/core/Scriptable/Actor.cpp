@@ -7051,11 +7051,11 @@ int Actor::GetProficiencyBonus(int& style, bool leftOrRight, int& damageBonus, i
 	WS styleIdx = WS::None;
 	int stars = 0;
 	if (dualWielding) {
-		// add dual wielding penalty
+		// add dual wielding penalty; the table holds changes of THAC0, so what is positive there makes it harder to hit
 		stars = GetStars(IE_PROFICIENCY2WEAPON);
 		style = 1000 * stars + IE_PROFICIENCY2WEAPON;
 		styleIdx = WS::TwoWeapons;
-		prof += gamedata->GetWeaponStyleBonus(styleIdx, stars, leftOrRight ? WSB::THAC0Left : WSB::THAC0Right);
+		prof -= gamedata->GetWeaponStyleBonus(styleIdx, stars, leftOrRight ? WSB::THAC0Left : WSB::THAC0Right);
 		damageBonus += gamedata->GetWeaponStyleBonus(styleIdx, stars, leftOrRight ? WSB::DamageLeft : WSB::DamageRight);
 	} else if (wi.itemflags & IE_INV_ITEM_TWOHANDED && wi.wflags & WEAPON_MELEE) {
 		// add two handed profs bonus
@@ -7086,7 +7086,7 @@ int Actor::GetProficiencyBonus(int& style, bool leftOrRight, int& damageBonus, i
 		criticalBonus = gamedata->GetWeaponStyleBonus(styleIdx, stars, WSB::CriticalRoll);
 		if (styleIdx != WS::TwoWeapons) {
 			// right hand bonus; dualwielding was already considered above
-			prof += gamedata->GetWeaponStyleBonus(styleIdx, stars, WSB::THAC0Right);
+			prof -= gamedata->GetWeaponStyleBonus(styleIdx, stars, WSB::THAC0Right);
 			damageBonus += gamedata->GetWeaponStyleBonus(styleIdx, stars, WSB::DamageRight);
 		}
 	}
