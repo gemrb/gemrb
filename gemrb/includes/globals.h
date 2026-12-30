@@ -75,6 +75,7 @@ enum class GFFlags : uint32_t {
 	BREAKABLE_WEAPONS, //only bg1
 	RULES_3ED, //iwd2
 	LEVELSLOT_PER_CLASS, //iwd2
+	LIMITED_LUCK, // all but bg1 and pst
 	SELECTIVE_MAGIC_RES, //bg2, iwd2, (how)
 	HAS_HIDE_IN_SHADOWS, // bg2, iwd2
 	AREA_VISITED_VAR, //iwd, iwd2
