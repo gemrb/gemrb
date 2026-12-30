@@ -7696,23 +7696,6 @@ void Actor::MakeAttack()
 		luck = 0;
 	}
 
-	// iwd2 rerolls to check for criticals (cf. manual page 45) - the second roll just needs to hit; on miss, it degrades to a normal hit
-	// CriticalBonus is positive, it is added to the minimum roll needed for a critical hit
-	// IE_CRITICALHITBONUS is positive, it is subtracted
-	int criticalroll = roll + (int) GetStat(IE_CRITICALHITBONUS) + CriticalBonus;
-	if (third) {
-		int ThreatRangeMin = wi.critrange;
-		ThreatRangeMin -= ((int) GetStat(IE_CRITICALHITBONUS));
-		criticalroll = LuckyRoll(1, attackRollDiceSides, 0, LR_CRITICAL);
-		if (criticalroll < ThreatRangeMin || GetStat(IE_SPECFLAGS) & SPECF_CRITIMMUNITY) {
-			// make it an ordinary hit
-			criticalroll = 1;
-		} else {
-			// make sure it will be a critical hit
-			criticalroll = attackRollDiceSides;
-		}
-	}
-
 	//damage type is?
 	//modify defense with damage type
 	ieDword damagetype = hittingheader->DamageType;
@@ -7730,19 +7713,25 @@ void Actor::MakeAttack()
 		if (damage <= 0) damage = 1; // bad luck, effects and/or profs on lowlevel chars
 	}
 
-	bool critical = criticalroll >= attackRollDiceSides;
-	bool success = critical;
 	int defense = target->GetDefense(damagetype, wi.wflags, this);
 	int rollMod = luck + (ReverseToHit ? defense : tohit);
-	if (!critical) {
-		// autohit immobile enemies (true for atleast stun, sleep, timestop)
-		if (target->Immobile() || (target->GetStat(IE_STATE_ID) & STATE_SLEEP)) {
-			success = true;
-		} else if (roll == 1) {
-			success = false;
-		} else {
-			success = (roll + rollMod) >= (ReverseToHit ? tohit : defense);
-		}
+	// autohit immobile enemies (true for atleast stun, sleep, timestop)
+	const bool helpless = target->Immobile() || (target->GetStat(IE_STATE_ID) & STATE_SLEEP);
+	const auto hits = [=](int die) {
+		return helpless || (die > 1 && die + rollMod >= (ReverseToHit ? tohit : defense));
+	};
+	bool critical;
+	bool success;
+	if (third) {
+		// a roll in the threat range is critical if a second one hits as well (cf. manual page 45), otherwise it is an ordinary hit
+		// IE_CRITICALHITBONUS is positive, it is subtracted
+		success = roll == attackRollDiceSides || hits(roll);
+		critical = success && roll >= wi.critrange - (int) GetStat(IE_CRITICALHITBONUS);
+		critical = critical && !(target->GetStat(IE_SPECFLAGS) & SPECF_CRITIMMUNITY) && hits(LuckyRoll(1, attackRollDiceSides, 0, 0));
+	} else {
+		// CriticalBonus is positive, it is added to the minimum roll needed for a critical hit
+		critical = roll + (int) GetStat(IE_CRITICALHITBONUS) + CriticalBonus >= attackRollDiceSides;
+		success = critical || hits(roll);
 	}
 
 	if (target->GetStat(IE_EXTSTATE_ID) & EXTSTATE_EYE_SWORD) {
