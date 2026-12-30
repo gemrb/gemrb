@@ -625,7 +625,7 @@ void PathFinder::ScaleDeltas(float_t& dx, float_t& dy, const float_t factor)
 	const float_t q = (STEP_RADIUS / static_cast<float_t>(SEARCHMAP_TILE_WIDTH)) / lengthInTiles;
 
 	// never overshoot the target the step is aimed at
-	const float_t scale = std::min(q * factor, 1.0f);
+	const float_t scale = std::min<float_t>(q * factor, 1.0f);
 	dx *= scale;
 	dy *= scale;
 }
