@@ -6978,9 +6978,9 @@ int Actor::GetNonProficiencyPenalty(int stars) const
 		prof += gamedata->GetWSpecialBonus(0, stars);
 	}
 
-	// add non-proficiency penalty for the rest of the games
+	// add non-proficiency penalty for the rest of the games, where only the party suffers from it
 	// stored negative
-	if (stars == 0 && !third) {
+	if (stars == 0 && !third && InParty) {
 		ieDword clss = GetActiveClass();
 		// is it a PC class?
 		if (clss < (ieDword) classcount) {
