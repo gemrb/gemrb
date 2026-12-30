@@ -185,7 +185,8 @@ random modron mazes.
 ArmedMeleeBonus = <bool>
 - - - - - - - - - - - -
 Set to 1 if melee weapons have +4 to hit and +4 damage against those who have
-bare hands, except for monks, or a ranged weapon (BG2).
+bare hands, except for monks, or a ranged weapon (BG2). The penalty for shooting
+at close quarters then reaches one square of the search map further.
 
 
 AutomapINI = <bool>

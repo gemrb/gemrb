@@ -7242,11 +7242,11 @@ int Actor::GetToHit(ieDword Flags, const Actor* target)
 		}
 		generic += fxqueue.BonusAgainstCreature(fx_tohit_vs_creature_ref, target);
 
-		// close-quarter ranged penalties; let's say roughly max 1 foot apart
-		if (third && (Flags & WEAPON_STYLEMASK) == WEAPON_RANGED && WithinPersonalRange(target, this, 2)) {
-			generic -= 4;
-			if (!HasFeat(Feat::PreciseShot)) {
-				generic -= 4;
+		// close-quarter ranged penalties; the originals count the squares of the search map
+		if ((Flags & WEAPON_STYLEMASK) == WEAPON_RANGED) {
+			const unsigned int squares = core->HasFeature(GFFlags::ARMED_MELEE_BONUS) ? 4 : 3; // bg2 or not
+			if (SquaredDistance(SMPos, target->SMPos) <= squares * squares) {
+				generic -= third && HasFeat(Feat::PreciseShot) ? 4 : 8;
 			}
 		}
 	}
