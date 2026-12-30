@@ -848,6 +848,7 @@ public:
 	int GetActionSpeed() const;
 	/* starts combat round*/
 	void InitRound(ieDword gameTime);
+	bool IsOffhandAttack() const;
 	bool HasMeleeWeapon() const;
 	bool HasMeleeAdvantage(ieDword Flags, const Actor* target) const;
 	/* gets the to hit value */

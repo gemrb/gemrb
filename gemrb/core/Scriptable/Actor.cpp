@@ -7202,6 +7202,12 @@ bool Actor::GetCombatDetails(int& toHit, bool leftOrRight, int& damageBonus,
 	return true;
 }
 
+// the offhand makes the last attack of each combat round, unless there is only one, or one and a half
+bool Actor::IsOffhandAttack() const
+{
+	return attackcount == 1 && IsDualWielding() && (third || roundAttacks > 3);
+}
+
 // a monk's fists are as good as any weapon
 bool Actor::HasMeleeWeapon() const
 {
@@ -7544,18 +7550,7 @@ void Actor::PerformAttack(ieDword gameTime)
 
 void Actor::StartSwing()
 {
-	//which hand is used
-	//we do apr - attacksleft so we always use the main hand first
-	// however, in 3ed, only one attack can be made by the offhand
-	if (third) {
-		usedLeftHand = false;
-		// make only the last attack with the offhand (iwd2)
-		if (attackcount == 1 && IsDualWielding()) {
-			usedLeftHand = true;
-		}
-	} else {
-		usedLeftHand = (bool) ((attacksperround - attackcount) & 1);
-	}
+	usedLeftHand = IsOffhandAttack();
 	// anything in the left hand at all?
 	if (usedLeftHand && !weaponInfo[usedLeftHand].extHeader) usedLeftHand = false;
 
