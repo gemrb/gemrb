@@ -38,6 +38,7 @@ public:
 	index_t frameIdx = 0;
 	Point pos;
 	float fps = ANI_DEFAULT_FRAMERATE;
+	float speed = 1.0F; // of the creature, eg. 2 with haste
 	bool playReversed = false;
 	bool gameAnimation = false; // is it affected by pausing?
 	bool paused = false;
