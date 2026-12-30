@@ -366,6 +366,7 @@ WMPAreaLink* WorldMap::GetEncounterLink(const ResRef& areaName, bool& encounter)
 		Log(ERROR, "WorldMap", "No such area: {}", areaName);
 		return NULL;
 	}
+	if (GotHereFrom.empty()) return nullptr; // we aren't anywhere on this map
 	std::list<WMPAreaLink*> walkpath;
 	Log(DEBUG, "WorldMap", "Gathering path information for: {}", areaName);
 	while (GotHereFrom[i] != -1) {

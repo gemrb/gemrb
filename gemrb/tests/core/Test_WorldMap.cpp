@@ -59,6 +59,15 @@ public:
 	}
 };
 
+TEST_F(WorldMapTest, NoEncounterLinkFromUnmappedArea)
+{
+	AddArea("ar0001", 0, 0);
+	ASSERT_EQ(map.CalculateDistances("ar9999", WMPDirection::EAST), -1);
+
+	bool encounter = false;
+	EXPECT_EQ(map.GetEncounterLink("ar0001", encounter), nullptr);
+}
+
 TEST_F(WorldMapTest, EncounterAreaLeadsBothWays)
 {
 	AddArea("ar0001", 0, 1);
