@@ -7676,10 +7676,20 @@ void Actor::MakeAttack()
 		}
 	}
 
+	// luck helps to hit, but only in the iwds also to score critically
+	int roll = core->Roll(1, attackRollDiceSides, 0);
+	int luck = (signed) GetSafeStat(IE_LUCK);
+	if (core->HasFeature(GFFlags::LIMITED_LUCK)) {
+		luck = Clamp(roll + luck, 1, attackRollDiceSides) - roll;
+	}
+	if (core->HasFeature(GFFlags::IWD_MAP_DIMENSIONS)) {
+		roll += luck;
+		luck = 0;
+	}
+
 	// iwd2 rerolls to check for criticals (cf. manual page 45) - the second roll just needs to hit; on miss, it degrades to a normal hit
 	// CriticalBonus is positive, it is added to the minimum roll needed for a critical hit
 	// IE_CRITICALHITBONUS is positive, it is subtracted
-	int roll = LuckyRoll(1, attackRollDiceSides, 0, LR_CRITICAL);
 	int criticalroll = roll + (int) GetStat(IE_CRITICALHITBONUS) + CriticalBonus;
 	if (third) {
 		int ThreatRangeMin = wi.critrange;
@@ -7714,7 +7724,7 @@ void Actor::MakeAttack()
 	bool critical = criticalroll >= attackRollDiceSides;
 	bool success = critical;
 	int defense = target->GetDefense(damagetype, wi.wflags, this);
-	int rollMod = ReverseToHit ? defense : tohit;
+	int rollMod = luck + (ReverseToHit ? defense : tohit);
 	if (!critical) {
 		// autohit immobile enemies (true for atleast stun, sleep, timestop)
 		if (target->Immobile() || (target->GetStat(IE_STATE_ID) & STATE_SLEEP)) {

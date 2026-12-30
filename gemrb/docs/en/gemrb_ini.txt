@@ -483,6 +483,12 @@ Toggles whether the game expects separate stats for class levels. All but
 IWD2 have to share only 3.
 
 
+LimitedLuck = <bool>
+- - - - - - - - - -
+Set to 1 if luck can't make an attack roll higher than 20 or lower than 1 (all but
+BG1 and PST).
+
+
 LowerLabelText = <bool>
 - - - - - - - - - - - -
 Set to 1 if label text should be converted to lower-case.

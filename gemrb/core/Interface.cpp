@@ -1440,6 +1440,7 @@ static const EnumArray<GFFlags, StringView> game_flags {
 	"BreakableWeapons", // GFFlags::BREAKABLE_WEAPONS
 	"3EdRules", // GFFlags::3ED_RULES
 	"LevelslotPerClass", // GFFlags::LEVELSLOT_PER_CLASS
+	"LimitedLuck", // GFFlags::LIMITED_LUCK
 	"SelectiveMagicRes", // GFFlags::SELECTIVE_MAGIC_RES
 	"HasHideInShadows", // GFFlags::HAS_HIDE_IN_SHADOWS
 	"AreaVisitedVar", // GFFlags::AREA_VISITED_VAR
