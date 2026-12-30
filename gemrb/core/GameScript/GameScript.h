@@ -377,9 +377,12 @@ public:
 
 private: //Internal Functions
 	Script* CacheScript(const ResRef& ResRef, bool AIScript);
-	Holder<ResponseBlock> ReadResponseBlock(DataStream* stream);
-	Holder<ResponseSet> ReadResponseSet(DataStream* stream);
-	Holder<Response> ReadResponse(DataStream* stream);
+	static Holder<Object> DecodeObject(const std::string& line);
+	static Holder<Trigger> ReadTrigger(DataStream* stream);
+	static Holder<Condition> ReadCondition(DataStream* stream);
+	static Holder<ResponseBlock> ReadResponseBlock(DataStream* stream);
+	static Holder<ResponseSet> ReadResponseSet(DataStream* stream);
+	static Holder<Response> ReadResponse(DataStream* stream);
 	static int InParty(Scriptable* Sender, const Trigger* parameters, bool allowdead);
 
 	// Internal variables
@@ -388,6 +391,8 @@ private: //Internal Functions
 	Script* script;
 	size_t lastResponseBlock = -1;
 	int scriptlevel;
+
+	friend class ParseBCSTest;
 
 public: //Script Functions
 	static int ID_Alignment(const Actor* actor, int parameter);

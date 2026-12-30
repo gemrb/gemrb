@@ -45,7 +45,7 @@ static void ParseString(const char*& src, char* tmp)
 	if (*src) src++;
 }
 
-static Holder<Object> DecodeObject(const std::string& line)
+Holder<Object> GameScript::DecodeObject(const std::string& line)
 {
 	const char* cursor = line.c_str();
 
@@ -100,7 +100,7 @@ static Holder<Object> DecodeObject(const std::string& line)
 	return oB;
 }
 
-static Holder<Trigger> ReadTrigger(DataStream* stream)
+Holder<Trigger> GameScript::ReadTrigger(DataStream* stream)
 {
 	std::string line;
 	stream->ReadLine(line);
@@ -140,7 +140,7 @@ static Holder<Trigger> ReadTrigger(DataStream* stream)
 	return tR;
 }
 
-static Holder<Condition> ReadCondition(DataStream* stream)
+Holder<Condition> GameScript::ReadCondition(DataStream* stream)
 {
 	std::string line;
 	stream->ReadLine(line, 10);
@@ -215,8 +215,6 @@ Holder<ResponseSet> GameScript::ReadResponseSet(DataStream* stream)
 	return rS;
 }
 
-// this is the border of the GameScript object (all subsequent functions are library functions)
-// we can't make this a library function, because scriptlevel is set here
 Holder<Response> GameScript::ReadResponse(DataStream* stream)
 {
 	std::string line;
