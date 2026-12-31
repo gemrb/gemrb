@@ -160,6 +160,8 @@ Height=480
 # On some Windows systems, SDL's joystick subsystem initialization can hang
 # for 30+ seconds due to device enumeration issues (e.g. WMI timeouts).
 # If the game takes abnormally long to start, try disabling this.
+# Set this to 2 to only scroll with the right stick, when something else handles
+# the rest of the controller.
 #GamepadSupport=1
 
 # Pointer speed and acceleration factor with thumbstick

@@ -97,6 +97,7 @@ private:
 	void DrawCircleImp(const Point& origin, uint16_t r, const Color& color, BlitFlags flags) override;
 	void ConfigurePointer(int pointerSpeed, int pointerAccel, int deadZoneL, int deadZoneR) override;
 	void ProcessAxisMotion();
+	void ScrollWithStick(float seconds);
 
 public:
 	// static functions for manipulating surfaces

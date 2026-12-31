@@ -113,7 +113,6 @@ private:
 	FormationPoints GetFormationPoints(const Point& origin, const std::vector<Actor*>& actors, float_t angle) const;
 
 	void ApplyKeyScrolling();
-	void Scroll(const Point& amt);
 
 	void HandleContainer(Container* container, Actor* actor);
 	void HandleDoor(Door* door, Actor* actor);
@@ -147,6 +146,7 @@ private:
 	void DumpActorInfo(ActorDump, const Map*) const noexcept;
 
 public:
+	void Scroll(const Point& amt);
 	explicit GameControl(const Region& frame);
 	~GameControl(void) override;
 

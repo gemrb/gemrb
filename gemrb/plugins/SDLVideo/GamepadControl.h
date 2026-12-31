@@ -32,6 +32,11 @@ public:
 	int16_t xAxisRValue = 0;
 	int16_t yAxisRValue = 0;
 
+	// analog scrolling: what's left over from moving by whole pixels and list steps
+	float scrollRestX = 0;
+	float scrollRestY = 0;
+	float scrollRestList = 0;
+
 	bool gamepadScrollRightKeyPressed = false;
 	bool gamepadScrollLeftKeyPressed = false;
 	bool gamepadScrollUpKeyPressed = false;

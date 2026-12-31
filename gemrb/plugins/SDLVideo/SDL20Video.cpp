@@ -788,6 +788,13 @@ int SDL20VideoDriver::GetTouchFingers(TouchEvent::Finger (&fingers)[FINGER_MAX],
 
 bool SDL20VideoDriver::ProcessControllerEvent(const SDL_Event& event)
 {
+	if (core->config.GamepadSupport == 2) {
+		// only the right stick, see ScrollWithStick
+		const bool button = event.type == SDL_CONTROLLERBUTTONDOWN || event.type == SDL_CONTROLLERBUTTONUP;
+		const bool otherAxis = event.type == SDL_CONTROLLERAXISMOTION && event.caxis.axis != SDL_CONTROLLER_AXIS_RIGHTX && event.caxis.axis != SDL_CONTROLLER_AXIS_RIGHTY;
+		if (button || otherAxis) return true;
+	}
+
 	bool processed = true;
 
 	switch (event.type) {
