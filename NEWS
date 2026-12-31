@@ -1,10 +1,16 @@
-GemRB git (ccff24e34):
+GemRB git (851faedb):
   New features:
     - 
+    - support for controller setups that partly emulate mouse and keyboard
 
   Improved features:
     - 
+    - pathfinding
+    - tests
     - bugfixes
+
+  Notes to packagers:
+    - OPENGL_BACKEND now defaults to autodetection
 
 GemRB v0.9.6 (2026-12-27):
   New features:
