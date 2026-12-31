@@ -5702,6 +5702,14 @@ void Actor::Die(Scriptable* killer, bool grantXP)
 	//remove IDLE so the actor gets a chance to die properly
 	InternalFlags &= ~IF_IDLE;
 
+	// instant death doesn't deal damage, so clear the leftover hitpoints ourselves
+	// otherwise the last script run mistakes dead party members for kicked out ones,
+	// eg. bg2 dplayer2.bcs: !InParty(Myself) HPGT(Myself,0) -> SetLeavePartyDialogFile()
+	if ((signed) BaseStats[IE_HITPOINTS] > 0) {
+		BaseStats[IE_HITPOINTS] = 0;
+		Modified[IE_HITPOINTS] = 0;
+	}
+
 	ieDword gore = core->GetDictionary().Get("Gore", 0);
 	if (LastDamageType & DAMAGE_CHUNKING && gore) {
 		ChunkActor(this);
