@@ -2024,19 +2024,44 @@ void Map::RemoveExpiredCorpses()
 	}
 }
 
+// actions aren't saved, so anyone about to escape the area or destroy themselves would be stuck in it
+static bool IsLeavingForGood(const Actor* actor)
+{
+	if (actor->Persistent()) return false;
+	// already destroyed, just not removed yet
+	if (actor->GetInternalFlag() & IF_CLEANUP) return true;
+	// the dying still need to be processed, while the disabled were stopped from leaving
+	if (actor->GetInternalFlag() & IF_REALLYDIED || actor->Immobile()) return false;
+	if (actor->GetStat(IE_STATE_ID) & (STATE_SLEEP | STATE_HELPLESS | STATE_FEEBLE)) return false;
+
+	Holder<Action> action = actor->GetCurrentAction();
+	if (!action) action = actor->GetNextAction();
+	// skip overrides, since they're usually meant for someone else
+	if (!action || action->objects[0]) return false;
+
+	const ActionFunction func = actions[action->actionID];
+	// DestroySelf is also how the escapes end, potentially after a wait
+	if (func == &GameScript::DestroySelf || func == &GameScript::EscapeAreaDestroy) return true;
+	// the variants with an area move the actor there instead
+	// NOTE: escapes to an object are ignored, since looking it up can have side effects
+	return (func == &GameScript::EscapeArea || func == &GameScript::EscapeAreaNoSee) && action->resref0Parameter.IsEmpty();
+}
+
 //before writing the area out, perform some cleanups
 void Map::PurgeArea(bool items)
 {
 	InternalFlags |= IF_JUSTDIED; //area marked for swapping out
 
-	//1. remove dead actors without 'keep corpse' flag
+	//1. remove dead actors without 'keep corpse' flag and those that were just leaving
 	size_t i = actors.size();
 	while (i--) {
 		Actor* ac = actors[i];
+		// check first, since losing the map also clears IF_CLEANUP
+		bool leaving = IsLeavingForGood(ac);
 		//we're going to drop the map from memory so clear the reference
 		ac->SetMap(nullptr);
 
-		if (IsExpiredCorpse(ac)) {
+		if (leaving || IsExpiredCorpse(ac)) {
 			//even if you delete it, be very careful!
 			DeleteActor(i);
 		}
