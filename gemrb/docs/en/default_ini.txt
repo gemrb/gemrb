@@ -13,6 +13,11 @@ korean.ini is encoding used for all Korean versions of games.
 To use e.g. korean.ini for encoding, specify "Encoding=korean" in GemRB.cfg.
 Default is default.ini.
 
+If the default table is missing, Icewind Dale II also checks the Config
+section of Language.ini. CharSet=238 selects Windows-1250 for Central
+European text. An explicit encoding table takes precedence. The names
+CP1250 and WINDOWS-1250 work with the game's bitmap text fonts.
+
 Format
 ------
 

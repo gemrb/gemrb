@@ -1622,6 +1622,16 @@ bool Interface::LoadEncoding()
 
 	DataStream* inifile = gamedata->GetResourceStream(config.Encoding, IE_INI_CLASS_ID, true);
 	if (!inifile) {
+		// The Polish IWD2 TLKs have language ID zero. The configuration
+		// utility's Language.ini still identifies the Windows character set.
+		if (config.Encoding == "default" && HasFeature(GFFlags::RULES_3ED)) {
+			auto language = MakePluginHolder<DataFileMgr>(IE_INI_CLASS_ID);
+			std::unique_ptr<DataStream> file(FileStream::OpenFile(PathJoin(config.GamePath, "Language.ini")));
+			if (file && language->Open(std::move(file)) && language->GetKeyAsInt("Config", "CharSet", 0) == 238) {
+				TLKEncoding.encoding = "CP1250";
+				return true;
+			}
+		}
 		return false;
 	}
 
