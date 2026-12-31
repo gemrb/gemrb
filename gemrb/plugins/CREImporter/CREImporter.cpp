@@ -16,6 +16,7 @@
 
 #include "Logging/Logging.h"
 #include "Scriptable/Actor.h"
+#include "Scriptable/SoundFolder.h"
 
 #include <array>
 #include <cassert>
@@ -635,6 +636,7 @@ static void ReadChrSounds(DataStream& stream, PCStatsStruct& stats, CREVersion v
 	stream.ReadVariable(folder);
 	stats.SoundFolder = StringFromTLK(folder);
 	if (!setFirst) stream.ReadResRef(stats.SoundSet);
+	if (version == CREVersion::V2_2) ResolveSoundFolder(stats);
 }
 
 void CREImporter::ReadChrHeader(Actor* act)

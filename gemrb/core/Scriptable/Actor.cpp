@@ -40,6 +40,7 @@
 #include "GameScript/GSUtils.h" //needed for DisplayStringCore
 #include "GameScript/GameScript.h"
 #include "Scriptable/InfoPoint.h"
+#include "Scriptable/SoundFolder.h"
 #include "System/FileFilters.h"
 
 #include <cmath>
@@ -9262,6 +9263,52 @@ void Actor::SetPortrait(const ResRef& portraitRef, int Which)
 		SmallPortrait.Format("{:.{}}S", SmallPortrait, 7);
 		LargePortrait.Format("{:.{}}M", LargePortrait, 7);
 	}
+}
+
+// IWD2 sound sets use a common prefix followed by a two-digit cue number.
+// Only infer a prefix if the folder contains one unambiguous set.
+static ResRef SoundSetInFolder(const path_t& folder)
+{
+	DirectoryIterator files(folder);
+	ResRef set;
+	for (; files; ++files) {
+		const path_t name = files.GetName();
+		if (name.size() <= 6 || name.size() > ResRef::Size + 6) continue;
+		const size_t end = name.size() - 6;
+		if (stricmp(name.c_str() + end, "01.wav") && stricmp(name.c_str() + end, "01.ogg")) continue;
+		if (files.IsDirectory()) continue;
+		const ResRef prefix(name.substr(0, end));
+		if (set && set != prefix) return {};
+		set = prefix;
+	}
+	return set;
+}
+
+void ResolveSoundFolder(PCStatsStruct& stats)
+{
+	if (!core->HasFeature(GFFlags::RULES_3ED) || !stats.SoundSet || stats.SoundFolder.empty()) return;
+
+	const auto name = MBStringFromString(stats.SoundFolder);
+	if (name == "." || name == ".." || name.find_first_of("/\\") != path_t::npos) return;
+	const auto folder = PathJoin(core->config.GamePath, core->config.GameSoundsPath, name);
+	if (DirExists(folder)) {
+		// Prefer a known folder. Some original CHRs have a mistyped prefix.
+		const ResRef set = SoundSetInFolder(folder);
+		if (set && set != stats.SoundSet) stats.SoundSet = set;
+		return;
+	}
+
+	// Localized releases rename the directories but retain the cue filenames.
+	// Avoid guessing if a mod has installed multiple copies of the same set.
+	auto dirs = core->GetResourceDirectory(DIRECTORY_CHR_SOUNDS);
+	dirs.SetFlags(DirectoryIterator::Directories, true);
+	path_t match;
+	for (; dirs; ++dirs) {
+		if (SoundSetInFolder(dirs.GetFullPath()) != stats.SoundSet) continue;
+		if (!match.empty()) return;
+		match = dirs.GetName();
+	}
+	if (!match.empty()) stats.SoundFolder = StringFromUtf8(match.c_str());
 }
 
 void Actor::SetSoundFolder(const String& soundset) const
