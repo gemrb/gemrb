@@ -114,6 +114,8 @@ struct CoreSettings {
 	std::string PathfinderMainThreadMode = "immediate";
 
 	variables_t vars;
+
+	GEM_EXPORT path_t GameIniPath(const path_t& name) const;
 };
 
 using InterfaceConfig = StringMap<std::string>;

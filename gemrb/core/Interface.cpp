@@ -439,7 +439,7 @@ Interface::Interface(CoreSettings&& cfg)
 		tmp = INIConfig;
 		INIConfig = std::move(gemrbINI);
 	} else {
-		ini_path = PathJoin(config.GamePath, INIConfig);
+		ini_path = config.GameIniPath(INIConfig);
 		Log(MESSAGE, "Core", "Loading original game options from {}", ini_path);
 	}
 	if (!InitializeVarsWithINI(ini_path)) {
@@ -574,7 +574,7 @@ Interface::Interface(CoreSettings&& cfg)
 	if (HasFeature(GFFlags::HAS_PARTY_INI)) {
 		Log(MESSAGE, "Core", "Loading precreated teams setup...");
 		INIparty = MakePluginHolder<DataFileMgr>(IE_INI_CLASS_ID);
-		path_t tINIparty = PathJoin(config.GamePath, "Party.ini");
+		path_t tINIparty = config.GameIniPath("Party.ini");
 		fs = FileStream::OpenFile(tINIparty);
 
 		if (!fs || !INIparty->Open(std::unique_ptr<DataStream> { fs })) {

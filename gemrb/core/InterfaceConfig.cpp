@@ -39,6 +39,16 @@ void SanityCheck(const char* ver)
 	}
 }
 
+path_t CoreSettings::GameIniPath(const path_t& name) const
+{
+	const auto path = PathJoin(GamePath, name);
+	if (GameType != "iwd2" || FileExists(path)) return path;
+
+	// Extracting the GOG installer leaves the original INIs in its support directory.
+	const auto original = PathJoin(GamePath, "__support", "app", name);
+	return FileExists(original) ? original : path;
+}
+
 static InterfaceConfig LoadFromStream(DataStream& cfgStream)
 {
 	InterfaceConfig settings;
