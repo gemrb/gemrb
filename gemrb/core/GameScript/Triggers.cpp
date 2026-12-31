@@ -2625,26 +2625,38 @@ int GameScript::NotStateCheck(Scriptable* Sender, const Trigger* parameters)
 	return 0;
 }
 
+// psts have many users trying to match 0 and they support that
+// iwd2 definitely does not support that
+// how does have a few users, but fixpack takes care of that
 int GameScript::RandomNum(Scriptable* /*Sender*/, const Trigger* parameters)
 {
-	if (parameters->int0Parameter <= 0 || parameters->int1Parameter <= 0) {
+	if (parameters->int0Parameter <= 0) {
 		return 0;
+	}
+	if (core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+		return parameters->int1Parameter == RandomNumValue % std::max(parameters->int0Parameter + 1, 1);
 	}
 	return parameters->int1Parameter - 1 == RandomNumValue % parameters->int0Parameter;
 }
 
 int GameScript::RandomNumGT(Scriptable* /*Sender*/, const Trigger* parameters)
 {
-	if (parameters->int0Parameter <= 0 || parameters->int1Parameter <= 0) {
+	if (parameters->int0Parameter <= 0) {
 		return 0;
+	}
+	if (core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+		return parameters->int1Parameter < RandomNumValue % std::max(parameters->int0Parameter + 1, 1);
 	}
 	return parameters->int1Parameter - 1 < RandomNumValue % parameters->int0Parameter;
 }
 
 int GameScript::RandomNumLT(Scriptable* /*Sender*/, const Trigger* parameters)
 {
-	if (parameters->int0Parameter <= 0 || parameters->int1Parameter <= 0) {
+	if (parameters->int0Parameter <= 0) {
 		return 0;
+	}
+	if (core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+		return parameters->int1Parameter > RandomNumValue % std::max(parameters->int0Parameter + 1, 1);
 	}
 	return parameters->int1Parameter - 1 > RandomNumValue % parameters->int0Parameter;
 }
