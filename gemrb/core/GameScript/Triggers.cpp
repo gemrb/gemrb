@@ -3288,8 +3288,13 @@ int GameScript::AnimState(Scriptable* Sender, const Trigger* parameters)
 }
 
 //this trigger uses hours
+// pst didn't add the half-hour
 int GameScript::Time(Scriptable* /*Sender*/, const Trigger* parameters)
 {
+	if (core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+		return int(core->Time.GetHour(core->GetGame()->GameTime)) == parameters->int0Parameter;
+	}
+
 	int hour = parameters->int0Parameter;
 	if (hour < 0 || hour > 23) return 0;
 
@@ -3300,6 +3305,10 @@ int GameScript::Time(Scriptable* /*Sender*/, const Trigger* parameters)
 //this trigger uses hours
 int GameScript::TimeGT(Scriptable* /*Sender*/, const Trigger* parameters)
 {
+	if (core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+		return int(core->Time.GetHour(core->GetGame()->GameTime)) > parameters->int0Parameter;
+	}
+
 	if (parameters->int0Parameter < 0 || parameters->int0Parameter > 22) return 0;
 
 	return Schedule((0xFFFFFFu << parameters->int0Parameter) & 0x7FFFFFu, core->GetGame()->GameTime);
@@ -3308,6 +3317,10 @@ int GameScript::TimeGT(Scriptable* /*Sender*/, const Trigger* parameters)
 //this trigger uses hours
 int GameScript::TimeLT(Scriptable* /*Sender*/, const Trigger* parameters)
 {
+	if (core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+		return int(core->Time.GetHour(core->GetGame()->GameTime)) < parameters->int0Parameter;
+	}
+
 	if (parameters->int0Parameter < 1 || parameters->int0Parameter > 23) return 0;
 
 	return Schedule((0xFFFFFFu >> (25 - parameters->int0Parameter)) | 1 << 23, core->GetGame()->GameTime);
