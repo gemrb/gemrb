@@ -816,6 +816,21 @@ Path PathFinderScheduler::PerformPathCalculation(const TraversabilityCache::Data
 			InOutCurrentRequest.payload.minDistance,
 			InOutCurrentRequest.payload.pathfindingFlags);
 	}
+
+	if (!foundPath && InOutCurrentRequest.payload.canWaitForActors) {
+		LogDebugPathfinder("WalkTo", "RequestID={} of {}, re-pathing through unbumpable actors",
+				   currentRequestId.GetId(), InOutCurrentRequest.payload.instigatorScriptName);
+		InOutCurrentRequest.payload.pathfindingFlags &= ~static_cast<int>(PF_ACTORS_ARE_BLOCKING);
+		const TraversabilityCache::Data_t nobodyAround(currentTraversabilityCacheSnapshot.size());
+		foundPath = PathFinder::FindPath(
+			nobodyAround,
+			currentTileProps,
+			InOutCurrentRequest.payload.source,
+			InOutCurrentRequest.payload.destination,
+			actorContext,
+			InOutCurrentRequest.payload.minDistance,
+			InOutCurrentRequest.payload.pathfindingFlags);
+	}
 	return foundPath;
 }
 

@@ -93,6 +93,7 @@ struct FindPathRequest {
 	int pathfindingFlags = 0;
 	FindPathRequestType requestType = FindPathRequestType::WalkTo;
 	bool canRePathIgnoringActors = false;
+	bool canWaitForActors = false; // if all else fails, route through actors that can't be bumped either
 	bool blocksSearchMaps = false;
 	bool selfBumpable = true; // whether the actor's own traversability token is 1 rather than 15
 

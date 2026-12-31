@@ -470,7 +470,19 @@ void Movable::DoStep(unsigned int walkScale, ieDword time)
 					   Pos, path.currentStep, path.Size());
 			actorInTheWay->BumpAway(*this, dx, dy);
 		} else {
+			// Party members also get sent up to passages that are blocked for good, so don't let them
+			// wait there for more than a round.
+			if (actor && actor->InParty && requestedGoalDistance == 0 && !core->InCutSceneMode() && blockedTicks >= core->Time.round_size) {
+				LogDebugPathfinder("Movable::DoStep", "{}: BLOCKED ABANDON at Pos={} dest={} after {} ticks, {} at {} is still in the way",
+						   MoveTag(this), Pos, Destination, blockedTicks, actorInTheWay->GetScriptName(), actorInTheWay->Pos);
+				Log(DEBUG, "PathFinder", "Abandoning because the way stayed blocked");
+				ClearPath(true);
+				ReleaseCurrentAction(); // otherwise MoveToPoint and others that keep retrying will loop
+				NewOrientation = Orientation;
+				return;
+			}
 			Backoff();
+			blockedTicks += randomBackoff;
 			LogDebugPathfinder("Movable::DoStep", "{}: backing off for {} ticks, {} at {} blocks me at {} (step {}/{}, dest={} "
 							      "distToDest={} requestedDist={} iCanBump={} blockerBumpable={} lastNode={} nearStep={})",
 					   MoveTag(this), randomBackoff, actorInTheWay->GetScriptName(), actorInTheWay->Pos,
@@ -493,6 +505,19 @@ void Movable::DoStep(unsigned int walkScale, ieDword time)
 		wallFaceAt(loX, loY + 1) && wallFaceAt(loX + 1, loY + 1);
 	const Point wallProbe(loX, loY);
 	if (blocksSearch && !core->InCutSceneMode() && insideAWall) {
+		// The path can be outdated (a door closed, we got bumped off it), so first try a new one
+		// from here: Map::UpdateScripts calls NewPath() once the backoff runs out. The number of
+		// tries is limited, since the new path may lead to the same spot.
+		constexpr int MAX_WALL_TRIES = 3;
+		if (actor && wallTries < MAX_WALL_TRIES) {
+			++wallTries;
+			Backoff();
+			LogDebugPathfinder("Movable::DoStep", "{}: WALL RETRY {}/{} at Pos={} probe={} stepTarget={} step {}/{} dest={}, "
+							      "re-pathing in {} ticks",
+					   MoveTag(this), wallTries, MAX_WALL_TRIES, Pos, wallProbe, nmptStep,
+					   path.currentStep, path.Size(), Destination, randomBackoff);
+			return;
+		}
 		LogDebugPathfinder("Movable::DoStep", "{}: WALL ABANDON at Pos={} SM={} probe={} probeFlags={} stepTarget={} "
 						      "delta=({},{}) step {}/{} dest={} bumped={} probeRadiusFlags={} posFlags={} "
 						      "distToDest={} requestedDist={} releasingActionID={}",
@@ -517,6 +542,7 @@ void Movable::DoStep(unsigned int walkScale, ieDword time)
 	}
 	SetPos(nextPos);
 	oldPos = Pos;
+	blockedTicks = 0;
 	if (actor && blocksSearch) {
 		auto flag = actor->IsInExtendedParty() ? PathMapFlags::PC : PathMapFlags::NPC;
 		area->tileProps.PaintSearchMap(SMPos, circleSize, flag);
@@ -644,9 +670,13 @@ void Movable::ScheduleFindPath(
 	// actor's own footprint so a co-occupant cannot be masked by it
 	const bool selfBumpable = !self || self->ValidTarget(GA_ONLY_BUMPABLE);
 	bool canRePathIgnoringActors = false;
+	bool canWaitForActors = false;
 	int pathfindingFlags = PF_SIGHT | InOptionalAdditionalFlags;
 	if (InRequestType == FindPathRequestType::WalkTo) {
 		canRePathIgnoringActors = self && self->ValidTarget(GA_CAN_BUMP);
+		// When the player sends someone through a passage that is blocked by an actor we can't bump
+		// (nobody can be bumped in combat or while walking), go there and wait a while for it to clear.
+		canWaitForActors = self && self->InParty && InMinDistance == 0 && !core->InCutSceneMode();
 		pathfindingFlags |= PF_ACTORS_ARE_BLOCKING;
 	}
 
@@ -672,6 +702,7 @@ void Movable::ScheduleFindPath(
 		canRePathIgnoringActors,
 		BlocksSearchMap(),
 		selfBumpable);
+	pathfindingRequest.canWaitForActors = canWaitForActors;
 
 	// note appropriate movement state and submit the request
 	SetMovementState(MovementState::FindPathScheduled);
@@ -809,6 +840,10 @@ void Movable::WalkTo(const Point& Des, int distance, FindPathRequestType InReque
 	const Actor* actor = Scriptable::As<Actor>(this);
 
 	prevTicks = Ticks;
+	if (Destination != Des) {
+		wallTries = 0;
+		blockedTicks = 0;
+	}
 	Destination = Des;
 	if (pathAbandoned) {
 		LogDebugPathfinder("Movable::WalkTo", "{}: refusing dest={} minDist={}, path was abandoned last step (at {}, dist={}, "
@@ -944,6 +979,8 @@ void Movable::ClearPath(bool resetDestination)
 		// make sure ClearPath doesn't screw Destination (in the rare cases Destination
 		// is set before ClearPath
 		Destination = Pos;
+		wallTries = 0;
+		blockedTicks = 0;
 
 		if (StanceID == IE_ANI_WALK || StanceID == IE_ANI_RUN) {
 			SetStanceDirect(IE_ANI_AWAKE);

@@ -300,6 +300,7 @@ TEST_F(MovementTest, StopsAgainstAWallFaceRatherThanWalkingIntoIt)
 	const Point goal = drawn.End();
 	ASSERT_FALSE(PathFinder::IsWalkableTo(drawn.Props(), start, goal, true, actor->circleSize));
 
+	actor->Destination = goal;
 	Path path;
 	path.AppendStep({ goal, GetOrient(start, goal), false });
 	FindPathRequest request;
@@ -322,6 +323,34 @@ TEST_F(MovementTest, StopsAgainstAWallFaceRatherThanWalkingIntoIt)
 	EXPECT_TRUE(bool(PathFinder::GetBlockedTile(drawn.Props(), SearchmapPoint(under.x + 1, under.y)) & PathMapFlags::SIDEWALL))
 		<< "it should have walked up to the wall face, not stopped short of it at ("
 		<< actor->Pos.x << ',' << actor->Pos.y << ')';
+}
+
+// Same, but this time there is a way around: an outdated path into a wall is no reason to give up.
+TEST_F(MovementTest, FindsANewPathWhenTheOldOneRunsIntoAWall)
+{
+	const TestGameMap live {
+		"###############",
+		"#.............#",
+		"#....#####....#",
+		"#1...#####..E.#",
+		"#....#####....#",
+		"#.............#",
+		"###############"
+	};
+	Actor* actor = live.ActorOf(0);
+	ASSERT_NE(actor, nullptr);
+	const Point goal = live.Drawing().End();
+
+	actor->Destination = goal;
+	Path path;
+	path.AppendStep({ goal, GetOrient(actor->Pos, goal), false });
+	FindPathRequest request;
+	request.requestType = FindPathRequestType::WalkTo;
+	request.destination = goal;
+	actor->OnPathCalculated(std::move(path), request);
+
+	WalkUntilStopped(live, actor);
+	EXPECT_EQ(SearchmapPoint(actor->Pos), SearchmapPoint(goal)) << "stopped at (" << actor->Pos.x << ',' << actor->Pos.y << ')';
 }
 
 // BG1's AR0146: open floor one tile from a staircase of wall faces. The route from '2' to E is a
@@ -650,6 +679,9 @@ TEST_F(TraversabilityLiveTest, LiveCacheTreatsAMovingActorAsAlwaysBlocking)
 	}
 	ASSERT_TRUE(blocker->IsInMovingStance());
 
+	// a party member would follow the blocker instead of giving up
+	walker->InParty = 0;
+
 	// the walker asks for the same corridor; its request drives the cache update, and the walking
 	// blocker has to read as solid, so there is no way through for it either
 	walker->WalkTo(to, 0, 0);
@@ -720,6 +752,44 @@ TEST_F(TraversabilityLiveTest, IsOverConsistentFromEveryPixelOfItsTiles)
 			test.y = top.y + oy * SEARCHMAP_TILE_HEIGHT / 2 - (oy ? 0 : 1);
 			if (test == center) continue;
 			checkFromPixels(top, test, true);
+		}
+	}
+}
+
+static void ExpectFootprintMatchesCollisionTest(const TestSearchMap& drawn, const Actor* actor)
+{
+	const auto footprint = ComputeActorFootprint(actor->Pos, actor->circleSize, drawn.Width(), drawn.Height());
+	for (int y = 0; y < drawn.Height(); ++y) {
+		for (int x = 0; x < drawn.Width(); ++x) {
+			const SearchmapPoint tile(x, y);
+			const bool inside = x >= footprint.firstX && x <= footprint.lastX && y >= footprint.firstY && y <= footprint.lastY;
+			EXPECT_EQ(inside && footprint.covers(tile), actor->IsOver(tile.ToNavmapCenter()))
+				<< "size " << actor->circleSize << " at " << actor->Pos.x << ',' << actor->Pos.y << ", tile " << x << ',' << y;
+		}
+	}
+}
+
+// The pathfinder and the collision test have to agree on the tiles an actor covers, wherever in its
+// tile it stands. If they don't, a walker keeps getting the same path into a solid actor forever.
+TEST_F(TraversabilityLiveTest, FootprintMatchesTheCollisionTestFromEveryPixelOfTheTile)
+{
+	const TestGameMap live {
+		".......",
+		".......",
+		".......",
+		".1...2.",
+		".......",
+		".......",
+		"......."
+	};
+	const TestSearchMap& drawn = live.Drawing();
+	for (size_t i = 0; i < live.ActorCount(); ++i) {
+		Actor* actor = live.ActorOf(i);
+		ASSERT_NE(actor, nullptr);
+		const Point origin = actor->SMPos.ToNavmapOrigin();
+		for (int pixel = 0; pixel < SEARCHMAP_TILE_WIDTH * SEARCHMAP_TILE_HEIGHT; ++pixel) {
+			actor->SetPos(origin + Point(pixel % SEARCHMAP_TILE_WIDTH, pixel / SEARCHMAP_TILE_WIDTH));
+			ExpectFootprintMatchesCollisionTest(drawn, actor);
 		}
 	}
 }
@@ -936,6 +1006,62 @@ TEST_F(BumpTest, CantBumpIfNoSpace)
 	}
 	EXPECT_TRUE(anybodyMoved) << "the walker must actually shove the bumpable crowd aside";
 	EXPECT_NE(pc->Pos, goal) << "the walker should not reach the goal";
+}
+
+// A doorway with somebody in it we can't push: walk up to it, wait and go on once it is free.
+TEST_F(BumpTest, WaitsForABlockedPassageToClear)
+{
+	TestGameMap live {
+		"###########",
+		"#....#....#",
+		"#1...a...E#",
+		"#....#....#",
+		"###########"
+	};
+	Actor* pc = PcOf(live);
+	std::vector<Point> home;
+	std::vector<Actor*> crowd = CrowdOf(live, home, 1, EA_ENEMY);
+
+	const Point goal = live.Drawing().End();
+	const Point start = pc->Pos;
+	pc->WalkTo(goal, 0, 0);
+	// enough to get there, but not to give up
+	TestGameLoop::RunFrames(int(core->Time.round_size) * 2 / 3);
+	EXPECT_TRUE(pc->InMove()) << "the walker must not forget its order";
+	EXPECT_GT(pc->Pos.x, start.x) << "the walker should wait at the passage";
+	EXPECT_LT(pc->Pos.x, crowd[0]->Pos.x) << "the walker must not walk through the blocker";
+
+	crowd[0]->SetPosition(SearchmapPoint(8, 1).ToNavmapCenter(), false);
+	for (int frame = 0; frame < 400 && pc->InMove(); ++frame) {
+		TestGameLoop::RunFrame();
+	}
+	EXPECT_EQ(pc->Pos, goal);
+}
+
+// Same doorway, but it never clears: get as close as possible, then give up.
+TEST_F(BumpTest, GivesUpOnAPassageThatStaysBlocked)
+{
+	TestGameMap live {
+		"###########",
+		"#....#....#",
+		"#1...a...E#",
+		"#....#....#",
+		"###########"
+	};
+	Actor* pc = PcOf(live);
+	std::vector<Point> home;
+	std::vector<Actor*> crowd = CrowdOf(live, home, 1, EA_ENEMY);
+
+	const Point start = pc->Pos;
+	pc->WalkTo(live.Drawing().End(), 0, 0);
+	// a round of waiting, plus some time to get there
+	const int budget = int(core->Time.round_size) * 2;
+	for (int frame = 0; frame < budget && pc->InMove(); ++frame) {
+		TestGameLoop::RunFrame();
+	}
+	EXPECT_FALSE(pc->InMove()) << "the walker must not wait for much longer than a round";
+	EXPECT_GT(pc->Pos.x, start.x) << "the walker should get close first";
+	EXPECT_LT(pc->Pos.x, crowd[0]->Pos.x) << "the walker must not walk through the blocker";
 }
 
 // Bumpable: the walker shoulders through the half-circle. Every NPC the walker touches has to

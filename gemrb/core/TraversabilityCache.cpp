@@ -33,8 +33,12 @@ namespace {
 }
 
 // Returns the tiles whose centre can fall inside the actor's pixel footprint, clamped to the map.
-TraversabilityCache::ActorFootprint ComputeActorFootprint(const Point& pos, int circleSize, int mapWidth, int mapHeight)
+TraversabilityCache::ActorFootprint ComputeActorFootprint(const Point& actorPos, int circleSize, int mapWidth, int mapHeight)
 {
+	// Movement tests collisions against the centre of the actor's tile (see Selectable::IsOver), so
+	// the footprint has to be centred there too. Centred on the exact pixel, it could miss a tile
+	// the collision test refuses, and the walker would get the same unwalkable path on every retry.
+	const Point pos = SearchmapPoint(actorPos).ToNavmapCenter();
 	const int baseSize = Selectable::CircleSize2Radius(circleSize);
 	const int halfW = baseSize * 4;
 	const int halfH = baseSize * 3;
