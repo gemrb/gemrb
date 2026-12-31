@@ -2524,7 +2524,7 @@ int GameScript::Morale(Scriptable* Sender, const Trigger* parameters)
 		return 0;
 	}
 
-	bool matched = (signed) actor->GetStat(IE_MORALEBREAK) == parameters->int0Parameter;
+	bool matched = (signed) actor->GetStat(IE_MORALE) == parameters->int0Parameter;
 	if (matched) {
 		Sender->SetLastTrigger(trigger_morale, actor->GetGlobalID());
 	}
@@ -2539,7 +2539,7 @@ int GameScript::MoraleGT(Scriptable* Sender, const Trigger* parameters)
 		return 0;
 	}
 
-	bool matched = (signed) actor->GetStat(IE_MORALEBREAK) > parameters->int0Parameter;
+	bool matched = (signed) actor->GetStat(IE_MORALE) > parameters->int0Parameter;
 	if (matched) {
 		Sender->SetLastTrigger(trigger_morale, actor->GetGlobalID());
 	}
@@ -2554,7 +2554,7 @@ int GameScript::MoraleLT(Scriptable* Sender, const Trigger* parameters)
 		return 0;
 	}
 
-	bool matched = (signed) actor->GetStat(IE_MORALEBREAK) < parameters->int0Parameter;
+	bool matched = (signed) actor->GetStat(IE_MORALE) < parameters->int0Parameter;
 	if (matched) {
 		Sender->SetLastTrigger(trigger_morale, actor->GetGlobalID());
 	}
