@@ -64,6 +64,7 @@ def OpenEndMessageWindow ():
 	Button.SetText (9371)
 	Button.OnPress (CloseContinueWindow)
 	Button.MakeDefault(True)
+	Button.SetAltHotKey (" ")
 	ContinueWindow.Focus()
 
 def OpenContinueMessageWindow ():
@@ -74,6 +75,7 @@ def OpenContinueMessageWindow ():
 	Button.SetText (9372)
 	Button.OnPress (CloseContinueWindow)
 	Button.MakeDefault(True)
+	Button.SetAltHotKey (" ")
 	ContinueWindow.Focus()
 
 def DeathWindowPlot():

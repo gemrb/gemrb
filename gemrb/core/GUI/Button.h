@@ -147,6 +147,8 @@ public:
 	void SetPushOffset(int x, int y);
 
 	bool SetHotKey(KeyboardKey key, short mod = 0, bool global = false);
+	/** A second, always global and unmodified hotkey, eg. for temporary bindings; 0 clears it */
+	bool SetAltHotKey(KeyboardKey key);
 	//KeyboardKey GetHotKey() { return hotKey.key; }
 
 private: // Private attributes
@@ -186,8 +188,10 @@ private: // Private attributes
 			return key != '\0';
 		}
 	} hotKey;
+	HotKey altHotKey;
 
 	void UnregisterHotKey();
+	void UnregisterAltHotKey();
 
 	bool HandleHotKey(const Event&);
 	bool HitTest(const Point&) const override;

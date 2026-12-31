@@ -328,6 +328,7 @@ class GButton(GControl):
 		'SetBorder': _GemRB.Button_SetBorder,
 		'EnableBorder': _GemRB.Button_EnableBorder,
 		'SetHotKey': _GemRB.Button_SetHotKey,
+		'SetAltHotKey': _GemRB.Button_SetAltHotKey,
 		'SetAnchor': _GemRB.Button_SetAnchor,
 		'SetPushOffset': _GemRB.Button_SetPushOffset,
 		'SetState': _GemRB.Button_SetState,

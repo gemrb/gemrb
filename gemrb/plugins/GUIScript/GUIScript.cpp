@@ -2929,6 +2929,42 @@ static PyObject* GemRB_WorldMap_GetDestinationArea(PyObject* self, PyObject* arg
 	return dict;
 }
 
+PyDoc_STRVAR(GemRB_Button_SetAltHotKey__doc,
+	     "===== Button_SetAltHotKey =====\n\
+\n\
+**Metaclass Prototype:** SetAltHotKey(char)\n\
+\n\
+**Description:** Binds a second, global and unmodified keyboard key to the button,\n\
+independently of SetHotKey. Meant for temporary bindings.\n\
+If None is passed as the key, the binding is cleared.\n\
+\n\
+**Parameters:**\n\
+ * char - key to bind or None\n\
+\n\
+**Return value:** N/A\n\
+\n\
+**See also:** [Button_SetHotKey](Button_SetHotKey.md)");
+
+static PyObject* GemRB_Button_SetAltHotKey(PyObject* self, PyObject* args)
+{
+	PyObject* key = nullptr;
+	PARSE_ARGS(args, "OO", &self, &key);
+
+	Button* btn = GetView<Button>(self);
+	ABORT_IF_NULL(btn);
+
+	unsigned char hotkey = 0;
+	if (key != Py_None) {
+		if (!PyObject_TypeCheck(key, &PyUnicode_Type) || PyUnicode_GetLength(key) != 1) {
+			return RuntimeError("SetAltHotKey expects a single character or None.");
+		}
+		hotkey = static_cast<unsigned char>(PyUnicode_ReadChar(key, 0));
+	}
+	btn->SetAltHotKey(hotkey);
+
+	Py_RETURN_NONE;
+}
+
 PyDoc_STRVAR(GemRB_Button_SetHotKey__doc,
 	     "===== Button_SetHotKey =====\n\
 \n\
@@ -13076,6 +13112,7 @@ static PyMethodDef GemRBInternalMethods[] = {
 	METHOD(Button_SetAnchor, METH_VARARGS),
 	METHOD(Button_SetAnimation, METH_VARARGS),
 	METHOD(Button_SetBorder, METH_VARARGS),
+	METHOD(Button_SetAltHotKey, METH_VARARGS),
 	METHOD(Button_SetHotKey, METH_VARARGS),
 	METHOD(Button_SetItemIcon, METH_VARARGS),
 	METHOD(Button_SetOverlay, METH_VARARGS),

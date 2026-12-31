@@ -37,6 +37,7 @@ def DialogStarted ():
 def DialogEnded ():
 	Button = MessageWindow.MWindow.GetControl (0)
 	Button.MakeDefault(True)
+	Button.SetAltHotKey (None) # space should pause again
 	Button.SetDisabled(False)
 	Button.SetText (28082)
 	Button.SetFlags (IE_GUI_BUTTON_NO_IMAGE, OP_NAND)
@@ -57,6 +58,7 @@ def OpenEndMessageWindow ():
 	Button.SetText (34602)
 	Button.OnPress (CloseContinueWindow)
 	Button.MakeDefault(True)
+	Button.SetAltHotKey (" ")
 	Button.SetDisabled(False)
 
 def OpenContinueMessageWindow ():
@@ -65,6 +67,7 @@ def OpenContinueMessageWindow ():
 	Button.SetText (34603)
 	Button.OnPress (CloseContinueWindow)
 	Button.MakeDefault(True)
+	Button.SetAltHotKey (" ")
 	Button.SetDisabled(False)
 
 last_formation = None
