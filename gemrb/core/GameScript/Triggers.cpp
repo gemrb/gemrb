@@ -2618,7 +2618,7 @@ int GameScript::NotStateCheck(Scriptable* Sender, const Trigger* parameters)
 		return 0;
 	}
 
-	if (actor->GetStat(IE_STATE_ID) & ~parameters->int0Parameter) {
+	if (!(actor->GetStat(IE_STATE_ID) & parameters->int0Parameter)) {
 		Sender->SetLastTrigger(trigger_statecheck, tar->GetGlobalID());
 		return 1;
 	}
