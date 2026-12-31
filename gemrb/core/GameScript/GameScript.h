@@ -1460,6 +1460,8 @@ public: //Script Functions
 GEM_EXPORT Holder<Action> GenerateAction(std::string String);
 GEM_EXPORT Holder<Action> GenerateActionDirect(std::string string, const Scriptable* object);
 GEM_EXPORT Holder<Trigger> GenerateTrigger(std::string string);
+GEM_EXPORT Holder<Condition> GenerateCondition(const char* text);
+GEM_EXPORT std::vector<Holder<Action>> GenerateActions(const char* text);
 
 void InitializeIEScript();
 

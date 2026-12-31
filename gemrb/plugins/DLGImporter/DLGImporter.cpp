@@ -126,30 +126,6 @@ Holder<DialogTransition> DLGImporter::GetTransition(unsigned int index) const
 	return MakeHolder<DialogTransition>(std::move(dt));
 }
 
-static std::vector<std::string> GetStrings(const char* string, unsigned int& count);
-
-Holder<Condition> DLGImporter::GetCondition(const char* string) const
-{
-	unsigned int count;
-	auto lines = GetStrings(string, count);
-	Condition condition;
-	Holder<Object> nextTriggerObject;
-	for (size_t i = 0; i < count; ++i) {
-		Holder<Trigger> trigger = GenerateTrigger(lines[i]);
-		if (!trigger) {
-			Log(WARNING, "DLGImporter", "Can't compile trigger: {}", lines[i]);
-			// a pending NextTriggerObject belonged to the dropped trigger
-			nextTriggerObject = nullptr;
-		} else {
-			condition.AddTrigger(std::move(trigger), nextTriggerObject);
-		}
-	}
-	if (nextTriggerObject) {
-		Log(WARNING, "DLGImporter", "Condition ends with NextTriggerObject, ignoring it.");
-	}
-	return MakeHolder<Condition>(std::move(condition));
-}
-
 Holder<Condition> DLGImporter::GetStateTrigger(unsigned int index) const
 {
 	if ((signed) index == -1) index = 0;
@@ -172,7 +148,7 @@ Holder<Condition> DLGImporter::GetStateTrigger(unsigned int index) const
 	char* string = (char*) malloc(Length + 1);
 	str->Read(string, Length);
 	string[Length] = 0;
-	auto condition = GetCondition(string);
+	auto condition = GenerateCondition(string);
 	free(string);
 	return condition;
 }
@@ -191,7 +167,7 @@ Holder<Condition> DLGImporter::GetTransitionTrigger(unsigned int index) const
 	char* string = (char*) malloc(Length + 1);
 	str->Read(string, Length);
 	string[Length] = 0;
-	auto condition = GetCondition(string);
+	auto condition = GenerateCondition(string);
 	free(string);
 	return condition;
 }
@@ -210,155 +186,9 @@ std::vector<Holder<Action>> DLGImporter::GetAction(unsigned int index) const
 	char* string = (char*) malloc(Length + 1);
 	str->Read(string, Length);
 	string[Length] = 0;
-	unsigned int count;
-	auto lines = GetStrings(string, count);
-	std::vector<Holder<Action>> actions;
-	for (size_t i = 0; i < count; ++i) {
-		auto action = GenerateAction(lines[i]);
-		if (!action) {
-			Log(WARNING, "DLGImporter", "Can't compile action: {}", lines[i]);
-		} else {
-			actions.push_back(std::move(action));
-		}
-	}
+	auto actions = GenerateActions(string);
 	free(string);
 	return actions;
-}
-
-static int GetActionLength(const char* string)
-{
-	int i;
-	int level = 0;
-	bool quotes = true;
-	const char* poi = string;
-
-	for (i = 0; *poi; i++) {
-		switch (*poi++) {
-			case '"':
-				quotes = !quotes;
-				break;
-			case '(':
-				if (quotes) {
-					level++;
-				}
-				break;
-			case ')':
-				if (quotes && level) {
-					level--;
-					if (level == 0) {
-						return i + 1;
-					}
-				}
-				break;
-			case '\r':
-			case '\n':
-				// force reset on newline if quotes are open
-				if (!quotes) return i;
-				break;
-			default:
-				break;
-		}
-	}
-	return i;
-}
-
-#define MyIsSpace(c) (((c) == ' ') || ((c) == '\n') || ((c) == '\r'))
-
-/* this function will break up faulty script strings that lack the CRLF
-   between commands, common in PST dialog */
-/* misc test cases (just examples, there are more):
-     pst's FORGE.DLG (trigger split across two lines),
-     bg2's SAHIMP02.DLG (missing quotemark in string),
-     bg2's QUAYLE.DLG (missing closing bracket) */
-static std::vector<std::string> GetStrings(const char* string, unsigned int& count)
-{
-	int level = 0;
-	bool quotes = true;
-	bool ignore = false;
-	const char* poi = string;
-
-	count = 0;
-	while (*poi) {
-		switch (*poi++) {
-			case '/':
-				if (*poi == '/') {
-					poi++;
-					ignore = true;
-				}
-				break;
-			case '"':
-				quotes = !quotes;
-				break;
-			case '(':
-				if (quotes) {
-					level++;
-				}
-				break;
-			case ')':
-				if (quotes && level) {
-					level--;
-					if (level == 0) {
-						if (!ignore) {
-							count++;
-						}
-						ignore = false;
-					}
-				}
-				break;
-			case '\r':
-			case '\n':
-				// force reset on newline if quotes are open, or we had a comment
-				if (!quotes || ignore) {
-					level = 0;
-					quotes = true;
-					ignore = false;
-					count++;
-				}
-				break;
-			default:
-				break;
-		}
-	}
-	if (!count) {
-		return {};
-	}
-
-	std::vector<std::string> strings;
-	strings.resize(count);
-	if (strings.empty()) {
-		count = 0;
-		return strings;
-	}
-	poi = string;
-	for (int i = 0; i < (int) count; i++) {
-		while (MyIsSpace(*poi))
-			poi++;
-		// pst/dmebbeth.dlg: CheckStatGT (Protagonist, 13., INT)
-		if (*poi == '.' && *(poi + 1) == ',') {
-			poi++;
-		}
-		// pst/d300mer8.dlg: TransformPartyItem("Tankard", "TankardF",1,0,0);\r\nSetGlobal("Mebbeth_Quest","GLOBAL",10)
-		if (!strncmp(poi, ";\r\nSetGlobal", 12)) {
-			poi++;
-		}
-		int len = GetActionLength(poi);
-		if ((*poi == '/') && (*(poi + 1) == '/')) {
-			poi += len;
-			i--;
-			continue;
-		}
-		strings[i].resize(len + 1);
-		int j;
-		for (j = 0; len; poi++, len--) {
-			if (isspace(*poi))
-				continue;
-			if (*poi == '.' && *(poi + 1) == ',')
-				continue;
-			strings[i][j++] = *poi;
-		}
-		strings[i][j] = 0;
-	}
-	return strings;
 }
 
 #include "plugindef.h"

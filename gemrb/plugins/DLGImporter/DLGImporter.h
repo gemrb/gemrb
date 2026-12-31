@@ -28,7 +28,6 @@ public:
 	DLGImporter() noexcept = default;
 
 	Holder<Dialog> GetDialog() const override;
-	Holder<Condition> GetCondition(const char* string) const override;
 
 private:
 	bool Import(DataStream* stream) override;
