@@ -2777,6 +2777,13 @@ void GameControl::ChangeMap(const Actor* pc, bool forced)
 			game->LastMasterArea = oldMaster;
 		}
 
+		// reveal the surroundings immediately, since a script could start a dialog before the next
+		// regular fog update, which would then be frozen and leave the area black (eg. bg2 ar1606)
+		Map* area = game->GetCurrentArea();
+		if (!forced && area) {
+			area->UpdateFog();
+		}
+
 		if (!core->InCutSceneMode()) {
 			// don't interfere with any scripted moves of the viewport
 			// checking core->timer->ViewportIsMoving() is not enough
