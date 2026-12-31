@@ -1,3 +1,4 @@
+0x0022 TimerExpired(I:ID*)
 0x0036 OnCreation()
 0x004C Entered(O:Object*)
 0x400F Global(S:Name*,S:Area*,I:Value*)
