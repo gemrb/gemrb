@@ -159,6 +159,8 @@ jobs:
         mkdir build && cd build
         cmake --version
         cmake .. -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DSTATIC_LINK=1 -DAPPIMAGE=1 -DUSE_TESTS=ON
+        # Reconfiguring must not append a second copy of each static plugin.
+        cmake ..
 
     - name: Compiler cache (sccache)
       uses: actions/cache@v5
@@ -189,6 +191,7 @@ jobs:
       run: |
         cd build
         xvfb-run ./run-or-dump.sh
+        xvfb-run -a ctest --output-on-failure -R '^Test_gemrb_core$'
 
     - name: Prepare AppImage
       run: |

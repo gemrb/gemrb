@@ -2,6 +2,12 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+# ADD_GEMRB_PLUGIN appends each static target to a cache entry.
+# Rebuild the list on each configure so each archive is linked only once.
+IF (STATIC_LINK)
+	UNSET(plugins CACHE)
+ENDIF()
+
 ADD_SUBDIRECTORY( 2DAImporter )
 ADD_SUBDIRECTORY( ACMReader )
 ADD_SUBDIRECTORY( AREImporter )
