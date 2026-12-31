@@ -498,7 +498,15 @@ Scriptable* DialogHandler::GetTarget() const
 
 Actor* DialogHandler::GetSpeaker() const
 {
-	return GetLocalActorByGlobalID(speakerID);
+	Actor* speaker = GetLocalActorByGlobalID(speakerID);
+	if (speaker || !speakerID) return speaker;
+
+	// scripts can start a dialog with the protagonist, even if only other party members
+	// are present, so they don't need to be in the same area (eg. bg2 ppgirl in ar1606)
+	const Game* game = core->GetGame();
+	if (!game) return nullptr;
+	speaker = game->GetActorByGlobalID(speakerID);
+	return speaker && speaker->InParty ? speaker : nullptr;
 }
 
 bool DialogHandler::IsSpeaker(const Scriptable* scr) const
