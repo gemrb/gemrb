@@ -448,6 +448,52 @@ TEST_F(ParseTextTest, SkipsCommentedOutCommands)
 	EXPECT_EQ(TriggerIDs("True()\r\n//NumTimesTalkedTo(3)\r\nOnCreation()"), IDs({ 0x23, 0x36 }));
 	EXPECT_EQ(ActionIDs("//ActionOverride(\"Imoen\",Wait(3))\r\n//Wait(3)\r\nRandomWalk()"), IDs({ 85 }));
 }
+
+TEST_F(ParseTextTest, CommentsEndWithTheirLine)
+{
+	const IDs both { 0x23, 0x36 };
+	for (const char* comment : { "//", "// foo", "// foo (bar", "// foo) bar", "// foo \"bar", "// foo \"bar\"", "// see (1) and (2)",
+				     "\t// foo", "//NumTimesTalkedTo(3) foo", "//NumTimesTalkedTo(3) (foo", "//NumTimesTalkedTo(3) NumTimesTalkedTo(5)" }) {
+		const std::string text = comment;
+		EXPECT_EQ(TriggerIDs((text + "\r\nTrue()\r\nOnCreation()").c_str()), both) << text;
+		EXPECT_EQ(TriggerIDs(("True()\r\n" + text + "\r\nOnCreation()").c_str()), both) << text;
+		EXPECT_EQ(TriggerIDs(("True() " + text + "\r\nOnCreation()").c_str()), both) << text;
+		EXPECT_EQ(TriggerIDs(("True()\r\nOnCreation()" + text).c_str()), both) << text;
+	}
+}
+
+TEST_F(ParseTextTest, CommentsAfterMissingQuote)
+{
+	// bg2's sahimp02.dlg has both
+	auto ids = ActionIDs("StartCutScene(\"Foo)\r\n// foo\r\nRandomWalk()\r\nWait(5)");
+	ASSERT_GE(ids.size(), 2U);
+	EXPECT_EQ(IDs(ids.end() - 2, ids.end()), IDs({ 85, 63 }));
+}
+
+TEST_F(ParseTextTest, CommentsInsideCommands)
+{
+	auto condition = GenerateCondition("Global(\"Foo\", // (note\r\n\"GLOBAL\",2) // \"\r\nTrue()");
+	ASSERT_EQ(condition->triggers.size(), 2U);
+	EXPECT_STREQ(condition->triggers[0]->string0Parameter.c_str(), "globalfoo");
+	EXPECT_EQ(condition->triggers[0]->int0Parameter, 2);
+	EXPECT_EQ(condition->triggers[1]->triggerID, 0x23);
+}
+
+TEST_F(ParseTextTest, CommentsKeepNextTriggerObject)
+{
+	auto condition = GenerateCondition("NextTriggerObject(Player1)\r\n// see (1) and (2)\r\nTrue()");
+	ASSERT_EQ(condition->triggers.size(), 1U);
+	ASSERT_NE(condition->triggers[0]->senderObject, nullptr);
+	EXPECT_EQ(condition->triggers[0]->senderObject->objectFilters[0], PLAYER1);
+}
+
+TEST_F(ParseTextTest, SlashesInStringsAreNotComments)
+{
+	auto actions = GenerateActions("SetGlobal(\"Foo//\",\"GLOBAL\",2)\r\nRandomWalk()");
+	ASSERT_EQ(actions.size(), 2U);
+	EXPECT_STREQ(actions[0]->string0Parameter.c_str(), "globalfoo//");
+	EXPECT_EQ(actions[1]->actionID, 85);
+}
 }
 
 #endif

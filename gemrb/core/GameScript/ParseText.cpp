@@ -592,28 +592,43 @@ static int GetActionLength(const char* string)
 
 #define MyIsSpace(c) (((c) == ' ') || ((c) == '\n') || ((c) == '\r'))
 
+// comments run to the end of their line, unless they are in quotes
+static std::string RemoveComments(const char* text)
+{
+	std::string result;
+	bool quoted = false;
+	for (const char* c = text; *c; c++) {
+		if (*c == '\r' || *c == '\n') {
+			// a missing quote only affects its line, same as in GetStrings
+			quoted = false;
+		} else if (*c == '"') {
+			quoted = !quoted;
+		} else if (!quoted && c[0] == '/' && c[1] == '/') {
+			c += strcspn(c, "\r\n");
+			if (!*c) break;
+		}
+		result += *c;
+	}
+	return result;
+}
+
 /* this function will break up faulty script strings that lack the CRLF
    between commands, common in PST dialog */
 /* misc test cases (just examples, there are more):
      pst's FORGE.DLG (trigger split across two lines),
      bg2's SAHIMP02.DLG (missing quotemark in string),
      bg2's QUAYLE.DLG (missing closing bracket) */
-static std::vector<std::string> GetStrings(const char* string, unsigned int& count)
+static std::vector<std::string> GetStrings(const char* text, unsigned int& count)
 {
+	const std::string script = RemoveComments(text);
+	const char* string = script.c_str();
 	int level = 0;
 	bool quotes = true;
-	bool ignore = false;
 	const char* poi = string;
 
 	count = 0;
 	while (*poi) {
 		switch (*poi++) {
-			case '/':
-				if (*poi == '/') {
-					poi++;
-					ignore = true;
-				}
-				break;
 			case '"':
 				quotes = !quotes;
 				break;
@@ -626,20 +641,16 @@ static std::vector<std::string> GetStrings(const char* string, unsigned int& cou
 				if (quotes && level) {
 					level--;
 					if (level == 0) {
-						if (!ignore) {
-							count++;
-						}
-						ignore = false;
+						count++;
 					}
 				}
 				break;
 			case '\r':
 			case '\n':
-				// force reset on newline if quotes are open, or we had a comment
-				if (!quotes || ignore) {
+				// force reset on newline if quotes are open
+				if (!quotes) {
 					level = 0;
 					quotes = true;
-					ignore = false;
 					count++;
 				}
 				break;
@@ -670,11 +681,6 @@ static std::vector<std::string> GetStrings(const char* string, unsigned int& cou
 			poi++;
 		}
 		int len = GetActionLength(poi);
-		if ((*poi == '/') && (*(poi + 1) == '/')) {
-			poi += len;
-			i--;
-			continue;
-		}
 		strings[i].resize(len + 1);
 		int j;
 		for (j = 0; len; poi++, len--) {
