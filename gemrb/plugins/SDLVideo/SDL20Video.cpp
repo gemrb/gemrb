@@ -7,6 +7,7 @@
 #include "Interface.h"
 
 #include <cmath>
+#include <cstring>
 
 #ifdef USE_TRACY
 	#include <tracy/TracyOpenGL.hpp>
@@ -1132,7 +1133,9 @@ bool SDL20VideoDriver::SetFullscreenMode(bool set)
 	SDL_GetWindowPosition(window, &winRgn.x, &winRgn.y);
 	SDL_GetWindowSize(window, &winRgn.w, &winRgn.h);
 	mouseWarpPos.Invalidate();
-	if (renderer && set != fullscreen && winRgn.PointInside(mouse)) {
+	// Wayland programs can't move the pointer. SDL locks it instead, and then clicks arrive where it was locked
+	const bool canWarp = std::strcmp(SDL_GetCurrentVideoDriver(), "wayland") != 0;
+	if (renderer && canWarp && set != fullscreen && winRgn.PointInside(mouse)) {
 		mouseWarpDeadline = SDL_GetTicks() + 500;
 		float logicalX = 0;
 		float logicalY = 0;
