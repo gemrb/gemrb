@@ -8,12 +8,12 @@
 
 #ifdef CAN_RUN_FULL_TESTS
 
-	#include "../LiveGameFixture.h"
-
 	#include "../../../core/GameScript/GameScript.h"
+	#include "../LiveGameFixture.h"
 
 	#include <gtest/gtest.h>
 	#include <string>
+	#include <vector>
 
 namespace GemRB {
 
@@ -286,6 +286,168 @@ TEST_F(ParseTextTest, UnknownAction)
 	EXPECT_EQ(GenerateAction("Wait"), nullptr);
 }
 
+// The rest is for whole dialog scripts, which are split into single triggers or actions first
+
+using IDs = std::vector<int>;
+
+static IDs TriggerIDs(const char* text)
+{
+	IDs ids;
+	auto condition = GenerateCondition(text);
+	for (const auto& trigger : condition->triggers) {
+		ids.push_back(trigger->triggerID);
+	}
+	return ids;
+}
+
+static IDs ActionIDs(const char* text)
+{
+	IDs ids;
+	for (const auto& action : GenerateActions(text)) {
+		ids.push_back(action->actionID);
+	}
+	return ids;
+}
+
+TEST_F(ParseTextTest, ConditionKeepsTheOrderOfTriggers)
+{
+	auto condition = GenerateCondition("True()\r\n!NumTimesTalkedTo(3)\r\nOnCreation()");
+	ASSERT_NE(condition, nullptr);
+	ASSERT_EQ(condition->triggers.size(), 3U);
+	EXPECT_EQ(condition->triggers[0]->triggerID, 0x23);
+	EXPECT_EQ(condition->triggers[0]->flags & TF_NEGATE, 0);
+	EXPECT_EQ(condition->triggers[1]->triggerID, 0x39);
+	EXPECT_EQ(condition->triggers[1]->flags & TF_NEGATE, TF_NEGATE);
+	EXPECT_EQ(condition->triggers[1]->int0Parameter, 3);
+	EXPECT_EQ(condition->triggers[2]->triggerID, 0x36);
+}
+
+TEST_F(ParseTextTest, ConditionWithoutTriggers)
+{
+	// not null, so it counts as true, as a lone // does in the originals
+	for (const char* text : { "", "\r\n", "//", "//True()" }) {
+		auto condition = GenerateCondition(text);
+		ASSERT_NE(condition, nullptr) << text;
+		EXPECT_TRUE(condition->triggers.empty()) << text;
+	}
+}
+
+TEST_F(ParseTextTest, ConditionSkipsInvalidTriggers)
+{
+	EXPECT_EQ(TriggerIDs("True()\r\nNoSuchTrigger()\r\nOnCreation()"), IDs({ 0x23, 0x36 }));
+}
+
+TEST_F(ParseTextTest, ConditionAppliesNextTriggerObject)
+{
+	auto condition = GenerateCondition("NextTriggerObject(Player1)\r\nTrue()\r\nOnCreation()");
+	ASSERT_EQ(condition->triggers.size(), 2U);
+	ASSERT_NE(condition->triggers[0]->senderObject, nullptr);
+	EXPECT_EQ(condition->triggers[0]->senderObject->objectFilters[0], PLAYER1);
+	EXPECT_EQ(condition->triggers[1]->senderObject, nullptr);
+
+	// it is dropped together with an invalid trigger
+	condition = GenerateCondition("NextTriggerObject(Player1)\r\nNoSuchTrigger()\r\nTrue()");
+	ASSERT_EQ(condition->triggers.size(), 1U);
+	EXPECT_EQ(condition->triggers[0]->senderObject, nullptr);
+}
+
+TEST_F(ParseTextTest, ActionsKeepTheirOrder)
+{
+	auto actions = GenerateActions("Wait(3)\r\nRandomWalk()\r\nWait(5)");
+	ASSERT_EQ(actions.size(), 3U);
+	EXPECT_EQ(actions[0]->actionID, 63);
+	EXPECT_EQ(actions[0]->int0Parameter, 3);
+	EXPECT_EQ(actions[1]->actionID, 85);
+	EXPECT_EQ(actions[2]->actionID, 63);
+	EXPECT_EQ(actions[2]->int0Parameter, 5);
+}
+
+TEST_F(ParseTextTest, ActionsSkipInvalidOnes)
+{
+	EXPECT_EQ(ActionIDs("Wait(3)\r\nNoSuchAction()\r\nRandomWalk()"), IDs({ 63, 85 }));
+	EXPECT_EQ(ActionIDs(""), IDs());
+}
+
+TEST_F(ParseTextTest, SplitsCommandsWithoutLineBreaks)
+{
+	// common in pst
+	EXPECT_EQ(TriggerIDs("True()OnCreation() !True()"), IDs({ 0x23, 0x36, 0x23 }));
+	EXPECT_EQ(ActionIDs(R"(ActionOverride("Imoen",Wait(3))RandomWalk())"), IDs({ 63, 85 }));
+}
+
+TEST_F(ParseTextTest, JoinsCommandsSplitAcrossLines)
+{
+	// as in pst's forge.dlg
+	auto condition = GenerateCondition("Global(\"Foo\",\r\n\"GLOBAL\",2)\r\nTrue()");
+	ASSERT_EQ(condition->triggers.size(), 2U);
+	EXPECT_EQ(condition->triggers[0]->triggerID, 0xF);
+	EXPECT_STREQ(condition->triggers[0]->string0Parameter.c_str(), "globalfoo");
+	EXPECT_EQ(condition->triggers[0]->int0Parameter, 2);
+	EXPECT_EQ(condition->triggers[1]->triggerID, 0x23);
+}
+
+TEST_F(ParseTextTest, IgnoresSpacesInCommands)
+{
+	auto actions = GenerateActions(R"(  SetGlobal ( "Foo" , "GLOBAL" , 2 ) )");
+	ASSERT_EQ(actions.size(), 1U);
+	EXPECT_STREQ(actions[0]->string0Parameter.c_str(), "globalfoo");
+	EXPECT_EQ(actions[0]->int0Parameter, 2);
+}
+
+TEST_F(ParseTextTest, BracketsInStringsDontSplit)
+{
+	auto actions = GenerateActions("SetGlobal(\"F)o(o\",\"GLOBAL\",2)\r\nRandomWalk()");
+	ASSERT_EQ(actions.size(), 2U);
+	EXPECT_STREQ(actions[0]->string0Parameter.c_str(), "globalf)o(o");
+	EXPECT_EQ(actions[1]->actionID, 85);
+}
+
+TEST_F(ParseTextTest, MissingQuoteOnlyAffectsItsLine)
+{
+	// as in bg2's sahimp02.dlg: CreateVisualEffectObject("SPSTRENH,"CHEST6")
+	auto ids = ActionIDs("Wait(3)\r\nStartCutScene(\"Foo)\r\nRandomWalk()\r\nWait(5)");
+	ASSERT_GE(ids.size(), 3U);
+	EXPECT_EQ(ids.front(), 63);
+	EXPECT_EQ(IDs(ids.end() - 2, ids.end()), IDs({ 85, 63 }));
+}
+
+TEST_F(ParseTextTest, MissingLastBracketKeepsEarlierCommands)
+{
+	// as in bg2's quayle.dlg: SetGlobalTimer("CircusEnded","GLOBAL",ONE_DAY
+	auto ids = ActionIDs("Wait(3)\r\nRandomWalk()\r\nSetGlobal(\"Foo\",\"GLOBAL\",2");
+	ASSERT_GE(ids.size(), 2U);
+	EXPECT_EQ(ids[0], 63);
+	EXPECT_EQ(ids[1], 85);
+}
+
+TEST_F(ParseTextTest, IgnoresDotBeforeComma)
+{
+	// as in pst's dmebbeth.dlg: CheckStatGT (Protagonist, 13., INT)
+	auto condition = GenerateCondition("NearLocation(Player1.,[10.20],3)");
+	ASSERT_EQ(condition->triggers.size(), 1U);
+	const auto& trigger = condition->triggers[0];
+	ASSERT_NE(trigger->objectParameter, nullptr);
+	EXPECT_EQ(trigger->objectParameter->objectFilters[0], PLAYER1);
+	EXPECT_EQ(trigger->pointParameter, Point(10, 20));
+	EXPECT_EQ(trigger->int0Parameter, 3);
+}
+
+TEST_F(ParseTextTest, IgnoresSemicolonBeforeSetGlobal)
+{
+	// as in pst's d300mer8.dlg
+	auto actions = GenerateActions("Wait(3);\r\nSetGlobal(\"Foo\",\"GLOBAL\",10)");
+	ASSERT_EQ(actions.size(), 2U);
+	EXPECT_EQ(actions[0]->actionID, 63);
+	EXPECT_EQ(actions[1]->actionID, 30);
+	EXPECT_EQ(actions[1]->int0Parameter, 10);
+}
+
+TEST_F(ParseTextTest, SkipsCommentedOutCommands)
+{
+	// as in bg2's idryad1.dlg
+	EXPECT_EQ(TriggerIDs("True()\r\n//NumTimesTalkedTo(3)\r\nOnCreation()"), IDs({ 0x23, 0x36 }));
+	EXPECT_EQ(ActionIDs("//ActionOverride(\"Imoen\",Wait(3))\r\n//Wait(3)\r\nRandomWalk()"), IDs({ 85 }));
+}
 }
 
 #endif
