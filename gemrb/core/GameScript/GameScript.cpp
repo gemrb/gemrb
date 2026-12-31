@@ -618,6 +618,7 @@ static const ActionLink actionnames[] = {
 	{ "destroygold", GameScript::DestroyGold, 0 },
 	{ "destroygroundpiles", GameScript::DestroyGroundPiles, 0 },
 	{ "destroyitem", GameScript::DestroyItem, AF_DLG_INSTANT }, //Cespenar won't work without this hack So, do we really need instant.ids?
+	{ "destroyitemobject", GameScript::DestroyItem, 0 },
 	{ "destroypartygold", GameScript::DestroyPartyGold, 0 },
 	{ "destroypartyitem", GameScript::DestroyPartyItem, 0 },
 	{ "destroyself", GameScript::DestroySelf, 0 },

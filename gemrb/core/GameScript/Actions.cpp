@@ -3921,11 +3921,22 @@ void GameScript::DestroyAllEquipment(Scriptable* Sender, Holder<Action> /*parame
 	}
 }
 
+// pst has two more parameters: DestroyItem(S:Object, O:Target, I:All)
+// pstee renamed it to DestroyItemObject, so it has both variants
 void GameScript::DestroyItem(Scriptable* Sender, Holder<Action> parameters)
 {
-	Inventory* inv = GetInventory(Sender);
+	Scriptable* owner = Sender;
+	ieDword count = 1; // destroy 1 item (could be a stack)
+	if (parameters->objects[1]) {
+		owner = GetScriptableFromObject(Sender, parameters);
+		if (!owner) return;
+		if (parameters->int0Parameter) {
+			count = ~0; // all of them
+		}
+	}
+	Inventory* inv = GetInventory(owner);
 	if (inv) {
-		inv->DestroyItem(parameters->resref0Parameter, 0, 1); //destroy one (even indestructible?)
+		inv->DestroyItem(parameters->resref0Parameter, 0, count);
 	}
 }
 
