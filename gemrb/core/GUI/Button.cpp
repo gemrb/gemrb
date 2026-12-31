@@ -33,6 +33,33 @@ Button::~Button()
 	if (hotKey.global) {
 		UnregisterHotKey();
 	}
+	UnregisterAltHotKey();
+}
+
+void Button::UnregisterAltHotKey()
+{
+	if (altHotKey) {
+		EventMgr::UnRegisterHotKeyCallback(altHotKey.id, altHotKey.key, altHotKey.mod);
+		altHotKey = HotKey();
+	}
+}
+
+bool Button::SetAltHotKey(KeyboardKey key)
+{
+	UnregisterAltHotKey();
+
+	if (key == 0) {
+		return true;
+	}
+
+	const auto callback = METHOD_CALLBACK(&Button::HandleHotKey, this);
+	altHotKey.id = EventMgr::RegisterHotKeyCallback(callback, key, 0);
+	if (!altHotKey.id) {
+		return false;
+	}
+	altHotKey.key = key;
+	altHotKey.global = true;
+	return true;
 }
 
 void Button::UnregisterHotKey()
