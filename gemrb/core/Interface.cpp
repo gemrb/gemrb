@@ -513,11 +513,11 @@ Interface::Interface(CoreSettings&& cfg)
 	}
 	strings->Open(fs);
 
-	// does the language use an extra tlk?
-	if (strings->HasAltTLK()) {
+	// Polish IWD2 ships both tables with language ID zero.
+	strpath = PathJoin(config.GamePath, "dialogf.tlk");
+	if (strings->HasAltTLK() || (HasFeature(GFFlags::RULES_3ED) && FileExists(strpath))) {
 		strings2 = MakePluginHolder<StringMgr>(IE_TLK_CLASS_ID);
 		Log(MESSAGE, "Core", "Loading DialogF.tlk file...");
-		strpath = PathJoin(config.GamePath, "dialogf.tlk");
 		fs = FileStream::OpenFile(strpath);
 		if (!fs) {
 			// try EE-style paths
@@ -528,8 +528,8 @@ Interface::Interface(CoreSettings&& cfg)
 			Log(ERROR, "Core", "Cannot find DialogF.tlk. Let us know which translation you are using.");
 			Log(ERROR, "Core", "Falling back to main TLK file, so female text may be wrong!");
 			strings2 = strings;
-		} else {
-			strings2->Open(fs);
+		} else if (!strings2->Open(fs)) {
+			strings2 = strings;
 		}
 	}
 
@@ -1368,7 +1368,7 @@ String Interface::GetString(ieStrRef strref, STRING_FLAGS options) const
 	}
 
 	if (strings2 && strref != ieStrRef::INVALID && bool(strref & ieStrRef::ALTREF)) {
-		return strings2->GetString(strref, flags | options);
+		return strings2->GetString(strref & ~ieStrRef::ALTREF, flags | options);
 	} else {
 		return strings->GetString(strref, flags | options);
 	}

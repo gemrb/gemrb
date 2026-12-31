@@ -7,6 +7,7 @@
 
 	#include "LiveGameFixture.h"
 
+	#include "../../core/Dialog.h"
 	#include "../../core/Game.h"
 	#include "../../core/Scriptable/Actor.h"
 	#include "../../includes/ie_stats.h"
@@ -46,6 +47,40 @@ TEST_F(GameTest, GetPCOnlyAliveSkipsDeadPCs)
 		EXPECT_EQ(game->GetPC(i, true), alive[i]) << "living PC " << i;
 	}
 	EXPECT_EQ(game->GetPC(alive.size(), true), nullptr);
+}
+
+TEST_F(GameTest, AlternateReplyTable)
+{
+	std::unique_ptr<Actor> speaker(gamedata->GetCreature("protagon"));
+	ASSERT_NE(speaker, nullptr);
+	DialogTransition reply {};
+	const auto ref = ieStrRef(1);
+	reply.textStrRef = ref;
+	speaker->SetBase(IE_SEX, SEX_FEMALE);
+	const auto previous = core->strings2;
+	core->strings2 = core->strings;
+	EXPECT_EQ(reply.GetReplyStrRef(*speaker), ref);
+
+	core->SetFeature(GFFlags::RULES_3ED);
+	const auto female = reply.GetReplyStrRef(*speaker);
+	EXPECT_EQ(female, ref | ieStrRef::ALTREF);
+	EXPECT_EQ(reply.textStrRef, ref);
+	// Even when falling back to the main TLK, strip the selector before lookup.
+	EXPECT_FALSE(core->GetString(ref).empty());
+	EXPECT_EQ(core->GetString(female), core->GetString(ref));
+
+	for (auto custom : { ieStrRef::BIO_START, ieStrRef::BIO_END, ieStrRef::OVERRIDE_START, ieStrRef::INVALID }) {
+		reply.textStrRef = custom;
+		EXPECT_EQ(reply.GetReplyStrRef(*speaker), custom);
+	}
+	reply.textStrRef = ref;
+	speaker->SetBase(IE_SEX, SEX_MALE);
+	EXPECT_EQ(reply.GetReplyStrRef(*speaker), ref);
+	speaker->SetBase(IE_SEX, SEX_FEMALE);
+	core->strings2.reset();
+	EXPECT_EQ(reply.GetReplyStrRef(*speaker), ref);
+	core->strings2 = previous;
+	core->ClearFeature(GFFlags::RULES_3ED);
 }
 
 }
