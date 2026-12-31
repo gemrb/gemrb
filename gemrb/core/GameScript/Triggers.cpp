@@ -263,7 +263,14 @@ int GameScript::NearbyDialog(Scriptable* Sender, const Trigger* parameters)
 	if (!target) {
 		return 0;
 	}
-	return CanSee(Sender, target, true, GA_NO_DEAD | GA_NO_HIDDEN | GA_NO_UNSCHEDULED);
+	// pst didn't need LOS (checked 700px, badly), unsure about iwd2
+	if (core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+		const Actor* tar = Scriptable::As<Actor>(target);
+		if (tar && !tar->ValidTarget(GA_NO_DEAD | GA_NO_HIDDEN | GA_NO_UNSCHEDULED)) return false;
+		return WithinRange(Sender, target->Pos, 44);
+	} else {
+		return CanSee(Sender, target, true, GA_NO_DEAD | GA_NO_HIDDEN | GA_NO_UNSCHEDULED);
+	}
 }
 
 //atm this checks for InParty and See, it is unsure what is required
