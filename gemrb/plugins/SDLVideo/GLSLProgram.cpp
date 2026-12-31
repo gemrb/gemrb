@@ -4,7 +4,8 @@
 
 #include "GLSLProgram.h"
 
-#include "System/VFS.h" // for PathDelimiter
+#include "Interface.h"
+#include "System/VFS.h"
 
 #include <cstdio>
 #include <fstream>
@@ -39,6 +40,11 @@ bool GLSLProgram::TryPath(std::ifstream& fileStream, const std::string& shaderPa
 	PathAppend(outPath, shaderPath);
 	ResolveFilePath(outPath);
 	fileStream.open(outPath);
+
+	// AppImages resolve their relative DATA_DIR against APPDIR at startup.
+	if (!fileStream.is_open() && core->config.GemRBPath != GemDataPath()) {
+		fileStream.open(PathJoin(core->config.GemRBPath, shaderPath));
+	}
 
 	// also look in the current binary's dir in case people use relative paths for GemRBPath
 	// ... which is the default for windows packages, making them harder to run from outside the dir
@@ -170,9 +176,9 @@ bool GLSLProgram::buildProgram(const std::string& vertexSource, const std::strin
 	glDeleteShader(vertexId);
 	glDeleteShader(fragmentId);
 	if (program != 0) {
-		int count = -1;
-		glGetProgramiv(program, GL_ACTIVE_UNIFORMS, &count);
-		for (int i = 0; i < count; i++) {
+		int activeUniformCount = -1;
+		glGetProgramiv(program, GL_ACTIVE_UNIFORMS, &activeUniformCount);
+		for (int i = 0; i < activeUniformCount; i++) {
 			int name_len = -1;
 			int num = -1;
 			GLenum type = GL_ZERO;
@@ -217,22 +223,22 @@ bool GLSLProgram::storeUniformLocation(const std::string& uniformName)
 	}
 }
 
-bool GLSLProgram::SetUniformValue(const std::string& uniformName, const unsigned char size, GLsizei count, const GLfloat* value) const
+bool GLSLProgram::SetUniformValue(const std::string& uniformName, const unsigned char size, GLsizei valueCount, const GLfloat* value) const
 {
 	GLint location = getUniformLocation(uniformName);
 	if (location == -1) return false;
 	switch (size) {
 		case 1:
-			glUniform1fv(location, count, value);
+			glUniform1fv(location, valueCount, value);
 			return true;
 		case 2:
-			glUniform2fv(location, count, value);
+			glUniform2fv(location, valueCount, value);
 			return true;
 		case 3:
-			glUniform3fv(location, count, value);
+			glUniform3fv(location, valueCount, value);
 			return true;
 		case 4:
-			glUniform4fv(location, count, value);
+			glUniform4fv(location, valueCount, value);
 			return true;
 		default:
 			GLSLProgram::errMessage = "GLSLProgram error: Invalid uniform size";
@@ -240,22 +246,22 @@ bool GLSLProgram::SetUniformValue(const std::string& uniformName, const unsigned
 	}
 }
 
-bool GLSLProgram::SetUniformValue(const std::string& uniformName, const unsigned char size, GLsizei count, const GLint* value) const
+bool GLSLProgram::SetUniformValue(const std::string& uniformName, const unsigned char size, GLsizei valueCount, const GLint* value) const
 {
 	GLint location = getUniformLocation(uniformName);
 	if (location == -1) return false;
 	switch (size) {
 		case 1:
-			glUniform1iv(location, count, value);
+			glUniform1iv(location, valueCount, value);
 			return true;
 		case 2:
-			glUniform2iv(location, count, value);
+			glUniform2iv(location, valueCount, value);
 			return true;
 		case 3:
-			glUniform3iv(location, count, value);
+			glUniform3iv(location, valueCount, value);
 			return true;
 		case 4:
-			glUniform4iv(location, count, value);
+			glUniform4iv(location, valueCount, value);
 			return true;
 		default:
 			GLSLProgram::errMessage = "GLSLProgram error: Invalid uniform size";
@@ -263,19 +269,19 @@ bool GLSLProgram::SetUniformValue(const std::string& uniformName, const unsigned
 	}
 }
 
-bool GLSLProgram::SetUniformMatrixValue(const std::string& uniformName, const unsigned char size, GLsizei count, const GLfloat* value) const
+bool GLSLProgram::SetUniformMatrixValue(const std::string& uniformName, const unsigned char size, GLsizei matrixCount, const GLfloat* value) const
 {
 	GLint location = getUniformLocation(uniformName);
 	if (location == -1) return false;
 	switch (size) {
 		case 2:
-			glUniformMatrix2fv(location, count, GL_FALSE, value);
+			glUniformMatrix2fv(location, matrixCount, GL_FALSE, value);
 			return true;
 		case 3:
-			glUniformMatrix3fv(location, count, GL_FALSE, value);
+			glUniformMatrix3fv(location, matrixCount, GL_FALSE, value);
 			return true;
 		case 4:
-			glUniformMatrix4fv(location, count, GL_FALSE, value);
+			glUniformMatrix4fv(location, matrixCount, GL_FALSE, value);
 			return true;
 		default:
 			GLSLProgram::errMessage = "GLSLProgram error: Invalid uniform size";

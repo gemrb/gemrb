@@ -205,7 +205,11 @@ jobs:
     - name: Test AppImage
       run: |
         cd build
-        xvfb-run ./grrr-gemrb.AppImage -q ../gemrb/tests/minimal/
+        # Run away from the build tree so its Shaders directory cannot mask missing packaged shaders.
+        appimage="$PWD/grrr-gemrb.AppImage"
+        game=$(realpath ../gemrb/tests/minimal)
+        cd "$RUNNER_TEMP"
+        xvfb-run "$appimage" -q "$game/"
 
     - name: Show build cache stats
       run: |

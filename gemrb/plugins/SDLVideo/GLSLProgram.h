@@ -26,9 +26,9 @@ public:
 	void UnUse() const;
 	bool SetUniformValue(const std::string& uniformName, const unsigned char size, GLfloat value1, GLfloat value2 = 0.0f, GLfloat value3 = 0.0f, GLfloat value4 = 0.0f) const;
 	bool SetUniformValue(const std::string& uniformName, const unsigned char size, GLint value1, GLint value2 = 0, GLint value3 = 0, GLint value4 = 0) const;
-	bool SetUniformValue(const std::string& uniformName, const unsigned char size, GLsizei count, const GLfloat* value) const;
-	bool SetUniformValue(const std::string& uniformName, const unsigned char size, GLsizei count, const GLint* value) const;
-	bool SetUniformMatrixValue(const std::string& uniformName, const unsigned char size, GLsizei count, const GLfloat* value) const;
+	bool SetUniformValue(const std::string& uniformName, const unsigned char size, GLsizei valueCount, const GLfloat* value) const;
+	bool SetUniformValue(const std::string& uniformName, const unsigned char size, GLsizei valueCount, const GLint* value) const;
+	bool SetUniformMatrixValue(const std::string& uniformName, const unsigned char size, GLsizei matrixCount, const GLfloat* value) const;
 	GLint GetAttribLocation(const std::string& attribName) const;
 	GLuint GetProgramID() const;
 
