@@ -17,6 +17,7 @@
 #include "Logging/Logging.h"
 #include "Scriptable/Actor.h"
 
+#include <array>
 #include <cassert>
 
 using namespace GemRB;
@@ -437,40 +438,40 @@ CREImporter::CREImporter(void)
 
 bool CREImporter::Import(DataStream* stream)
 {
-	char Signature[8];
-	stream->Read(Signature, 8);
+	std::array<char, 9> signature {};
+	if (stream->Read(signature.data(), 8) != 8) return false;
 	IsCharacter = false;
-	if (strncmp(Signature, "CHR ", 4) == 0) {
+	if (strncmp(signature.data(), "CHR ", 4) == 0) {
 		IsCharacter = true;
 		//skips chr signature, reads cre signature
-		if (!SeekCreHeader(Signature)) {
+		if (!SeekCreHeader(signature.data())) {
 			return false;
 		}
 	} else {
 		CREOffset = 0;
 	}
-	if (strncmp(Signature, "CRE V1.0", 8) == 0) {
+	if (strncmp(signature.data(), "CRE V1.0", 8) == 0) {
 		version = CREVersion::V1_0;
 		return true;
 	}
-	if (strncmp(Signature, "CRE V1.2", 8) == 0) {
+	if (strncmp(signature.data(), "CRE V1.2", 8) == 0) {
 		version = CREVersion::V1_2;
 		return true;
 	}
-	if (strncmp(Signature, "CRE V2.2", 8) == 0) {
+	if (strncmp(signature.data(), "CRE V2.2", 8) == 0) {
 		version = CREVersion::V2_2;
 		return true;
 	}
-	if (strncmp(Signature, "CRE V9.0", 8) == 0) {
+	if (strncmp(signature.data(), "CRE V9.0", 8) == 0) {
 		version = CREVersion::V9_0;
 		return true;
 	}
-	if (strncmp(Signature, "CRE V0.0", 8) == 0) {
+	if (strncmp(signature.data(), "CRE V0.0", 8) == 0) {
 		version = CREVersion::GemRB;
 		return true;
 	}
 
-	Log(ERROR, "CREImporter", "Not a CRE File or File Version not supported: {}", Signature);
+	Log(ERROR, "CREImporter", "Not a CRE File or File Version not supported: {}", signature.data());
 	return false;
 }
 
@@ -499,6 +500,8 @@ void CREImporter::SetupSlotCounts()
 			break;
 	}
 }
+
+static constexpr ieDword IWD2ChrHeaderSize = 0x224;
 
 void CREImporter::WriteChrHeader(DataStream* stream, const Actor* act)
 {
@@ -530,7 +533,7 @@ void CREImporter::WriteChrHeader(DataStream* stream, const Actor* act)
 			break;
 		case CREVersion::V2_2: // iwd2
 			memcpy(Signature, "CHR V2.2", 8);
-			hdrSize = 0x21c; //headersize
+			hdrSize = IWD2ChrHeaderSize;
 			TotSCEFF = 1;
 			break;
 		case CREVersion::GemRB: // own format
@@ -600,11 +603,16 @@ void CREImporter::WriteChrHeader(DataStream* stream, const Actor* act)
 				stream->WriteDword(act->PCStats->QSlots[i + 3]);
 			}
 			stream->WriteFilling(26);
-			{
-				auto soundFolder = TLKStringFromString(act->PCStats->SoundFolder);
-				stream->WriteStringLC(std::move(soundFolder), ieVariable::Size);
+			if (version == CREVersion::V2_2) {
+				stream->WriteResRef(act->PCStats->SoundSet);
 			}
-			stream->WriteResRef(act->PCStats->SoundSet);
+			{
+				const ieVariable soundFolder(TLKStringFromString(act->PCStats->SoundFolder));
+				stream->WriteVariableLC(soundFolder);
+			}
+			if (version == CREVersion::GemRB) {
+				stream->WriteResRef(act->PCStats->SoundSet);
+			}
 			for (const auto& setting : act->PCStats->ExtraSettings) {
 				stream->WriteDword(setting);
 			}
@@ -614,6 +622,19 @@ void CREImporter::WriteChrHeader(DataStream* stream, const Actor* act)
 		default:
 			break;
 	}
+}
+
+static void ReadChrSounds(DataStream& stream, PCStatsStruct& stats, CREVersion version, bool legacyHeader)
+{
+	// Original IWD2 characters store the sound set before the folder.
+	// GemRB's own format and older GemRB exports store the folder first.
+	const bool setFirst = version == CREVersion::V2_2 && !legacyHeader;
+	if (setFirst) stream.ReadResRef(stats.SoundSet);
+
+	ieVariable folder;
+	stream.ReadVariable(folder);
+	stats.SoundFolder = StringFromTLK(folder);
+	if (!setFirst) stream.ReadResRef(stats.SoundSet);
 }
 
 void CREImporter::ReadChrHeader(Actor* act)
@@ -682,12 +703,7 @@ void CREImporter::ReadChrHeader(Actor* act)
 				act->PCStats->QSlots[i + 3] = (ieByte) tmpDword;
 			}
 			str->Seek(26, GEM_CURRENT_POS);
-			{
-				ieVariable soundFolder;
-				str->ReadVariable(soundFolder);
-				act->PCStats->SoundFolder = StringFromTLK(soundFolder);
-			}
-			str->ReadResRef(act->PCStats->SoundSet);
+			ReadChrSounds(*str, *act->PCStats, version, offset != CREOffset);
 			for (auto& setting : act->PCStats->ExtraSettings) {
 				str->ReadDword(setting);
 			}
@@ -701,11 +717,19 @@ void CREImporter::ReadChrHeader(Actor* act)
 
 bool CREImporter::SeekCreHeader(char* Signature)
 {
-	str->Seek(32, GEM_CURRENT_POS);
-	str->ReadDword(CREOffset);
-	str->Seek(CREOffset, GEM_STREAM_START);
-	str->Read(Signature, 8);
-	return true;
+	if (str->Seek(32, GEM_CURRENT_POS) != 0 || str->ReadDword(CREOffset) != sizeof(CREOffset)) return false;
+	if (str->Seek(CREOffset, GEM_STREAM_START) != 0) return false;
+
+	// Older GemRB IWD2 exports point at the last eight reserved bytes.
+	// Only skip them when followed by the expected CRE signature.
+	if (CREOffset == IWD2ChrHeaderSize - 8 && memcmp(Signature, "CHR V2.2", 8) == 0) {
+		std::array<char, 16> tail {};
+		if (str->ReadArray(tail) == static_cast<strret_t>(tail.size()) && memcmp(tail.data(), "\0\0\0\0\0\0\0\0CRE V2.2", tail.size()) == 0) {
+			CREOffset = IWD2ChrHeaderSize;
+		}
+		if (str->Seek(CREOffset, GEM_STREAM_START) != 0) return false;
+	}
+	return str->Read(Signature, 8) == 8;
 }
 
 Holder<CREMemorizedSpell> CREImporter::GetMemorizedSpell()

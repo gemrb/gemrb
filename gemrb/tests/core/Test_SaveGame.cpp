@@ -5,6 +5,7 @@
 
 #ifdef CAN_RUN_FULL_TESTS
 
+	#include "../../core/ActorMgr.h"
 	#include "../../core/GUI/GameControl.h"
 	#include "../../core/Interface.h"
 	#include "../../core/InterfaceConfig.h"
@@ -16,7 +17,9 @@
 	#include "../../core/SaveGameMgr.h"
 	#include "../../core/Scriptable/Actor.h"
 	#include "../../core/Streams/FileStream.h"
+	#include "Streams/TestMemoryStream.h"
 
+	#include <cstdlib>
 	#include <gtest/gtest.h>
 
 namespace GemRB {
@@ -79,6 +82,49 @@ struct SaveGameTest : public testing::TestWithParam<path_t> {
 
 std::set<path_t> SaveGameTest::cfgList;
 
+static void CheckIWD2CharacterExport(const Actor& actor)
+{
+	ASSERT_NE(actor.PCStats, nullptr);
+	auto writer = GetImporter<ActorMgr>(IE_CRE_CLASS_ID);
+	ASSERT_NE(writer, nullptr);
+	const int creSize = writer->GetStoredFileSize(&actor);
+	ASSERT_GT(creSize, 0);
+	const size_t size = 0x224 + creSize;
+	TestMemoryStream chr("export.chr", size);
+	ASSERT_EQ(writer->PutActor(&chr, &actor, true), 0);
+	ASSERT_EQ(chr.GetPos(), size);
+
+	ieDword offset = 0;
+	chr.Seek(0x28, GEM_STREAM_START);
+	chr.ReadDword(offset);
+	ASSERT_EQ(offset, 0x224u);
+	chr.Seek(0x17c, GEM_STREAM_START);
+	ResRef set;
+	ieVariable folder;
+	chr.ReadResRef(set);
+	chr.ReadVariable(folder);
+	ASSERT_EQ(set, actor.PCStats->SoundSet);
+
+	auto checkImport = [&]() {
+		auto reader = GetImporter<ActorMgr>(IE_CRE_CLASS_ID, chr.Clone());
+		ASSERT_NE(reader, nullptr);
+		std::unique_ptr<Actor> imported(reader->GetActor(1));
+		ASSERT_NE(imported, nullptr);
+		ASSERT_NE(imported->PCStats, nullptr);
+		EXPECT_EQ(imported->PCStats->SoundSet, set);
+		EXPECT_EQ(imported->PCStats->SoundFolder, StringFromTLK(folder));
+	};
+	checkImport();
+
+	// The old writer also stored the folder before the sound set.
+	chr.Seek(0x28, GEM_STREAM_START);
+	chr.WriteDword(0x21c);
+	chr.Seek(0x17c, GEM_STREAM_START);
+	chr.WriteVariable(folder);
+	chr.WriteResRef(set);
+	checkImport();
+}
+
 TEST_P(SaveGameTest, LoadAndResaveGameTest)
 {
 	path_t gameType = GetParam();
@@ -129,6 +175,7 @@ TEST_P(SaveGameTest, LoadAndResaveGameTest)
 	ASSERT_TRUE(gc != nullptr);
 	const Actor* actor = core->GetFirstSelectedPC(true);
 	ASSERT_TRUE(actor != nullptr);
+	if (iwd2) CheckIWD2CharacterExport(*actor);
 	gc->ChangeMap(actor, true);
 	// the above call doesn't init the actor positions, so redo it manually
 	// NOTE: call MoveBetweenAreasCore if AddActor won't be enough in comparisons

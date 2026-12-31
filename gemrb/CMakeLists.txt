@@ -212,6 +212,7 @@ IF (BUILD_TESTING)
     tests/core/GameScript/Test_ParseText.cpp
     tests/core/Test_BucketPriorityQueue.cpp
     tests/core/Test_CharAnimations.cpp
+    tests/core/Test_Character.cpp
     tests/core/Test_EventMgr.cpp
     tests/core/Test_Game.cpp
     tests/core/Test_GlobalTimer.cpp
