@@ -10,6 +10,7 @@
 
 	#include "TestGameMap.h"
 
+	#include "../../core/GUI/GameControl.h"
 	#include "../../core/GameScript/GSUtils.h"
 	#include "../../core/Scriptable/InfoPoint.h"
 
@@ -17,6 +18,25 @@
 
 namespace GemRB {
 
+
+// Keep the modified IDS table local to this suite.
+class RunActionTest : public LiveGameTest {};
+
+TEST_F(RunActionTest, RunToPointIsCheckedPerControl)
+{
+	std::unique_ptr<Actor> actor(gamedata->GetCreature("protagon"));
+	ASSERT_NE(actor, nullptr);
+	auto table = core->GetSymbol(core->GetSymbolIndex("gemact"));
+	ASSERT_NE(table, nullptr);
+	GameControl walking(Region(0, 0, 640, 480));
+	EXPECT_FALSE(walking.CanRun(actor.get()));
+
+	table->AddSymbol("RunToPoint(P:Point*)", 123);
+	GameControl running(Region(0, 0, 640, 480));
+	EXPECT_TRUE(running.CanRun(actor.get()));
+	EXPECT_FALSE(running.CanRun(nullptr));
+	EXPECT_FALSE(walking.CanRun(actor.get()));
+}
 
 class MovementTest : public GameMapTest {
 };

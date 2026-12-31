@@ -101,6 +101,9 @@ GameControl::GameControl(const Region& frame)
 	: View(frame), viewport(Point { 0, 0 }, frame.size)
 {
 	this->AlwaysRun = core->GetDictionary().Get("Always Run", 0);
+	// Check the active game without compiling an unsupported action.
+	hasRunToPoint = (overrideActionsTable && overrideActionsTable->FindString("runtopoint(") >= 0) ||
+			(actionsTable && actionsTable->FindString("runtopoint(") >= 0);
 
 	ResetTargetMode();
 	SetCursor(nullptr);
@@ -287,9 +290,7 @@ void GameControl::CreateMovement(Actor* actor, const Point& p, bool append, bool
 // can we handle it (no movement impairments)?
 bool GameControl::CanRun(const Actor* actor) const
 {
-	if (!actor) return false;
-	static bool hasRun = GenerateActionDirect("RunToPoint([0.0])", actor) != nullptr;
-	if (!hasRun) return false;
+	if (!actor || !hasRunToPoint) return false;
 	return actor->GetEncumbranceFactor(true) == 1;
 }
 

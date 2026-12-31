@@ -78,6 +78,7 @@ private:
 	String DisplayText;
 	unsigned int DisplayTextTime = 0;
 	bool AlwaysRun = false;
+	bool hasRunToPoint = false;
 	Actor* user = nullptr; //the user of item or spell
 	unsigned int zoomLevel = 16; // 100%
 
