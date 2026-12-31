@@ -4,12 +4,11 @@
 
 #include "STOImporter.h"
 
-#include "DialogMgr.h"
 #include "GameData.h"
 #include "Interface.h"
 #include "Inventory.h"
-#include "PluginMgr.h"
 
+#include "GameScript/GameScript.h"
 #include "Logging/Logging.h"
 
 using namespace GemRB;
@@ -123,8 +122,7 @@ Store* STOImporter::GetStore(Store* s)
 			std::string TriggerCode = core->GetMBString((ieStrRef) item->InfiniteSupply);
 			// there can be multiple triggers, so we use a Condition to handle them
 			// all and avoid the need for custom parsing
-			PluginHolder<DialogMgr> dm = GetImporter<DialogMgr>(IE_DLG_CLASS_ID);
-			item->triggers = dm->GetCondition(TriggerCode.c_str());
+			item->triggers = GenerateCondition(TriggerCode.c_str());
 
 			//if there are no triggers, GetRealStockSize is simpler
 			//also it is compatible only with pst/gemrb saved stores
