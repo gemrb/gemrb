@@ -3325,7 +3325,7 @@ void Map::FadeSparkle(const Point& pos, bool forced) const
 	}
 }
 
-void Map::Sparkle(ieDword duration, ieDword color, ieDword type, const Point& pos, unsigned int FragAnimID, int Zpos)
+void Map::Sparkle(ieDword duration, ieDword color, ieDword type, const Point& pos, unsigned int FragAnimID, int Zpos, int forceSize)
 {
 	if (!Zpos) {
 		Zpos = 30;
@@ -3373,6 +3373,9 @@ void Map::Sparkle(ieDword duration, ieDword color, ieDword type, const Point& po
 			break;
 		default:
 			break;
+	}
+	if (forceSize != -1) {
+		size = forceSize;
 	}
 	Particles* sparkles = new Particles(size);
 	sparkles->SetOwner(this);

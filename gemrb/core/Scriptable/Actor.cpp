@@ -198,6 +198,7 @@ static std::array<int, DAMAGE_LEVELS> damageHits {};
 
 static constexpr int BLOOD_GRADIENT = 19;
 static constexpr int FIRE_GRADIENT = 19;
+static constexpr int CHUNK_GRADIENT = 70;
 static constexpr int ICE_GRADIENT = 71;
 static constexpr int STONE_GRADIENT = 72;
 static std::array<int, DAMAGE_LEVELS> damageGradients = {
@@ -1110,7 +1111,7 @@ static void pcf_animid(Actor* actor, ieDword /*oldValue*/, ieDword newValue)
 }
 
 static const ieDword fullwhite[7] = { ICE_GRADIENT, ICE_GRADIENT, ICE_GRADIENT, ICE_GRADIENT, ICE_GRADIENT, ICE_GRADIENT, ICE_GRADIENT };
-
+static const ieDword fullChunk[7] = { CHUNK_GRADIENT, CHUNK_GRADIENT, CHUNK_GRADIENT, CHUNK_GRADIENT, CHUNK_GRADIENT, CHUNK_GRADIENT, CHUNK_GRADIENT };
 static const ieDword fullstone[7] = { STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT };
 
 static void pcf_state(Actor* actor, ieDword /*oldValue*/, ieDword State)
@@ -4336,42 +4337,27 @@ void Actor::CheckCleave()
 // NOTE: only does the visual part of chunking
 static void ChunkActor(Actor* actor)
 {
-	// non-const: ClearSearchMapFor mutates the searchmap now
 	Map* map = actor->GetCurrentArea();
 	if (!map) return;
 	if (!map->IsVisible(actor->Pos)) return; // protect against ctrl-shift-y
 
-	// TODO: play chunky animation / particles #128
-	// for now fake a fountain by spawning more actors to explode
-	actor->SetBase(IE_ANIMATION_ID, 0x220);
-	// disable movement etc., just in case
-	actor->SetBaseBit(IE_STATE_ID, STATE_STUNNED, true);
+	// hide the actor, so it visually goes away immediately
+	// Hide() is most probably too severe, since it would interfere with script running
+	actor->appearance = 0;
 
-	static EffectRef fx_remove_creature_ref = { "RemoveCreature", -1 };
-	constexpr std::array<int, 7> bodyParts = { 0x200, 0x200, 0x210, 0x220, 0x230, 0x240, 0x240 };
-	for (auto animID : bodyParts) {
-		Actor* copy = actor->CopySelf(true, false);
-		map->ClearSearchMapFor(copy);
-		copy->SetBase(IE_GOLD, 0);
-		copy->SetStance(IE_ANI_TWITCH); // force only one loop of the animation
-		copy->SetAnimationID(animID);
-		copy->SetBase(IE_DONOTJUMP, DNJ_UNHINDERED);
-		copy->MoveTo(actor->Pos + OrientedOffset(RandomOrientation(), RAND(5, 40)));
-		copy->SetBase(IE_DONOTJUMP, 0); // revert, so we get occlusion
-
-		for (uint8_t i = 0; i < MAX_SCRIPTS; ++i) {
-			copy->SetScript(ResRef {}, i, false);
-		}
-
-		// make it expire
-		copy->SetInternalFlag(IF_REALLYDIED, BitOp::OR);
-		auto fx = EffectQueue::CreateEffect(fx_remove_creature_ref, 0, 0, FX_DURATION_DELAY_PERMANENT);
-		fx->Target = FX_TARGET_SELF;
-		fx->Duration = core->GetGame()->GameTime + core->Time.round_size / 2 + RAND(-30, 30);
-		copy->fxqueue.AddEffect(std::move(fx), true);
+	// not fully correct #128, but close enough
+	// shattering ice or stone
+	if (actor->GetStat(IE_STATE_ID) & (STATE_FROZEN | STATE_PETRIFIED)) {
+		// pcf_state already locked the palettes to the correct ones (ICE_GRADIENT / STONE_GRADIENT)
+		map->Sparkle(0, 0, SPARKLE_EXPLOSION, actor->Pos, 0x0100, 5, 10);
+		return;
 	}
-	for (uint8_t i = 0; i < MAX_SCRIPTS; ++i) {
-		actor->SetScript(ResRef {}, i, false);
+
+	// regular hack'n'slash: one chunk for each body part
+	actor->SetLockedPalette(fullChunk); // should GetBloodColor() play into this?
+	constexpr std::array<int, 7> bodyParts = { 0x0200, 0x0200, 0x0210, 0x0220, 0x0230, 0x0240, 0x0240 };
+	for (auto animID : bodyParts) {
+		map->Sparkle(0, 0, SPARKLE_EXPLOSION, actor->Pos, animID, 5, 1);
 	}
 }
 
