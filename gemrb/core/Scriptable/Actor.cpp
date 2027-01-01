@@ -9325,7 +9325,8 @@ String Actor::GetSoundFolder(int full, const ResRef& overrideSet) const
 
 bool Actor::HasVVCCell(const ResRef& resource) const
 {
-	return GetVVCCells(resource).first != vfxDict.end();
+	auto range = GetVVCCells(resource);
+	return range.first != range.second;
 }
 
 bool VVCSort(const std::unique_ptr<ScriptedAnimation>& lhs, const std::unique_ptr<ScriptedAnimation>& rhs)
