@@ -88,6 +88,7 @@ static std::map<unsigned int, int> favoredMap;
 static std::map<unsigned int, std::string> raceID2Name;
 // letters for char sound resolution bg1/bg2
 static EnumArray<Verbal, char> csound { '\0' };
+static bool letteredSoundSets = false; // does csound have any entries
 
 //verbal constant specific data
 static EnumArray<Verbal> VCMap;
@@ -1872,9 +1873,11 @@ static void InitActorTables()
 					//I have no idea what this ! mean
 					case '!':
 						csound[i] = suffix[1];
+						letteredSoundSets = true;
 						break;
 					default:
 						csound[i] = suffix[0];
+						letteredSoundSets = true;
 						break;
 				}
 			}
@@ -9215,6 +9218,11 @@ void Actor::GetVerbalConstantSound(ResRef& Sound, Verbal index, bool resolved) c
 			return;
 		} else if (csound[idx]) {
 			Sound.Format("{}{}", PCStats->SoundSet, csound[idx]);
+			return;
+		} else if (letteredSoundSets) {
+			// no such sound; the numbered name below could get truncated to a different one
+			// eg. male005 + 14 (attack) -> male0051 (critical miss)
+			Sound.Reset();
 			return;
 		}
 
