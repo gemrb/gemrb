@@ -83,7 +83,7 @@ private:
 	}
 };
 
-static inline AnimationObjectType SelectObject(const Actor* actor, int q, const AreaAnimation* a, const VEFObject* sca, const Particles* spark, const Projectile* pro, const Container* pile)
+static inline AnimationObjectType SelectObject(const Actor* actor, int q, const AreaAnimation* a, const VEFObject* sca, Holder<Particles> spark, const Projectile* pro, const Container* pile)
 {
 	int actorh;
 	if (actor) {
@@ -223,9 +223,7 @@ Map::~Map(void)
 		delete spawn;
 	}
 
-	for (auto particle : particles) {
-		delete particle;
-	}
+	particles.clear();
 
 	core->GetAmbientManager().RemoveAmbients(ambients);
 	for (auto ambient : ambients) {
@@ -824,7 +822,7 @@ AreaAnimation* Map::GetNextAreaAnimation(aniIterator& iter, ieDword gametime) co
 	}
 }
 
-Particles* Map::GetNextSpark(const spaIterator& iter) const
+Holder<Particles> Map::GetNextSpark(const spaIterator& iter) const
 {
 	if (iter == particles.end()) {
 		return nullptr;
@@ -1018,7 +1016,7 @@ void Map::DrawMap(const Region& viewport, FogRenderer& fogRenderer, uint32_t dFl
 
 	VEFObject* sca = GetNextScriptedAnimation(scaidx);
 	Projectile* pro = GetNextProjectile(proidx);
-	Particles* spark = GetNextSpark(spaidx);
+	Holder<Particles> spark = GetNextSpark(spaidx);
 
 	// TODO: In at least HOW/IWD2 actor ground circles will be hidden by
 	// an area animation with height > 0 even if the actors themselves are not
@@ -1119,7 +1117,7 @@ void Map::DrawMap(const Region& viewport, FogRenderer& fogRenderer, uint32_t dFl
 					spark->Draw(viewport.origin);
 					spaidx++;
 				} else {
-					delete spark;
+					spark.reset();
 					spaidx = particles.erase(spaidx);
 				}
 				spark = GetNextSpark(spaidx);
@@ -3377,7 +3375,7 @@ void Map::Sparkle(ieDword duration, ieDword color, ieDword type, const Point& po
 	if (forceSize != -1) {
 		size = forceSize;
 	}
-	Particles* sparkles = new Particles(size);
+	auto sparkles = MakeHolder<Particles>(size);
 	sparkles->SetOwner(this);
 	sparkles->SetRegion(pos.x - width / 2, pos.y - Zpos, width, Zpos);
 	sparkles->SetTimeToLive(ttl);

@@ -256,7 +256,7 @@ struct TrackingData {
 using aniIterator = std::list<AreaAnimation>::iterator;
 using scaIterator = std::list<std::unique_ptr<VEFObject>>::iterator;
 using proIterator = std::list<std::unique_ptr<Projectile>>::const_iterator;
-using spaIterator = std::list<Particles*>::const_iterator;
+using spaIterator = std::list<Holder<Particles>>::const_iterator;
 static const Size ZeroSize;
 
 /**
@@ -317,7 +317,7 @@ private:
 	std::vector<WallPolygonGroup> wallGroups;
 	std::list<std::unique_ptr<VEFObject>> vvcCells;
 	std::list<std::unique_ptr<Projectile>> projectiles;
-	std::list<Particles*> particles;
+	std::list<Holder<Particles>> particles;
 	std::vector<Entrance*> entrances;
 	std::vector<Ambient*> ambients;
 	std::vector<MapNote> mapnotes;
@@ -607,7 +607,7 @@ public:
 
 private:
 	AreaAnimation* GetNextAreaAnimation(aniIterator& iter, ieDword gametime) const;
-	Particles* GetNextSpark(const spaIterator& iter) const;
+	Holder<Particles> GetNextSpark(const spaIterator& iter) const;
 	VEFObject* GetNextScriptedAnimation(const scaIterator& iter) const;
 	Actor* GetNextActor(int& q, size_t& index) const;
 	Container* GetNextPile(size_t& index) const;
