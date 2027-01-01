@@ -163,6 +163,7 @@ enum class ProjectileState {
 // each explosion is a ring of SpreadCount pieces that stay where they are (example: pst blade storm)
 // tileCoord.x is the radius of the first ring, tileCoord.y the distance to the next one
 // the first SpreadExtra explosions and the last one have no ring, the center animation is played with the first and the last one
+// without pieces it's only a delayed strike (example: pst blacksphere, SpreadOpacity belongs to the center animation then)
 #define APF_RINGS 4194304
 
 struct ConeShape {

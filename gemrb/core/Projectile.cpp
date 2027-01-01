@@ -1669,7 +1669,13 @@ void Projectile::InitExplodingPhase1() const
 		vvc->PlayOnce();
 	}
 
-	if (!(Extension->APFlags & APF_OPAQUE)) vvc->SetBlend();
+	if (Extension->APFlags & APF_RINGS && Extension->SpreadOpacity) {
+		// it lies on the ground and fades out
+		vvc->SetFade(Extension->SpreadOpacity, 4);
+		vvc->MoveBehind();
+	} else if (!(Extension->APFlags & APF_OPAQUE)) {
+		vvc->SetBlend();
+	}
 	area->AddVVCell(std::move(vef));
 
 	// bg2 comet has the explosion split into two vvcs, with just a starting cycle difference
@@ -2129,7 +2135,7 @@ ProjectileState Projectile::GetNextExplosionState()
 	if (rings) {
 		children.clear();
 		if (!extensionExplosionCount) {
-			InitExplodingPhase1();
+			if (Extension->SpreadCount) InitExplodingPhase1();
 		} else if (ring >= 0) {
 			SpawnRing(Extension->tileCoord.x + ring * Extension->tileCoord.y);
 		}
