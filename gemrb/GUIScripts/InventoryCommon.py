@@ -35,9 +35,12 @@ def InventoryClosed(win):
 		pc = GemRB.GameGetSelectedPCSingle ()
 		#store the item in the inventory before window is closed
 		GemRB.DropDraggedItem (pc, -3)
+		# the selected character can be too far away or full, so return it to where it came from
+		if GemRB.IsDraggingItem () == 1:
+			GemRB.DropDraggedItem (0, -3)
 		#dropping on ground if cannot store in inventory
 		if GemRB.IsDraggingItem () == 1:
-			GemRB.DropDraggedItem (pc, -2)
+			GemRB.DropDraggedItem (0, -2)
 	
 	import GUICommonWindows
 	GUICommonWindows.TopWindowClosed(win)
@@ -121,7 +124,8 @@ def OnDragItem (btn):
 				#drag items into a bag
 				if item["Function"] & ITM_F_CONTAINER:
 					#first swap them
-					GemRB.DropDraggedItem (pc, slot)
+					if not GemRB.DropDraggedItem (pc, slot): # ASI_FAILED
+						return
 					#enter the store
 					GemRB.EnterStore (slot_item["ItemResRef"])
 					#if it is possible to add, then do it

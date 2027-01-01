@@ -149,14 +149,13 @@ void Inventory::CalculateWeight()
 
 			slot->Weight = itm->Weight;
 			gamedata->FreeItem(itm, slot->ItemResRef, false);
-
-			// some items can't be dropped once they've been picked up,
-			// e.g. the portal key in BG2
-			if (!(slot->Flags & IE_INV_ITEM_MOVABLE)) {
-				slot->Flags |= IE_INV_ITEM_UNDROPPABLE;
-			}
 		} else {
 			slot->Flags &= ~IE_INV_ITEM_ACQUIRED;
+		}
+		// some items can't be dropped once they've been picked up,
+		// e.g. the portal key in BG2; they have to stay takeable while in a container
+		if (Owner && !(slot->Flags & IE_INV_ITEM_MOVABLE)) {
+			slot->Flags |= IE_INV_ITEM_UNDROPPABLE;
 		}
 		if (slot->Weight > 0) {
 			Weight += slot->Weight * ((slot->Usages[0] && slot->MaxStackAmount) ? slot->Usages[0] : 1);
@@ -649,7 +648,7 @@ int Inventory::AddSlotItem(CREItem* item, int slot, int slottype, bool ranged)
 		if (i >= SLOT_MELEE && i <= LAST_MELEE && Owner->GetQuickSlot(i - SLOT_MELEE) == 0xffff) {
 			continue;
 		}
-		int part_res = AddSlotItem(item, i);
+		int part_res = AddSlotItem(item, i, -1, ranged);
 		if (part_res == ASI_SUCCESS)
 			return ASI_SUCCESS;
 		else if (part_res == ASI_PARTIAL)
@@ -2023,7 +2022,18 @@ inline HCStrings Inventory::CanUseShieldSlot(int slot, bool ranged) const
 		if (mainItem && mainItem->Flags & IE_INV_ITEM_TWOHANDED) {
 			return HCStrings::TwohandedUsed;
 		}
+	} else {
+		// all the weapon slots share a single shield slot
+		for (int i = SLOT_MELEE; i <= LAST_MELEE; i++) {
+			const CREItem* mainItem = GetSlotItem(i);
+			if (mainItem && mainItem->Flags & IE_INV_ITEM_TWOHANDED) {
+				return HCStrings::TwohandedUsed;
+			}
+		}
 	}
+
+	// applies to the new item, so it doesn't matter if the slot is empty
+	if (ranged) return HCStrings::NoRangedOffhand;
 
 	const CREItem* item = GetSlotItem(slot);
 	if (!item) return HCStrings::count;
@@ -2032,8 +2042,6 @@ inline HCStrings Inventory::CanUseShieldSlot(int slot, bool ranged) const
 		return HCStrings::TwohandedUsed;
 	} else if (item->Flags & IE_INV_ITEM_NOT_OFFHAND) {
 		return HCStrings::TwohandedUsed;
-	} else if (ranged) {
-		return HCStrings::NoRangedOffhand;
 	}
 	return HCStrings::count;
 }
