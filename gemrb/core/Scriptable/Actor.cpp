@@ -1114,8 +1114,12 @@ static const ieDword fullwhite[7] = { ICE_GRADIENT, ICE_GRADIENT, ICE_GRADIENT, 
 
 static const ieDword fullstone[7] = { STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT };
 
-static void pcf_state(Actor* actor, ieDword /*oldValue*/, ieDword State)
+static void pcf_state(Actor* actor, ieDword oldValue, ieDword State)
 {
+	// panic and berserking change the circle color, so restore it when they expire
+	if ((oldValue ^ State) & (STATE_PANIC | STATE_BERSERK)) {
+		actor->SetCircleSize();
+	}
 	if (actor->InParty) core->SetEventFlag(EF_PORTRAIT);
 	if (State & STATE_PETRIFIED) {
 		actor->SetLockedPalette(fullstone);
