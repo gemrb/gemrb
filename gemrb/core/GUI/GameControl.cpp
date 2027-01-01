@@ -2387,7 +2387,10 @@ void GameControl::PerformSelectedAction(const Point& p)
 	const Game* game = core->GetGame();
 	const Map* area = game->GetCurrentArea();
 	Actor* targetActor = area->GetActor(p, targetTypes & ~GA_NO_HIDDEN);
-	if (targetActor && targetActor->GetStat(IE_NOCIRCLE) == 0) {
+	const bool anyTarget = gamedata->GetSpecialSpell(spellName) & SpecialSpell::AreaTarget;
+	// area spells are aimed at the place, no matter who stands there
+	const bool atPlace = targetMode == TargetMode::Cast && targetTypes & GA_POINT && !anyTarget;
+	if (targetActor && !atPlace && targetActor->GetStat(IE_NOCIRCLE) == 0) {
 		PerformActionOn(targetActor);
 		return;
 	}
@@ -2398,7 +2401,7 @@ void GameControl::PerformSelectedAction(const Point& p)
 	}
 
 	//add a check if you don't want some random monster handle doors and such
-	if (targetMode == TargetMode::Cast && !(gamedata->GetSpecialSpell(spellName) & SpecialSpell::AreaTarget)) {
+	if (targetMode == TargetMode::Cast && !anyTarget) {
 		//the player is using an item or spell on the ground
 		targetTypes |= GA_POINT;
 		TryToCast(selectedActor, p);
