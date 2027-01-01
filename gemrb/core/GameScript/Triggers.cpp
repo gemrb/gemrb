@@ -2588,7 +2588,13 @@ int GameScript::StateCheck(Scriptable* Sender, const Trigger* parameters)
 		return 0;
 	}
 
-	if (actor->GetStat(IE_STATE_ID) & parameters->int0Parameter) {
+	ieDword state = actor->GetStat(IE_STATE_ID);
+	// STATE_DEAD is only set after the last script run of a dying actor, but scripts
+	// expect to see it already then, eg. bg2 udmpswn.bcs: StateCheck(Myself,STATE_REALLY_DEAD)
+	if (actor->GetInternalFlag() & IF_REALLYDIED) {
+		state |= STATE_DEAD;
+	}
+	if (state & parameters->int0Parameter) {
 		Sender->SetLastTrigger(trigger_statecheck, tar->GetGlobalID());
 		return 1;
 	}
