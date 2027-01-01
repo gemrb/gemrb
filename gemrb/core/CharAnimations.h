@@ -67,7 +67,6 @@ namespace GemRB {
 #define IE_ANI_FRAGMENT      13 //fragment animation
 #define IE_ANI_FOUR_FILES_2  14 //METT
 #define IE_ANI_CODE_MIRROR_3 15 //MSPS
-#define IE_ANI_TWO_FILES_3B  16 //iwd animations (eg. MBBM)
 #define IE_ANI_TWO_PIECE     17 //MAKH
 #define IE_ANI_FOUR_FILES_3  18 //mostly civilians
 #define IE_ANI_TWO_FILES_4   19
@@ -100,6 +99,8 @@ namespace GemRB {
 //special flags
 #define AV_NO_BODY_HEAT    1
 #define AV_TRANSLUCENT     2
+#define AV_GLOW            4 // adds its light to the background
+#define AV_LIGHT_SOURCE    8 // doesn't get darker in the dark
 #define AV_BUFFET_IMMUNITY 0x1000
 #define AV_NO_HELMET       0x2000
 
@@ -141,6 +142,7 @@ struct AvatarStruct {
 
 	/* comes from stances.2da */
 	unsigned char StanceOverride[MAX_ANIMS] {};
+	unsigned char StanceAlternative[MAX_ANIMS] {}; // 0: none
 
 	ResRef ShadowAnimation;
 };
@@ -157,10 +159,13 @@ public:
 	using StanceAnim = std::array<OrientAnim, MAX_ANIMS>;
 
 	const ieDword* Colors = nullptr; // these are the custom color indices
-	RGBModifier ColorMods[UnderType(PaletteType::MAX) * 8]; // color modification effects
-	uint8_t lastColorMods[4] = {}; // the material of the effect that wins, if there is only one colour to change; for the body, weapon, offhand and helmet
+	// color modification effects, the last one of each type counts
+	RGBModifier ColorMods[UnderType(PaletteType::MAX) * 8][RGBModifier::NONE];
+	uint8_t lastColorMods[4][RGBModifier::NONE] = {}; // the material of the last effect; for the body, weapon, offhand and helmet
 	tick_t lastModUpdate = 0;
-	RGBModifier GlobalColorMod; // global color modification effect
+	RGBModifier flash; // short glow of everything, replaces the others until it is over
+	bool darkenedPalettes = false; // they already contain the light, since it doesn't reach everything
+	Color light = ColorWhite;
 
 	EnumArray<PaletteType, bool> change;
 	EnumArray<PaletteType, Holder<Palette>> PartPalettes;
@@ -173,7 +178,12 @@ public:
 	unsigned char previousStanceID = 0;
 	unsigned char nextStanceID = 0;
 	unsigned char stanceID = 0;
+	unsigned char requestedStanceID = 0;
+	bool useAlternative = false; // of two possible overrides
 	bool autoSwitchOnEnd = false;
+	bool asleep = false; // lying already, so there is no need to fall
+	int twitches = -1; // how often a sleeper is still going to twitch
+	ieDword lastTwitchRoll = 0;
 	bool lockPalette = false; // the body has the colors below, no matter what the stats say
 	bool lockEquipment = false; // and so has the equipment
 	const ieDword* lockedColors = nullptr;
@@ -214,10 +224,14 @@ public:
 	char GetSize() const;
 	int GetBloodColor() const;
 	unsigned int GetFlags() const;
+	bool HasOwnWeapons() const;
+	bool HasGlowLayer() const;
+	bool HasGetUpAnimation() const;
 	const ResRef& GetWalkSound() const;
 	int GetWalkSoundCount() const;
 	const ResRef& GetArmourLevel(int ArmourLevel) const;
 	void PulseRGBModifiers();
+	bool SetLight(const Color& color);
 
 private:
 	void DropAnims();
@@ -251,8 +265,6 @@ private:
 				AnimRef equipRef, bool offhand, const EquipResRefData& equip) const;
 	void AddMMRSuffix(ResRef& dest, unsigned char AnimID,
 			  unsigned char& Cycle, orient_t Orient, bool mirror) const;
-	void AddMMR2Suffix(ResRef& dest, unsigned char AnimID,
-			   unsigned char& Cycle, orient_t Orient) const;
 	void AddTwoFileSuffix(ResRef& dest, unsigned char AnimID,
 			      unsigned char& Cycle, orient_t Orient) const;
 	void AddTwoFiles5Suffix(ResRef& dest, unsigned char AnimID,
@@ -271,9 +283,9 @@ private:
 			   ResRef& dest, unsigned char& Cycle, int Part, EquipResRefData& equip) const;
 	void GetEquipmentResRef(AnimRef equipRef, bool offhand,
 				ResRef& dest, unsigned char& Cycle, const EquipResRefData& equip) const;
+	void Twitch(const PartAnim& anims);
 	unsigned char MaybeOverrideStance(unsigned char stance) const;
 	void MaybeUpdatePalette(PaletteType type, const Animation& anim);
-	bool HasOwnWeapons() const;
 
 	using AvatarTable_t = std::vector<AvatarStruct>;
 	struct AvatarTableLoader final {
@@ -302,7 +314,6 @@ private:
 };
 
 GEM_EXPORT Palette SetupPaperdollColours(const ieDword* Colors, unsigned int type) noexcept;
-GEM_EXPORT Palette SetupRGBModification(const Holder<Palette>& src, const RGBModifier* mods, PaletteType type) noexcept;
 GEM_EXPORT Palette SetupGlobalRGBModification(const Holder<Palette>& src, const RGBModifier& mod) noexcept;
 
 GEM_EXPORT Holder<Sprite2D> GetPaperdollImage(const ResRef& resref, const ieDword* colors, Holder<Sprite2D>& picture2, unsigned int type);

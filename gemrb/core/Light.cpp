@@ -4,48 +4,32 @@
 
 #include "Light.h"
 
-#include "Geometry.h"
-
 #include "Video/Video.h"
+
+#include <cmath>
 
 namespace GemRB {
 
-Holder<Sprite2D> CreateLight(const Size& size, uint8_t intensity) noexcept
+Holder<Sprite2D> CreateLight(const Size& radii, uint8_t intensity) noexcept
 {
-	// Use a 32bit sprite with per-pixel alpha.
+	if (radii.IsInvalid()) return nullptr;
+
+	const Size size(radii.w * 2 - 1, radii.h * 2 - 1);
+	const Point center = size.Center();
 	uint32_t* px = (uint32_t*) calloc(size.w * size.h, sizeof(uint32_t));
 
-	const Point& radii = size.Center();
-	const float maxr = std::max<float>(radii.x, radii.y);
-	Region r(Point() - radii, size);
-
-	const auto points = PlotEllipse(r);
-	for (size_t i = 0; i < points.size(); i += 4) {
-		const BasePoint& q1 = points[i];
-		const BasePoint& q2 = points[i + 1];
-		assert(q1.y == q2.y);
-
-		const BasePoint& q3 = points[i + 2];
-		const BasePoint& q4 = points[i + 3];
-		assert(q3.y == q4.y);
-
-		for (int x = q1.x; x >= 0; --x) {
+	for (int y = 0; y < size.h; ++y) {
+		for (int x = 0; x < size.w; ++x) {
 			// by the power of Pythagoras
-			uint8_t hyp = std::hypot<uint8_t>(x, q1.y);
-			uint8_t dist = static_cast<uint8_t>((hyp / maxr) * intensity);
-			assert(dist <= intensity);
-			uint8_t light = Clamp<uint8_t>(intensity - dist, 0, intensity);
-			uint32_t color = (uint32_t(light) << 24) | 0x00FFFFFF;
-			px[(radii.y + q1.y) * size.w + radii.x + x] = color; // quad 1
-			px[(radii.y + q2.y) * size.w + radii.x - x] = color; // quad 2
-			px[(radii.y + q3.y) * size.w + radii.x - x] = color; // quad 3
-			px[(radii.y + q4.y) * size.w + radii.x + x] = color; // quad 4
+			float_t distance = std::hypot(float_t(x - center.x) / radii.w, float_t(y - center.y) / radii.h);
+			if (distance < 1) {
+				px[y * size.w + x] = uint32_t((1 - distance) * intensity) * 0x01010101;
+			}
 		}
 	}
 
-	r.origin = radii;
 	PixelFormat fmt = PixelFormat::ARGB32Bit();
-	return VideoDriver->CreateSprite(r, px, fmt);
+	return VideoDriver->CreateSprite(Region(center, size), px, fmt);
 }
 
 }

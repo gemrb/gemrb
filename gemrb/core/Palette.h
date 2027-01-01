@@ -18,15 +18,15 @@ namespace GemRB {
 
 struct RGBModifier {
 	Color rgb;
-	int speed = 0;
+	int speed = 0; // of a pulse; steady glows are negative: -1 stays bright in the dark, -2 doesn't
 	int phase = 0;
+	// in the order they are applied
 	enum Type {
-		NONE,
-		ADD,
 		TINT,
-		BRIGHTEN
+		BRIGHTEN,
+		ADD,
+		NONE
 	} type = NONE;
-	bool locked = false;
 };
 
 class GEM_EXPORT Palette {
@@ -68,6 +68,8 @@ public:
 	bool IsNamed() const;
 	void SetColor(size_t index, const Color& c);
 	void TranslucentShadowColor(bool enable);
+	void SetOpacity(int opacity);
+	void SetBrightnessAsOpacity();
 
 private:
 	Colors colors;

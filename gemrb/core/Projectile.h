@@ -34,8 +34,7 @@ class AnimationFactory;
 // various special heights/Zs hardcoded in the originals
 enum class ProHeights {
 	None = 0, // pst casting glows
-	Flying = 50, // this is the height of the projectile when Spark Flag Fly = 1
-	Normal = 0x23,
+	Normal = 0x23, // also when Spark Flag Fly = 1
 	Dragon = 0x90,
 	Background = 50 // this is supposed to move the projectile to the background
 };
@@ -93,6 +92,7 @@ enum class ProjectileState {
 #define PEF_NOTIDS2   0x4000000 //negate secondary IDS check
 #define PEF_BOTH      0x8000000 //both IDS check must succeed
 #define PEF_DELAY     0x10000000 //delay payload until travel projectile cycle ends
+#define PEF_LIMITPATH 0x20000000 //PEF_CONTINUE projectiles end at the target (lance of disruption)
 
 //projectile area flags
 #define PAF_VISIBLE    1 //the travel projectile is visible until explosion; CPROJECTILEAREAFILEFORMAT_FLAGS_CENTERBAM
@@ -128,7 +128,7 @@ enum class ProjectileState {
 #define APF_SPREAD 16
 //the spread projectile needs gradient colouring,not tint (example:web, counter example: stinking cloud)
 #define APF_PALETTE 32
-//use both animations in the spread
+//use both animations: the secondary one is a ring that runs to the edge, the spread fills the area
 #define APF_BOTH 64
 //more child projectiles
 #define APF_MORE 128
@@ -140,9 +140,25 @@ enum class ProjectileState {
 #define APF_COUNT_HD 1024
 //target flag enemy ally switched
 #define APF_INVERT_TARGET 2048
-//tiled AoE animation
+//tiled AoE animation (in cones: rows of 1, 2, 3 ... copies)
 #define APF_TILED    4096
 #define APF_PLAYONCE 8192
+//child projectiles are solid, they don't glow (example: grease, counter example: cloudkill)
+#define APF_OPAQUE 16384
+// half of the filler pieces lie at the edge, the others are spread evenly instead of crowding in the middle
+#define APF_EDGE 32768
+// the filler pieces differ, each uses a random cycle (example: entangle, counter example: bg2 web)
+#define APF_CYCLE 65536
+// the filler pieces fall from the sky, see UpdateFall (example: meteor swarm)
+#define APF_FALL 131072
+// the ring (or cone) starts with a few pieces, the others appear on the way to the edge (examples: fireball, cone of cold)
+#define APF_STAGGER 262144
+// at the end the filler pieces vanish one after the other, from the edge to the center (example: web)
+#define APF_RETREAT 524288
+// the explosion spreads slower than the projectile flies (example: bg1 fireball)
+#define APF_SLOW 1048576
+// just a few filler pieces, each starts again at another place when its animation is over (example: iwd ice storm)
+#define APF_WANDER 2097152
 
 struct ConeShape {
 	int minDeg = 0;
@@ -206,6 +222,9 @@ struct ProjectileExtension {
 	ieWord DiceCount;
 	ieWord DiceSize;
 	Point tileCoord;
+	ieByte SpreadOpacity; // 0: blended
+	ieByte SpreadCount; // how many pieces wander about at once (APF_WANDER), 0: 6 to 16
+	ieByte SpreadExtra; // and up to this many more by chance
 	Gem_Polygon wall;
 };
 
@@ -240,6 +259,7 @@ public:
 	ieWord IDSValue2 = 0;
 	ResRef failureSpell;
 	ResRef successSpell;
+	ieWord StayTime = 0; // for how many ticks an animation with a beginning, a repeating middle and an end is there
 	////// gap
 	TravelData travelData;
 	ResRef BAMRes1;
@@ -268,6 +288,7 @@ private:
 	orient_t Orientation = S;
 	orient_t NewOrientation = S;
 	Path path; // whole path
+	size_t firstHit = 0; // PEF_CONTINUE projectiles hit nobody before this step of the path
 	//similar to normal actors
 	Map* area = nullptr;
 	Point Pos = Point(-1, -1);
@@ -285,6 +306,8 @@ private:
 	ieWord type = 0;
 	//these come from the extension area
 	int extensionDelay = 0;
+	// pieces of explosions wait this long before they appear
+	int onset = 0;
 	int extensionExplosionCount = 0;
 	int extensionTargetCount = 0;
 	Color tint;
@@ -379,6 +402,8 @@ public:
 	//handle phases, return 0 when expired
 	void Update();
 	void UpdateChildren();
+	void Withdraw();
+	void UpdateStay();
 	Region DrawingRegion(const Region& viewPort) const;
 	//draw object
 	void Draw(const Region& screen, BlitFlags flags);
@@ -413,7 +438,8 @@ private:
 	ProjectileState GetNextTravelState();
 	ProjectileState GetNextExplosionState();
 	//drop a BAM or VVC on the trail path, return the length of the animation
-	int AddTrail(const ResRef& BAM, const ieByte* pal) const;
+	int AddTrail(const ResRef& BAM, const ieByte* pal, const Point& place, bool smoke = false) const;
+	void AddSmoke(const Point& next) const;
 	ProjectileState DoStep();
 	void LineTarget(); // line projectiles (walls, scorchers)
 	void LineTarget(Path::const_iterator beg, Path::const_iterator end);
@@ -427,9 +453,11 @@ private:
 	void DrawTravel(const Region& screen, BlitFlags flags);
 	void DrawChildren(const Region& screen, BlitFlags flags);
 	void InitExplodingPhase1() const;
+	void SpawnConeTiles();
 	void SpawnChildren();
-	void SpawnChild(size_t idx, bool firstExplosion, const Point& offset);
-	void DrawExplosion(const Region& screen, BlitFlags flags);
+	void SpawnChild(const ResRef& bam, size_t idx, size_t count, int apFlags, bool firstExplosion);
+	void SetupChild(Projectile& child) const;
+	void UpdateFall(int age);
 	void SpawnFragment(Point& pos) const;
 	void SpawnFragments(const Holder<ProjectileExtension>& extension) const;
 	void DrawExploded(const Region& screen, BlitFlags flags);

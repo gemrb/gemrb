@@ -233,6 +233,9 @@ ScriptedAnimation::ScriptedAnimation(DataStream* stream)
 
 	stream->ReadDword(tmp); //this doesn't affect visibility
 	ZOffset = int(tmp);
+	if (SequenceFlags & IE_VVC_HEIGHT) {
+		ZOffset += VVC_EXTRA_HEIGHT;
+	}
 
 	stream->ReadDword(LightX); // and Lighting effect radius / width / glow
 	stream->ReadDword(LightY);
@@ -585,10 +588,12 @@ bool ScriptedAnimation::UpdateDrawingState(orient_t orientation)
 }
 
 //it is not sure if we need tint at all
-void ScriptedAnimation::Draw(const Region& vp, Color tint, int height, BlitFlags flags) const
+void ScriptedAnimation::Draw(const Region& vp, Color tint, BlitFlags flags) const
 {
+	if (hidden) return;
+
 	if (twin) {
-		twin->Draw(vp, tint, height, flags);
+		twin->Draw(vp, tint, flags);
 	}
 
 	//delayed
@@ -627,7 +632,6 @@ void ScriptedAnimation::Draw(const Region& vp, Color tint, int height, BlitFlags
 	}
 
 	Point p(Pos.x - vp.x + XOffset, Pos.y - vp.y - ZOffset + YOffset);
-	if (SequenceFlags & IE_VVC_HEIGHT) p.y -= height;
 	if (SequenceFlags & IE_VVC_NOCOVER || Transparency & IE_VVC_NOCOVER_2) {
 		flags &= ~BlitFlags::STENCIL_MASK;
 	}
@@ -644,7 +648,7 @@ void ScriptedAnimation::Draw(const Region& vp, Color tint, int height, BlitFlags
 		VideoDriver->BlitGameSpriteWithPalette(anim->CurrentFrame(), palette, p, flags | BlitFlags::BLENDED, tint);
 
 	if (light) {
-		VideoDriver->BlitGameSprite(light, p, flags | BlitFlags::BLENDED, tint);
+		VideoDriver->BlitGameSprite(light, p, (flags & ~BlitFlags::BLEND_MASK) | BlitFlags::DST, tint);
 	}
 }
 
@@ -670,6 +674,15 @@ Region ScriptedAnimation::DrawingRegion() const
 	return r;
 }
 
+void ScriptedAnimation::MoveBehind()
+{
+	// the order depends only on the y offset
+	if (YOffset >= 0) {
+		ZOffset -= YOffset + 1;
+		YOffset = -1;
+	}
+}
+
 void ScriptedAnimation::SetPos(const Point& pos)
 {
 	Pos = pos;
@@ -688,9 +701,26 @@ void ScriptedAnimation::SetEffectOwned(bool flag)
 
 void ScriptedAnimation::SetBlend()
 {
-	Transparency |= IE_VVC_BLENDED;
+	if (core->HasFeature(GFFlags::IWD_MAP_DIMENSIONS)) {
+		// they don't add its light
+		Transparency &= ~(IE_VVC_BLENDED | IE_VVC_TRANSPARENT);
+		GetPaletteCopy();
+		if (palette) palette->SetBrightnessAsOpacity();
+	} else {
+		Transparency |= IE_VVC_BLENDED;
+	}
 	if (twin) {
 		twin->SetBlend();
+	}
+}
+
+void ScriptedAnimation::SetOpacity(int opacity)
+{
+	Transparency &= ~(IE_VVC_BLENDED | IE_VVC_TRANSPARENT);
+	GetPaletteCopy();
+	if (palette) palette->SetOpacity(opacity);
+	if (twin) {
+		twin->SetOpacity(opacity);
 	}
 }
 

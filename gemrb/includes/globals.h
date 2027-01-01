@@ -127,6 +127,10 @@ enum class GFFlags : uint32_t {
 	GREY_DISABLED_CONTROLS, // bg1
 	NAME_EVERYONE_ON_TAB, // ees
 	ORDERED_KNOWN_SPELLS, // bg2, ees
+	SLEEPERS_TWITCH, // bg1
+	MIRROR_IMAGES_IN_LINE, // bg1
+	SPARSE_SMOKE, // bg2
+	HOMING_AREA_SPELLS, // bg2, pst and ees
 
 	count // must be last
 };

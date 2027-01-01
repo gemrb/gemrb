@@ -4,6 +4,8 @@
 
 #include "Palette.h"
 
+#include "Interface.h"
+
 #include <cmath>
 
 namespace GemRB {
@@ -73,6 +75,37 @@ const Color* Palette::ColorData() const
 Palette::Colors::const_reference Palette::GetColorAt(size_t pos) const
 {
 	return colors[pos];
+}
+
+void Palette::SetOpacity(int opacity)
+{
+	// the first one is never drawn
+	for (size_t i = 1; i < colors.size(); ++i) {
+		colors[i].a = opacity;
+	}
+	updateVersion();
+}
+
+// This is how the iwds draw magic: each colour is as opaque as it is bright,
+// the darkest ones are left out and in iwd2 the brightest ones are solid
+void Palette::SetBrightnessAsOpacity()
+{
+	const bool iwd2 = core->HasFeature(GFFlags::RULES_3ED);
+	const int darkest = iwd2 ? 133 : 111;
+	const int brightest = iwd2 ? 654 : 765;
+
+	for (size_t i = 1; i < colors.size(); ++i) {
+		Color& c = colors[i];
+		int brightness = c.r + c.g + c.b;
+		if (brightness < darkest) {
+			c.a = 0;
+		} else if (brightness > brightest) {
+			c.a = 255;
+		} else {
+			c.a = brightness / 3;
+		}
+	}
+	updateVersion();
 }
 
 void Palette::TranslucentShadowColor(bool enable)

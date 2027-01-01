@@ -151,7 +151,8 @@ void AreaAnimation::Draw(const Region& viewport, Color tint, BlitFlags bf) const
 	}
 
 	if (bool(flags & Flags::BlendBlack)) {
-		bf |= BlitFlags::ONE_MINUS_DST;
+		// the iwds show the brighter one of the fire and the background
+		bf |= core->HasFeature(GFFlags::IWD_MAP_DIMENSIONS) ? BlitFlags::LIGHTEN : BlitFlags::ONE_MINUS_DST;
 	}
 
 	size_t ac = animation.size();

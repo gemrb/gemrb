@@ -48,6 +48,17 @@ def OptSlider (ctlhelp, slider_id, nameID, nameStrRef, variable, action = None, 
 
 	return slider
 
+def OptDifficultySlider (ctlhelp, slider_id, nameID, nameStrRef):
+	"""The difficulty levels go from 1 to 5, but sliders start at 0"""
+
+	GemRB.SetVar ("Difficulty Slider", GemRB.GetVar ("Difficulty Level") - 1)
+
+	def OnChange ():
+		GemRB.GetView ("OPTHELP").SetText (ctlhelp)
+		GemRB.SetVar ("Difficulty Level", GemRB.GetVar ("Difficulty Slider") + 1)
+
+	return OptSlider (ctlhelp, slider_id, nameID, nameStrRef, "Difficulty Slider", OnChange)
+
 def OptRadio (action, button_id, nameID, variable, value, nameStrRef = None, focusedText = None, defaultText = None):
 	"""Standard radio button for option windows"""
 

@@ -1,22 +1,22 @@
 2DA V1.0
 *
-           MAIN       SPARKS     GRADIENT  BLEND
-CRIT       BLOODCR    *          47        0
-SMALL      BLOODS     *          47        0
-MEDIUM     BLOODM     *          47        0
-LARGE      BLOODL     *          47        0
-FIRES      fireh      FIREL      -1        0
-FIREM      fireh      FIREL      -1        0
-FIREL      fireh      FIREL      -1        0
-SPARKS     ElectrH    ElectrL    -1        1
-SPARKM     ElectrH    ElectrL    -1        1
-SPARKL     ElectrH    ElectrL    -1        1
-ICES       COLDH      COLDL      -1        1
-ICEM       COLDH      COLDL      -1        1
-ICEL       COLDH      COLDL      -1        1
-ACIDS      ACIDH      ACIDDTH    -1        1
-ACIDM      ACIDH      ACIDDTH    -1        1
-ACIDL      ACIDH      ACIDDTH    -1        1
+           MAIN       SPARKS     GRADIENT  BLEND  HIT
+CRIT       BLOODCR    *          47        0      0
+SMALL      BLOODS     *          47        0      0
+MEDIUM     BLOODM     *          47        0      0
+LARGE      BLOODL     *          47        0      0
+FIRES      *          *          -1        0      63
+FIREM      *          *          -1        0      63
+FIREL      *          *          -1        0      63
+SPARKS     *          *          -1        1      65
+SPARKM     *          *          -1        1      65
+SPARKL     *          *          -1        1      65
+ICES       *          *          -1        1      64
+ICEM       *          *          -1        1      64
+ICEL       *          *          -1        1      64
+ACIDS      *          *          -1        1      66
+ACIDM      *          *          -1        1      66
+ACIDL      *          *          -1        1      66
 // looks like disin, divin might also be present as types
 // add them here and in Actor::PlayDamageType if spells
 // don't do it themselves
@@ -26,3 +26,4 @@ ACIDL      ACIDH      ACIDDTH    -1        1
 // SPARKS   - additional splash animations
 // GRADIENT - fake coloured animations will be recoloured with this gradient
 // BLEND - does the animation need blending?
+// HIT      - show the same as a spell that hits instead (number of the IWDVisualSpellHit effect)

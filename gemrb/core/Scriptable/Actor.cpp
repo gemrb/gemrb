@@ -193,6 +193,9 @@ static std::array<ResRef, DAMAGE_LEVELS> damageSparks = {
 
 static std::array<bool, DAMAGE_LEVELS> damageBlendFlags {};
 
+// the iwds show the same as when a spell hits
+static std::array<int, DAMAGE_LEVELS> damageHits {};
+
 static constexpr int BLOOD_GRADIENT = 19;
 static constexpr int FIRE_GRADIENT = 19;
 static constexpr int ICE_GRADIENT = 71;
@@ -209,13 +212,18 @@ static std::array<int, DAMAGE_LEVELS> damageGradients = {
 struct HCOverlay {
 	ResRef bam;
 	int flags = 0;
+	int opacity = 0;
+	int gradient = 0;
 };
 static std::array<HCOverlay, OVERLAY_COUNT> hcOverlays;
+static std::map<int, int> rankedOverlays; // only the first one is drawn
 static ieDword hcLocations = 0;
 constexpr int HC_INVISIBLE = 1;
+constexpr int HC_ICY = 2;
 
 EnumArray<Modal, ModalStatesStruct> ModalStates;
 
+static EffectRef fx_iwd_visual_spell_hit_ref = { "IWDVisualSpellHit", -1 };
 static EffectRef fx_set_haste_state_ref = { "State:Hasted", -1 };
 static EffectRef fx_set_slow_state_ref = { "State:Slowed", -1 };
 static EffectRef fx_sleep_ref = { "State:Helpless", -1 };
@@ -1336,20 +1344,37 @@ static void handle_overlay(Actor* actor, ieDword idx)
 	if (!sca) {
 		return;
 	}
+	const HCOverlay& overlay = hcOverlays[idx];
+	if (overlay.gradient) {
+		sca->SetPalette(overlay.gradient, 4);
+	}
 	// many are stored as bams and can't be translucent by default
-	sca->SetBlend();
+	if (overlay.opacity) {
+		sca->SetOpacity(overlay.opacity);
+	} else {
+		sca->SetBlend();
+	}
 
 	// always draw it for party members; the rest must not be invisible to have it;
 	// this is just a guess, maybe there are extra conditions
 	// IE_AVATARREMOVAL and unscheduled get handled by not drawing anything at all
 	// MC_ENABLED is not perfectly understood
-	if (!actor->InParty && actor->Modified[IE_STATE_ID] & CFGCache.stateInvisible && !(hcOverlays[idx].flags & HC_INVISIBLE)) {
+	if (!actor->InParty && actor->Modified[IE_STATE_ID] & CFGCache.stateInvisible && !(overlay.flags & HC_INVISIBLE)) {
 		return;
 	}
 
-	ieDword flag = hcLocations & (1 << idx);
-	if (flag) {
-		sca->ZOffset = -1;
+	// the ones with an offset already know where they belong, the others are one pixel lower in the originals
+	if (!sca->YOffset) {
+		sca->YOffset = 1;
+		if (hcLocations & (1 << idx)) {
+			sca->MoveBehind();
+		}
+	}
+	// the rear half of the iwd2 fire shields
+	auto twin = sca->DetachTwin();
+	if (twin) {
+		twin->MoveBehind();
+		actor->AddVVCell(std::move(twin));
 	}
 	actor->AddVVCell(std::move(sca));
 }
@@ -1383,6 +1408,19 @@ static void pcf_sanctuary(Actor* actor, ieDword oldValue, ieDword newValue)
 			}
 		}
 		mask <<= 1;
+	}
+}
+
+// some overlays hide others, eg. the globe of invulnerability the one against missiles
+static void HideOverlays(const Actor* actor)
+{
+	const ScriptedAnimation* best = nullptr;
+	for (const auto& ranked : rankedOverlays) {
+		ScriptedAnimation* sca = actor->FindOverlay(ranked.second);
+		// they can share their graphics with each other or with plain visual effects
+		if (!sca || sca == best || sca->effect_owned) continue;
+		sca->hidden = best != nullptr;
+		if (!best) best = sca;
 	}
 }
 
@@ -1600,17 +1638,14 @@ GEM_EXPORT void UpdateActorConfig()
 	if (nightMare || (game && game->HOFMode)) {
 		CFGCache.gameDifficulty = Difficulty::Insane;
 		if (game) game->HOFMode = true;
-		// also set it for GUIOPT
-		vars.Set("Difficulty Level", UnderType(Difficulty::Hard));
 	} else {
-		int diff = core->GetDictionary().Get("Difficulty Level", 0);
-		CFGCache.gameDifficulty = Difficulty(++diff); // slider starts at 0, real levels at 1
+		// 1 to 5, like in the ini files of the original games
+		CFGCache.gameDifficulty = Difficulty(vars.Get("Difficulty Level", UnderType(Difficulty::Core)));
 	}
 	ieDword newMode = core->GetDictionary().Get("Story Mode", 0);
 	if (newMode != CFGCache.storyMode) {
 		if (newMode) {
 			CFGCache.gameDifficulty = Difficulty::Easy;
-			vars.Set("Difficulty Level", UnderType(Difficulty::Default));
 
 			// add all the immunities and bonuses to party
 			for (int i = 0; game && i < game->GetPartySize(false); i++) {
@@ -1627,6 +1662,7 @@ GEM_EXPORT void UpdateActorConfig()
 		CFGCache.storyMode = newMode;
 	}
 	CFGCache.gameDifficulty = Clamp(CFGCache.gameDifficulty, Difficulty::Easy, Difficulty::Insane);
+	vars.Set("Difficulty Level", UnderType(CFGCache.gameDifficulty)); // for GUIOPT and the triggers
 	// cache hot path mods
 	CFGCache.difficultyLuckMod = gamedata->GetDifficultyMod(2, CFGCache.gameDifficulty);
 	CFGCache.difficultyDamageMod = gamedata->GetDifficultyMod(0, CFGCache.gameDifficulty);
@@ -1805,6 +1841,8 @@ static void InitActorTables()
 
 			uint8_t value = tm->QueryFieldUnsigned<uint8_t>(rowName, "BLEND");
 			damageBlendFlags[i] = value > 0;
+
+			damageHits[i] = tm->QueryFieldSigned<int>(rowName, "HIT");
 		}
 	}
 
@@ -1812,10 +1850,12 @@ static void InitActorTables()
 	if (tm) {
 		ieDword mask = 1;
 		for (int i = 0; i < OVERLAY_COUNT; i++) {
-			hcOverlays[i] = { tm->QueryField(i, 0), tm->QueryFieldSigned<int>(i, 2) };
+			hcOverlays[i] = { tm->QueryField(i, 0), tm->QueryFieldSigned<int>(i, 2), tm->QueryFieldSigned<int>(i, 3), tm->QueryFieldSigned<int>(i, 4) };
 			if (tm->QueryFieldSigned<int>(i, 1)) {
 				hcLocations |= mask;
 			}
+			int rank = tm->QueryFieldSigned<int>(i, 5);
+			if (rank) rankedOverlays[rank] = i;
 			mask <<= 1;
 		}
 	}
@@ -2332,12 +2372,12 @@ void Actor::AddAnimation(const ResRef& resource, int gradient, int height, int f
 	if (flags & AA_PLAYONCE) {
 		sca->PlayOnce();
 	}
+	if (gradient != -1) {
+		sca->SetPalette(gradient, 4);
+	}
 	if (flags & AA_BLEND) {
 		//pst anims need this?
 		sca->SetBlend();
-	}
-	if (gradient != -1) {
-		sca->SetPalette(gradient, 4);
 	}
 	AddVVCell(std::move(sca));
 }
@@ -2438,6 +2478,14 @@ void Actor::PlayCritDamageAnimation(int type)
 void Actor::PlayDamageAnimation(int type, bool hit)
 {
 	if (!anims) return;
+
+	int spellHit = damageHits[type & 255];
+	if (spellHit) {
+		if (hit) {
+			core->ApplyEffect(EffectQueue::CreateEffect(fx_iwd_visual_spell_hit_ref, 0, spellHit, FX_DURATION_INSTANT_PERMANENT), this, this);
+		}
+		return;
+	}
 
 	int flags = AA_PLAYONCE;
 	int height = 22;
@@ -2841,7 +2889,7 @@ void Actor::RefreshEffects(bool first, const stats_t& previous)
 		ieDword newHP = BaseStats[IE_HITPOINTS];
 		// almost all games start their clocks at 2100 GameTime seconds
 		// only fix up the bonus after character generation, not after every load
-		if (core->GetGame()->GameTime <= core->Time.startingTime * core->Time.defaultTicksPerSec + 1) {
+		if (InParty && core->GetGame()->GameTime <= core->Time.startingTime * core->Time.defaultTicksPerSec + 1) {
 			newHP += Timers.lastConBonus;
 		}
 		if (!(BaseStats[IE_STATE_ID] & STATE_DEAD)) {
@@ -2888,6 +2936,7 @@ void Actor::RefreshEffects(bool first, const stats_t& previous)
 	if (Modified[IE_SANCTUARY] != BaseStats[IE_SANCTUARY]) {
 		pcf_sanctuary(this, BaseStats[IE_SANCTUARY], Modified[IE_SANCTUARY]);
 	}
+	if (!vfxQueue.empty()) HideOverlays(this);
 
 	AddBonusSpells(this);
 
@@ -3000,7 +3049,7 @@ void Actor::RefreshHP()
 		bonus = GetHpAdjustment(bonlevel);
 	}
 
-	if (bonus < 0 && (Modified[IE_MAXHITPOINTS] + bonus) <= 0) {
+	if (bonus < 0 && signed(Modified[IE_MAXHITPOINTS]) + bonus <= 0) {
 		bonus = 1 - Modified[IE_MAXHITPOINTS];
 	}
 
@@ -5154,8 +5203,13 @@ void Actor::SetMap(Map* map)
 		//apply persistent feat spells
 		ApplyExtraSettings();
 
+		// if two items change the same thing, the last one wins: go in the order of the CRE file, then take
+		// the weapon and in iwd2, where every weapon has its own shield slot, the shield next to it
+		int lateShield = core->HasFeature(GFFlags::HAS_WEAPON_SETS) ? inventory.GetShieldSlot() : -1;
 		int SlotCount = inventory.GetSlotCount();
-		for (int Slot = 0; Slot < SlotCount; Slot++) {
+		for (int i = 0; i < SlotCount; i++) {
+			int Slot = core->QuerySlot(i);
+			if (Slot == lateShield) continue;
 			int slottype = core->QuerySlotEffects(Slot);
 			switch (slottype) {
 				case SLOT_EFFECT_NONE:
@@ -5178,6 +5232,7 @@ void Actor::SetMap(Map* map)
 		//find a quiver for the bow, etc
 		inventory.EquipItem(inventory.GetEquippedSlot());
 		SetEquippedQuickSlot(inventory.GetEquipped(), inventory.GetEquippedHeader());
+		if (lateShield != -1) inventory.EquipItem(lateShield);
 	}
 	if (BlocksSearchMap()) map->BlockSearchMapFor(this);
 }
@@ -5389,15 +5444,27 @@ int Actor::CalculateSpeed(bool feedback) const
 // NOTE: for ini-based speed users this will only update their encumbrance, speed will be 0
 int Actor::CalculateSpeedFromRate(bool feedback) const
 {
-	int movementRate = GetStat(IE_MOVEMENTRATE);
+	// count in halves, since half of an odd rate isn't a whole number
+	int halves = 2 * GetStat(IE_MOVEMENTRATE);
+	// haste and slowness come on top of whatever else changes the rate, only in iwd2 they change the rate itself
+	if (!third) {
+		if (Modified[IE_STATE_ID] & STATE_HASTED) {
+			halves *= 2;
+		} else if (Modified[IE_STATE_ID] & STATE_SLOWED) {
+			halves /= 2;
+		}
+	}
 	int encumbranceFactor = GetEncumbranceFactor(feedback);
 	if (BaseStats[IE_EA] > EA_GOODCUTOFF && !third) {
 		// cheating bastards (drow in ar2401 for example)
 	} else {
-		movementRate /= encumbranceFactor;
+		halves /= encumbranceFactor;
 	}
-	if (movementRate) {
-		return 1500 / movementRate;
+	if (third) {
+		halves &= ~1; // iwd2 drops it
+	}
+	if (halves) {
+		return 3000 / halves;
 	} else {
 		return 0;
 	}
@@ -6221,14 +6288,7 @@ int Actor::GetHpAdjustment(int multiplier, bool modified) const
 		val = core->GetConstitutionBonus(STAT_CON_HP_NORMAL, stats[IE_CON]);
 	}
 
-	// ensure the change does not kill the actor
-	if (BaseStats[IE_HITPOINTS] + val * multiplier <= 0) {
-		// leave them with 1hp/level worth of hp
-		// note: we return the adjustment and the actual setting of hp happens later
-		return multiplier - BaseStats[IE_HITPOINTS];
-	} else {
-		return val * multiplier;
-	}
+	return val * multiplier;
 }
 
 void Actor::InitStatsOnLoad()
@@ -6245,17 +6305,21 @@ void Actor::InitStatsOnLoad()
 	} else {
 		if (BaseStats[IE_STATE_ID] & STATE_SLEEP) {
 			SetStance(IE_ANI_SLEEP);
-		} else if (anims && anims->GetAnimType() == IE_ANI_TWO_PIECE) {
-			SetStance(IE_ANI_EMERGE);
-			SetWait(15); // wait for it to play out
+			if (anims) anims->asleep = true;
 		} else {
 			SetStance(IE_ANI_AWAKE);
 		}
 	}
 	CreateDerivedStats();
 	Modified[IE_CON] = BaseStats[IE_CON]; // used by GetHpAdjustment
-	ieDword hp = BaseStats[IE_HITPOINTS] + GetHpAdjustment(GetXPLevel(false));
-	SetBaseHP(this, hp);
+	int hp = signed(BaseStats[IE_HITPOINTS]);
+	int adjustedHP = hp + GetHpAdjustment(GetXPLevel(false));
+	// ensure the change does not kill the actor
+	if (hp > 0 && adjustedHP <= 0) {
+		// leave them with 1hp/level worth of hp
+		adjustedHP = GetXPLevel(false);
+	}
+	SetBaseHP(this, adjustedHP);
 
 	SetupFist();
 	//initial setup of modified stats
@@ -7937,6 +8001,12 @@ void Actor::UpdateActorState()
 		area->ClearTrap(this, InTrap - 1);
 	}
 
+	// those who haven't walked yet are blurred along one of the eight main directions
+	if (lastStep.IsZero() && !core->HasFeature(GFFlags::RULES_3ED)) {
+		const Point facing = OrientedOffset(ReduceToHalf(GetOrientation()), 100);
+		lastStep = Point(facing.x, facing.y * 3 / 4);
+	}
+
 	Game* game = core->GetGame();
 
 	//make actor unselectable and unselected when it is not moving
@@ -7968,11 +8038,11 @@ void Actor::UpdateActorState()
 		DisplayHeadHPRatio();
 	}
 
-	const auto& anim = currentStance.anim;
+	const auto body = currentStance.body;
 	if (attackProjectile) {
 		// default so that the projectile fires if we dont have an animation for some reason
-		unsigned int frameCount = anim.empty() ? 9 : anim[0].first->GetFrameCount();
-		unsigned int currentFrame = anim.empty() ? 8 : anim[0].first->GetCurrentFrameIndex();
+		unsigned int frameCount = body ? body->GetFrameCount() : 9;
+		unsigned int currentFrame = body ? body->GetCurrentFrameIndex() : 8;
 
 		//IN BG1 and BG2, this is at the ninth frame... (depends on the combat bitmap, which we don't handle yet)
 		// however some critters don't have that long animations (eg. squirrel 0xC400)
@@ -7988,7 +8058,7 @@ void Actor::UpdateActorState()
 		}
 	}
 
-	if (anim.empty()) {
+	if (!body) {
 		// try auto-switching to a valid stance or a fall back instead of staying invisible
 		const CharAnimations* ca = GetAnims();
 		if (ca && ca->autoSwitchOnEnd) {
@@ -8000,20 +8070,12 @@ void Actor::UpdateActorState()
 		return;
 	}
 
-	auto first = anim[0].first;
-
-	if (first->endReached) {
+	if (body->endReached) {
 		// possible stance change
 		if (HandleActorStance()) {
 			// restart animation for next time it is needed
-			first->endReached = false;
-			first->SetFrame(0);
-
-			auto firstShadow = currentStance.shadow.empty() ? nullptr : currentStance.shadow[0].first;
-			if (firstShadow) {
-				firstShadow->endReached = false;
-				firstShadow->SetFrame(0);
-			}
+			body->endReached = false;
+			body->SetFrame(0);
 		}
 	} else {
 		// check if walk sounds need to be played
@@ -8051,8 +8113,7 @@ void Actor::UpdateModalState(ieDword gameTime)
 	// see also line above (search for comment containing UpdateActorState)!
 	if (objects.LastTarget && Timers.lastAttack && Timers.lastAttack < (gameTime - 1)) {
 		const Actor* target = area->GetActorByGlobalID(objects.LastTarget);
-		if (!target || target->GetStat(IE_STATE_ID) & STATE_DEAD ||
-		    (target->GetStance() == IE_ANI_WALK && target->GetAnims()->GetAnimType() == IE_ANI_TWO_PIECE)) {
+		if (!target || target->GetStat(IE_STATE_ID) & STATE_DEAD || target->IsUnderground()) {
 			StopAttack();
 		} else {
 			Log(COMBAT, "Attack", "(Leaving attack)");
@@ -8180,35 +8241,36 @@ void Actor::SetColorMod(ieDword location, RGBModifier::Type type, int speed,
 	CharAnimations* ca = GetAnims();
 	if (!ca) return;
 
-	if (location == 0xff) {
-		if (phase && ca->GlobalColorMod.locked) return;
-		ca->GlobalColorMod.locked = !phase;
-		ca->GlobalColorMod.type = type;
-		ca->GlobalColorMod.speed = speed;
-		ca->GlobalColorMod.rgb = color;
+	const auto setMod = [&](RGBModifier& mod) {
+		mod.type = type;
+		mod.speed = speed;
+		mod.rgb = color;
 		if (phase >= 0) {
-			ca->GlobalColorMod.phase = phase;
-		} else if (ca->GlobalColorMod.phase > 2 * speed) {
-			ca->GlobalColorMod.phase = 0;
+			mod.phase = phase;
+		} else if (mod.phase > 2 * speed) {
+			mod.phase = speed > 0 ? mod.phase % (2 * speed) : 0;
+		}
+	};
+
+	if (location == 0xff) {
+		if (phase >= 0) {
+			if (speed > 0) setMod(ca->flash);
+			return;
+		}
+		// the same on every part, but tints don't reach the weapons of monsters
+		for (ieDword part = 0; part < 4; ++part) {
+			if (part == 1 && type != RGBModifier::ADD && ca->HasOwnWeapons()) continue;
+			for (ieDword material = 0; material < 8; ++material) {
+				SetColorMod((part << 4) | material, type, speed, color, phase);
+			}
 		}
 		return;
 	}
 	//00xx0yyy-->000xxyyy
 	if (location & 0xffffffc8) return; //invalid location
 	location = (location & 7) | ((location >> 1) & 0x18);
-	if (phase && ca->ColorMods[location].locked) return;
-	// nothing hides a glow
-	uint8_t& last = ca->lastColorMods[location >> 3];
-	if (type == RGBModifier::ADD || ca->ColorMods[(location & 0x18) | last].type != RGBModifier::ADD) last = location & 7;
-	ca->ColorMods[location].type = type;
-	ca->ColorMods[location].speed = speed;
-	ca->ColorMods[location].rgb = color;
-	if (phase >= 0)
-		ca->ColorMods[location].phase = phase;
-	else {
-		if (ca->ColorMods[location].phase > 2 * speed)
-			ca->ColorMods[location].phase = 0;
-	}
+	setMod(ca->ColorMods[location][type]);
+	ca->lastColorMods[location >> 3][type] = location & 7;
 }
 
 void Actor::SetLeader(const Actor* actor, int offset)
@@ -8396,23 +8458,36 @@ void Actor::DrawActorSprite(const Point& p, BlitFlags flags,
 		const auto& anim = part.first;
 		auto& palette = part.second;
 
+		BlitFlags partFlags = flags;
+		Color partTint = tint;
+		if (bool(anim->flags & Animation::Flags::BlendBlack)) {
+			partFlags |= BlitFlags::ONE_MINUS_DST;
+			// opacity doesn't matter then, so make it darker instead
+			partTint = Color(tint.r * tint.a / 255, tint.g * tint.a / 255, tint.b * tint.a / 255, tint.a);
+		} else if (anims->HasGlowLayer()) {
+			// their light replaces the colours of the body, it isn't added to them
+			partTint = Color(0, 0, 0, tint.a);
+		}
+
 		Holder<Sprite2D> currentFrame = anim->CurrentFrame();
 		if (currentFrame) {
 			if (palette) {
 				palette->TranslucentShadowColor(CFGCache.translucentShadows);
-				VideoDriver->BlitGameSpriteWithPalette(currentFrame, palette, p, flags, tint);
-			} else {
-				VideoDriver->BlitGameSpriteWithPalette(currentFrame, palette, p, flags, tint);
 			}
+			VideoDriver->BlitGameSpriteWithPalette(currentFrame, palette, p, partFlags, partTint);
 		}
 	}
 }
 
 
-static const int OrientdX[16] = { 0, -4, -7, -9, -10, -9, -7, -4, 0, 4, 7, 9, 10, 9, 7, 4 };
-static const int OrientdY[16] = { 10, 9, 7, 4, 0, -4, -7, -9, -10, -9, -7, -4, 0, 4, 7, 9 };
-static const unsigned int MirrorImageLocation[8] = { 4, 12, 8, 0, 6, 14, 10, 2 };
-static const unsigned int MirrorImageZOrder[8] = { 2, 4, 6, 0, 1, 7, 5, 3 };
+// Mirror images form a circle around the actor, but in bg1 a line to both sides.
+// They are listed in the order they get drawn, together with the place's number.
+struct MirrorImage {
+	unsigned int number;
+	Point offset;
+};
+static const MirrorImage MirrorCircle[8] = { { 2, { 0, -25 } }, { 4, { -18, -18 } }, { 6, { 18, -18 } }, { 0, { -25, 0 } }, { 1, { 25, 0 } }, { 7, { -18, 18 } }, { 5, { 18, 18 } }, { 3, { 0, 25 } } };
+static const MirrorImage MirrorLine[8] = { { 7, { -192, 0 } }, { 5, { -144, 0 } }, { 3, { -96, 0 } }, { 1, { -48, 0 } }, { 0, { 48, 0 } }, { 2, { 96, 0 } }, { 4, { 144, 0 } }, { 6, { 192, 0 } } };
 
 bool Actor::HibernateIfAble()
 {
@@ -8496,35 +8571,25 @@ bool Actor::AdvanceAnimations()
 		}
 	}
 
-	const auto& first = currentStance.anim[0].first;
-	auto firstShadow = currentStance.shadow.empty() ? nullptr : currentStance.shadow[0].first;
+	// the body leads even when something else is drawn first, eg. the burrow of ankhegs, which often has only one frame
+	const auto& body = stanceAnim->at(0);
+	currentStance.body = body;
 
-	// advance first (main) animation by one frame (in sync)
+	// advance the main animation by one frame (in sync)
 	if (Immobile()) {
 		// update animation, continue last-displayed frame
-		first->LastFrame();
-		if (firstShadow) {
-			firstShadow->LastFrame();
-		}
+		body->LastFrame();
 	} else {
 		// update animation, maybe advance a frame (if enough time has passed)
-		first->NextFrame();
-		if (firstShadow) {
-			firstShadow->NextFrame();
-		}
+		body->NextFrame();
 	}
 
-	// update all other animation parts, in sync with the first part
-	auto it = currentStance.anim.begin() + 1;
-	for (; it != currentStance.anim.end(); ++it) {
-		it->first->GetSyncedNextFrame(*first);
+	// update all other animation parts and the shadow, in sync with the body
+	for (const auto& part : currentStance.anim) {
+		if (part.first != body) part.first->GetSyncedNextFrame(*body);
 	}
-
-	it = currentStance.shadow.begin();
-	if (it != currentStance.shadow.end()) {
-		for (++it; it != currentStance.shadow.end(); ++it) {
-			it->first->GetSyncedNextFrame(*firstShadow);
-		}
+	for (const auto& shadow : currentStance.shadow) {
+		shadow.first->GetSyncedNextFrame(*body);
 	}
 
 	return true;
@@ -8561,8 +8626,7 @@ bool Actor::ShouldDrawCircle() const
 		}
 	}
 
-	// underground ankhegs
-	if (GetStance() == IE_ANI_WALK && GetAnims()->GetAnimType() == IE_ANI_TWO_PIECE) {
+	if (IsUnderground()) {
 		return false;
 	}
 
@@ -8685,13 +8749,12 @@ void Actor::UpdateDrawingRegion()
 	// BBox is the the box containing the actor and all its equipment, but nothing else
 	SetBBox(box);
 
-	int mirrorimages = Modified[IE_MIRRORIMAGES];
-	for (int i = 0; i < mirrorimages; ++i) {
-		int dir = MirrorImageLocation[i];
+	for (const auto& image : core->HasFeature(GFFlags::MIRROR_IMAGES_IN_LINE) ? MirrorLine : MirrorCircle) {
+		if (image.number >= Modified[IE_MIRRORIMAGES]) continue;
 
 		Region mirrorBox = BBox;
-		mirrorBox.x += 3 * OrientdX[dir];
-		mirrorBox.y += 3 * OrientdY[dir];
+		mirrorBox.x += image.offset.x;
+		mirrorBox.y += image.offset.y;
 
 		box.ExpandToRegion(mirrorBox);
 	}
@@ -8707,7 +8770,6 @@ void Actor::UpdateDrawingRegion()
 
 	for (const auto& vvc : vfxQueue) {
 		Region r = vvc->DrawingRegion();
-		if (vvc->SequenceFlags & IE_VVC_HEIGHT) r.y -= BBox.h;
 		box.ExpandToRegion(r);
 		assert(r.w <= box.w && r.h <= box.h);
 	}
@@ -8716,29 +8778,19 @@ void Actor::UpdateDrawingRegion()
 	drawingRegion = box;
 }
 
-// The distance from one copy of a blurred actor to the next. They lie behind
-// the actor and further apart, the faster it can move.
+// The distance from one copy of a blurred actor to the next. They trail behind
+// the last step of the actor and further apart, the faster it can move.
 Point Actor::GetBlurStep() const
 {
-	const orient_t face = GetOrientation();
-	int rate = Modified[IE_MOVEMENTRATE];
-	// haste and slowness only change the distance in iwd2
-	const bool paced = Modified[IE_STATE_ID] & (STATE_HASTED | STATE_SLOWED);
-	if (paced && !core->HasFeature(GFFlags::RULES_3ED)) {
-		rate = BaseStats[IE_MOVEMENTRATE];
-	}
+	// haste and slowness only change the distance in iwd2, where they are part of the rate
+	const int rate = Modified[IE_MOVEMENTRATE];
 
-	// north-south distances are foreshortened to three quarters
-	if (IsInMovingStance()) {
-		return Point(-OrientdX[face] * rate / 20, -OrientdY[face] * rate * 3 / 80);
-	}
-
-	// those who stand only use the eight main directions
-	const orient_t main = ReduceToHalf(face);
-	Point step;
-	if (OrientdX[main]) step.x = OrientdX[main] < 0 ? (rate + 1) / 2 : -(rate / 2);
-	if (OrientdY[main]) step.y = OrientdY[main] < 0 ? rate * 3 / 8 : -(rate * 3 / 8);
-	return step;
+	// half of what it covers in one step
+	const auto halfBack = [rate](int part) {
+		const int covered = part * rate / 100;
+		return covered < 0 ? (1 - covered) / 2 : -covered / 2;
+	};
+	return Point(halfBack(lastStep.x), halfBack(lastStep.y));
 }
 
 Region Actor::DrawingRegion() const
@@ -8778,12 +8830,26 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 		trans = std::max<uint8_t>(trans, 180);
 	}
 
+	// Mirror images are opaque, no matter what the actor looks like. The iwds
+	// always make them translucent and the second one also the actor.
+	uint8_t imageTrans = 0;
+	if (core->HasFeature(GFFlags::IWD_REST_SPAWNS) || core->HasFeature(GFFlags::RULES_3ED)) {
+		imageTrans = 96;
+	}
+	if (Modified[IE_MIRRORIMAGES] && core->HasFeature(GFFlags::RULES_3ED)) {
+		trans = std::max(trans, imageTrans);
+	}
+
 	// slimes, air elementals and shadows are half transparent by themselves;
 	// invisibility, blur and other effects come on top of it
 	if (anims->GetFlags() & AV_TRANSLUCENT) {
 		trans = 255 - (255 - trans) / 2;
+		imageTrans = 255 - (255 - imageTrans) / 2;
 	}
 
+	if (anims->GetFlags() & AV_LIGHT_SOURCE) {
+		tint = ColorWhite;
+	}
 	tint.a = 255 - trans;
 
 	//draw videocells under the actor
@@ -8805,7 +8871,7 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 		if (vvc->YOffset >= 0) {
 			break;
 		}
-		vvc->Draw(vp, baseTint, BBox.h, vvcFlags);
+		vvc->Draw(vp, baseTint, vvcFlags);
 	}
 
 	const Game* game = core->GetGame();
@@ -8826,6 +8892,7 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 	// Drawing the actor:
 	// * mirror images:
 	//     Drawn without transparency, unless fully invisible.
+	//     In the iwds they are translucent.
 	//     Order: W, E, N, S, NW, SE, NE, SW
 	// * actor itself
 	// * blurred copies (3 of them)
@@ -8842,35 +8909,6 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 
 	if (AppearanceFlags & APP_HALFTRANS) flags |= BlitFlags::HALFTRANS;
 
-	Point drawPos = Pos - vp.origin;
-	drawPos.y -= GetElevation();
-
-	// mirror images behind the actor
-	for (int i = 0; i < 4; ++i) {
-		unsigned int m = MirrorImageZOrder[i];
-		if (m < Modified[IE_MIRRORIMAGES]) {
-			int dir = MirrorImageLocation[m];
-			int iCx = drawPos.x + 3 * OrientdX[dir];
-			int iCy = drawPos.y + 3 * OrientdY[dir];
-			Point iPos(iCx, iCy);
-			// FIXME: I don't know if GetBlocked() is good enough
-			// consider the possibility the mirror image is behind a wall (walls.second)
-			// GetBlocked might be false, but we still should not draw the image
-			// maybe the mirror image coordinates can never be beyond the width of a wall?
-			if ((area->GetBlocked(iPos + vp.origin) & (PathMapFlags::PASSABLE | PathMapFlags::ACTOR)) != PathMapFlags::IMPASSABLE) {
-				DrawActorSprite(iPos, flags, currentStance.anim, tint);
-			}
-		}
-	}
-
-	// shadows with pictures of their own (bg1) never become translucent
-	Color shadowTint = tint;
-	if (tint.a) shadowTint.a = 255;
-
-	if (!currentStance.shadow.empty()) {
-		DrawActorSprite(drawPos, flags, currentStance.shadow, shadowTint);
-	}
-
 	// infravision, independent of light map and global light
 	if (HasBodyHeat() &&
 	    game->PartyHasInfravision() &&
@@ -8884,11 +8922,51 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 		}
 	}
 
+	if (anims->SetLight(tint)) {
+		tint = Color(255, 255, 255, tint.a);
+	}
+
+	Point drawPos = Pos - vp.origin;
+	drawPos.y -= GetElevation();
+
+	// shadows with pictures of their own (bg1) never become translucent
+	Color shadowTint = tint;
+	if (tint.a) shadowTint.a = 255;
+
+	Color imageTint = tint;
+	if (tint.a) imageTint.a = 255 - imageTrans;
+	const bool inLine = core->HasFeature(GFFlags::MIRROR_IMAGES_IN_LINE);
+	const MirrorImage* mirrorImages = inLine ? MirrorLine : MirrorCircle;
+	const int behind = inLine ? 0 : 5;
+	auto DrawMirrorImages = [&](int first, int last) {
+		for (int i = first; i < last; ++i) {
+			if (mirrorImages[i].number >= Modified[IE_MIRRORIMAGES]) continue;
+
+			const Point iPos = drawPos + mirrorImages[i].offset;
+			// FIXME: I don't know if GetBlocked() is good enough
+			// consider the possibility the mirror image is behind or in front of a wall
+			// GetBlocked might be false, but we still should not draw the image
+			// maybe the mirror image coordinates can never be beyond the width of a wall?
+			if ((area->GetBlocked(iPos + vp.origin) & (PathMapFlags::PASSABLE | PathMapFlags::ACTOR)) == PathMapFlags::IMPASSABLE) continue;
+
+			DrawActorSprite(iPos, flags, currentStance.shadow, shadowTint);
+			DrawActorSprite(iPos, flags, currentStance.anim, imageTint);
+		}
+	};
+
+	// mirror images behind the actor
+	DrawMirrorImages(0, behind);
+
+	if (!currentStance.shadow.empty()) {
+		DrawActorSprite(drawPos, flags, currentStance.shadow, shadowTint);
+	}
+
 	// actor itself
 	DrawActorSprite(drawPos, flags, currentStance.anim, tint);
 
 	// blur sprites are drawn over the actor, even if they lie behind it
-	if (State & STATE_BLUR) {
+	// in iwd2 there are none before the first step
+	if (State & STATE_BLUR && !lastStep.IsZero()) {
 		const Point blurStep = GetBlurStep();
 		Point blurPos = drawPos;
 		for (int i = 0; i < 3; ++i) {
@@ -8900,27 +8978,12 @@ void Actor::Draw(const Region& vp, Color baseTint, Color tint, BlitFlags flags) 
 	}
 
 	// mirror images in front of the actor
-	for (int i = 4; i < 8; ++i) {
-		unsigned int m = MirrorImageZOrder[i];
-		if (m < Modified[IE_MIRRORIMAGES]) {
-			int dir = MirrorImageLocation[m];
-			int icx = drawPos.x + 3 * OrientdX[dir];
-			int icy = drawPos.y + 3 * OrientdY[dir];
-			Point iPos(icx, icy);
-			// FIXME: I don't know if GetBlocked() is good enough
-			// consider the possibility the mirror image is in front of a wall (walls.first)
-			// GetBlocked might be false, but we still should not draw the image
-			// maybe the mirror image coordinates can never be beyond the width of a wall?
-			if ((area->GetBlocked(iPos + vp.origin) & (PathMapFlags::PASSABLE | PathMapFlags::ACTOR)) != PathMapFlags::IMPASSABLE) {
-				DrawActorSprite(iPos, flags, currentStance.anim, tint);
-			}
-		}
-	}
+	DrawMirrorImages(behind, 8);
 
 	//draw videocells over the actor
 	for (; it != vfxQueue.cend(); ++it) {
 		const auto& vvc = *it;
-		vvc->Draw(vp, baseTint, BBox.h, vvcFlags);
+		vvc->Draw(vp, baseTint, vvcFlags);
 	}
 }
 
@@ -10126,6 +10189,7 @@ void Actor::ClearCurrentStanceAnims()
 {
 	currentStance.anim.clear();
 	currentStance.shadow.clear();
+	currentStance.body = nullptr;
 }
 
 void Actor::SetUsedWeapon(AnimRef AnimationType, const std::array<ieWord, 3>& meleeAnimation, unsigned char wt, bool leftHanded)
@@ -10145,7 +10209,14 @@ void Actor::SetUsedWeapon(AnimRef AnimationType, const std::array<ieWord, 3>& me
 
 	const ITMExtHeader* header = GetWeapon(false);
 	if (header && header->AttackType == ITEM_AT_PROJECTILE && !header->ProjectileQualifier) {
-		AttackStance = IE_ANI_ATTACK_SLASH; // that's it, "throw" it!
+		int animType = anims->GetAnimType();
+		if (animType >= IE_ANI_PST_ANIMATION_1) {
+			AttackStance = IE_ANI_ATTACK;
+		} else if (animType == IE_ANI_CODE_MIRROR || animType == IE_ANI_TWENTYTWO) {
+			AttackStance = IE_ANI_ATTACK_SLASH; // that's it, "throw" it!
+		} else {
+			AttackStance = IE_ANI_SHOOT; // monsters spit, breathe and so on
+		}
 		return;
 	}
 	if (header && weaponInfo[0].wflags & WEAPON_RANGED) {
@@ -10434,6 +10505,9 @@ void Actor::SetOverlay(unsigned int overlay)
 	if (overlay >= OVERLAY_COUNT) return;
 	// need to run the pcf, so the vvcs get loaded
 	SetStat(IE_SANCTUARY, Modified[IE_SANCTUARY] | (1 << overlay), 0);
+	if (hcOverlays[overlay].flags & HC_ICY) {
+		SetLockedPalette(fullwhite);
+	}
 }
 
 //returns true if spell state is already set or illegal
@@ -11566,6 +11640,26 @@ int Actor::GetArmorFailure(int& armor, int& shield) const
 	return -penalty;
 }
 
+bool Actor::IsAnkheg() const
+{
+	return anims && anims->GetAnimType() == IE_ANI_TWO_PIECE;
+}
+
+// ankhegs rest and walk underground, only their feelers can be seen
+bool Actor::IsUnderground() const
+{
+	if (!IsAnkheg()) return false;
+	switch (GetStance()) {
+		case IE_ANI_AWAKE:
+		case IE_ANI_HEAD_TURN:
+		case IE_ANI_WALK:
+		case IE_ANI_HIDE:
+			return true;
+		default:
+			return false;
+	}
+}
+
 // checks whether the actor is visible to another scriptable
 // flags:
 // - 1: normal invisibility
@@ -11585,7 +11679,7 @@ bool Actor::IsInvisibleTo(const Scriptable* checker, int flags) const
 	}
 
 	// consider underground ankhegs completely invisible to everyone
-	if (GetStance() == IE_ANI_WALK && GetAnims()->GetAnimType() == IE_ANI_TWO_PIECE) {
+	if (IsUnderground()) {
 		return true;
 	}
 

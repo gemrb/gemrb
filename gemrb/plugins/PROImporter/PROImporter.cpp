@@ -58,7 +58,8 @@ void PROImporter::GetProjectile(std::unique_ptr<Projectile>& s)
 	str->ReadWord(s->IDSType2); //gemrb extension IDS targeting
 	str->ReadResRef(s->failureSpell); //gemrb extension fail effect
 	str->ReadResRef(s->successSpell); //gemrb extension implicit effect
-	str->Seek(172, GEM_CURRENT_POS); // skipping unused bytes
+	str->ReadWord(s->StayTime); //gemrb extension, see Projectile::UpdateStay
+	str->Seek(170, GEM_CURRENT_POS); // skipping unused bytes
 	//we should stand at offset 0x100 now
 	str->ReadDword(s->travelData.flags); //other projectile flags
 	str->ReadResRef(s->BAMRes1);
@@ -130,6 +131,9 @@ Holder<ProjectileExtension> PROImporter::GetAreaExtension()
 	str->ReadWord(e->DiceCount);
 	str->ReadWord(e->DiceSize);
 	str->ReadPoint(e->tileCoord);
+	str->Read(&e->SpreadOpacity, 1);
+	str->Read(&e->SpreadCount, 1);
+	str->Read(&e->SpreadExtra, 1);
 
 	if (!e->tileCoord.x) {
 		e->tileCoord.x = 64;
@@ -139,7 +143,7 @@ Holder<ProjectileExtension> PROImporter::GetAreaExtension()
 	}
 
 	//we skip the rest
-	str->Seek(180, GEM_CURRENT_POS);
+	str->Seek(177, GEM_CURRENT_POS);
 	return e;
 }
 

@@ -306,7 +306,7 @@ def OpenGameplayOptionsWindow ():
 	GUIOPTControls.OptSlider (18018, 2, 22, 17144, 'Mouse Scroll Speed', DisplayHelpMouseScrollingSpeed, 5)
 	GUIOPTControls.OptSlider (18019, 3, 23, 17145, 'Keyboard Scroll Speed', None, 5)
 
-	GUIOPTControls.OptSlider (18020, 12, 24, 13911, 'Difficulty Level', None)
+	GUIOPTControls.OptDifficultySlider (18020, 12, 24, 13911)
 	if GemRB.GetVar ("Nightmare Mode") == 1:
 		# lock the slider
 		Slider = Window.GetControl (12)

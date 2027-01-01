@@ -8,8 +8,8 @@ ICESTORM   STNKCLDD   SPBOOM     *          EFF_M34	*	42
 GREASE     GREASEH    SPBOOM     GREASED    EFF_M31B	*	42
 WEB        WEBENTH    SPBOOM     WEBENTD    EFF_M19	*	42
 
-# RESOURCE1: center animation
-# RESOURCE2: spread animation
+# RESOURCE1: spread animation
+# RESOURCE2: center animation
 # RESOURCE3: secondary animation
 # SOUND1: explosion sound
 # SOUND2: area/secondary sound

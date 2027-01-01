@@ -1625,6 +1625,9 @@ void AttackCore(Scriptable* Sender, Scriptable* target, int flags)
 		Sender->ReleaseCurrentAction();
 		return;
 	}
+	// ankhegs have to come up first
+	if (attacker->HandleAnkhegStance(true)) return;
+
 	//action performed
 	attacker->FaceTarget(target);
 
@@ -2261,6 +2264,20 @@ static bool InterruptSpellcasting(Scriptable* Sender)
 	return false;
 }
 
+// is the spell aimed at a place, eg. a fireball?
+static bool IsAreaSpell(const ResRef& spellRef, int header)
+{
+	// these only pretend to be, so that they can also be cast at doors
+	if (gamedata->GetSpecialSpell(spellRef) & SpecialSpell::AreaTarget) return false;
+
+	const Spell* spl = gamedata->GetSpell(spellRef, true);
+	if (!spl) return false;
+	const SPLExtHeader* seh = spl->GetExtHeader(header);
+	const bool area = seh && seh->Target == TARGET_AREA;
+	gamedata->FreeSpell(spl, spellRef, false);
+	return area;
+}
+
 // shared spellcasting action code for casting on scriptables
 void SpellCore(Scriptable* Sender, Holder<Action>parameters, int flags)
 {
@@ -2419,6 +2436,13 @@ void SpellCore(Scriptable* Sender, Holder<Action>parameters, int flags)
 		parameters->int2Parameter = 0;
 		Sender->ReleaseCurrentAction();
 		return;
+	}
+
+	// only in bg2 area spells follow their target, in the older games they go off where it is by now
+	static const bool homing = core->HasFeature(GFFlags::HOMING_AREA_SPELLS);
+	if (!homing && Sender->objects.LastSpellTarget && IsAreaSpell(Sender->SpellResRef, Sender->SpellHeader)) {
+		Sender->objects.LastSpellTarget = 0;
+		Sender->objects.LastTargetPos = tar->Pos;
 	}
 
 	if (Sender->objects.LastSpellTarget) {

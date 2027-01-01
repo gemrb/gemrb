@@ -43,6 +43,15 @@ Point Movable::GetMostLikelyPosition() const
 
 void Movable::SetStanceDirect(unsigned int arg)
 {
+	// ankhegs only come up by emerging and only go down again by hiding
+	const Actor* actor = As<Actor>();
+	if (actor && actor->IsAnkheg()) {
+		if (actor->IsUnderground() && (arg == IE_ANI_READY || arg == IE_ANI_DAMAGE)) {
+			arg = StanceID == IE_ANI_HIDE ? IE_ANI_HIDE : IE_ANI_AWAKE;
+		} else if (!actor->IsUnderground() && (arg == IE_ANI_AWAKE || arg == IE_ANI_HEAD_TURN)) {
+			arg = IE_ANI_READY;
+		}
+	}
 	StanceID = static_cast<unsigned char>(arg);
 }
 
@@ -73,12 +82,12 @@ void Movable::SetStance(unsigned int arg)
 	SetStanceDirect(arg);
 
 	if (StanceID == IE_ANI_ATTACK) {
-		// Set stance to a random attack animation
+		// Set stance to a random attack animation: overhand, backhand or thrust
 		int random = RAND(0, 99);
 		if (random < AttackMovements[0]) {
-			SetStanceDirect(IE_ANI_ATTACK_BACKSLASH);
-		} else if (random < AttackMovements[0] + AttackMovements[1]) {
 			SetStanceDirect(IE_ANI_ATTACK_SLASH);
+		} else if (random < AttackMovements[0] + AttackMovements[1]) {
+			SetStanceDirect(IE_ANI_ATTACK_BACKSLASH);
 		} else {
 			SetStanceDirect(IE_ANI_ATTACK_JAB);
 		}
@@ -369,6 +378,7 @@ void Movable::DoStep(unsigned int walkScale, ieDword time)
 		// the pathless window: this is the frame budget the async round trip actually costs
 		return;
 	}
+	if (HandleAnkhegStance(false)) return;
 
 	// Skip nodes we already stand on (common with async paths), instead of a zero-delta abandon
 	while (Pos == path.GetCurrentStep().point) {
@@ -549,6 +559,8 @@ void Movable::DoStep(unsigned int walkScale, ieDword time)
 	}
 
 	SetOrientation(step.orient, false);
+	const float_t stepLength = std::hypot(dx, dy * 4 / 3);
+	lastStep = Point(std::lround(dx * 100 / stepLength), std::lround(dy * 100 / stepLength));
 	timeStartStep = time;
 	if (Pos == nmptStep) {
 		AdvancePastReachedStep();
@@ -742,7 +754,6 @@ void Movable::OnPathCalculated(Path&& newPath, const FindPathRequest& pathReques
 					requestedGoalDistance = pathRequest.minDistance;
 				}
 				SetMovementState(MovementState::Moving);
-				HandleAnkhegStance(false);
 				return;
 			}
 
@@ -788,7 +799,6 @@ void Movable::OnPathCalculated(Path&& newPath, const FindPathRequest& pathReques
 		case FindPathRequestType::RunAway:
 			path = std::move(newPath);
 			requestedGoalDistance = 0;
-			HandleAnkhegStance(false);
 			SetMovementState(path ? MovementState::Moving : MovementState::NoMovement);
 			break;
 	}
@@ -985,7 +995,6 @@ void Movable::ClearPath(bool resetDestination)
 		if (StanceID == IE_ANI_WALK || StanceID == IE_ANI_RUN) {
 			SetStanceDirect(IE_ANI_AWAKE);
 		}
-		HandleAnkhegStance(true);
 		InternalFlags &= ~IF_NORETICLE;
 	}
 	path.Clear();
@@ -997,19 +1006,19 @@ void Movable::ClearPath(bool resetDestination)
 	// don't call ReleaseCurrentAction
 }
 
-// (un)hide ankhegs when they stop/start moving
-void Movable::HandleAnkhegStance(bool emerge)
+// ankhegs rest and walk underground, so they emerge before they attack and hide before they move
+// returns true while they are still busy with it
+bool Movable::HandleAnkhegStance(bool emerge)
 {
 	const Actor* actor = As<Actor>();
-	int nextStance = emerge ? IE_ANI_EMERGE : IE_ANI_HIDE;
-	// Gated on the path, not on the movement state. Both callers run before the state is settled:
-	// OnPathCalculated's RunAway branch assigns `path` and calls us while still in
-	// FindPathScheduled, and ClearPath calls us before it clears the path and drops to NoMovement.
-	// A state test is therefore false exactly when the stance needs changing.
-	if (actor && path && StanceID != nextStance && actor->GetAnims()->GetAnimType() == IE_ANI_TWO_PIECE) {
+	if (!actor || !actor->IsAnkheg()) return false;
+
+	const int nextStance = emerge ? IE_ANI_EMERGE : IE_ANI_HIDE;
+	if (actor->IsUnderground() == emerge) {
 		SetStance(nextStance);
-		SetWait(15); // both stances have 15 frames, at 15 fps
+		SetWait(18); // enough for the 16 frames of both stances
 	}
+	return StanceID == nextStance && GetWait();
 }
 
 }

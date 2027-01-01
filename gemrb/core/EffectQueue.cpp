@@ -408,9 +408,17 @@ void EffectQueue::AddEffect(std::unique_ptr<Effect> fx, bool insert)
 {
 	if (insert) {
 		effects.push_front(*fx);
-	} else {
-		effects.push_back(*fx);
+		return;
 	}
+
+	auto pos = effects.end();
+	if (fx->TimingMode == FX_DURATION_INSTANT_WHILE_EQUIPPED) {
+		// permanent effects win over those of worn items, eg. the one that turns statues to stone
+		pos = std::find_if(effects.begin(), effects.end(), [](const Effect& other) {
+			return other.TimingMode == FX_DURATION_INSTANT_PERMANENT;
+		});
+	}
+	effects.insert(pos, *fx);
 }
 
 //This method can remove an effect described by a pointer to it, or

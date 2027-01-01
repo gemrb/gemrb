@@ -17,7 +17,6 @@
 #include "Item.h"
 #include "Map.h"
 #include "MusicMgr.h"
-#include "Projectile.h" // for ProHeights
 #include "RNG.h"
 #include "SaveGameIterator.h"
 #include "ScriptEngine.h"
@@ -6946,6 +6945,8 @@ void GameScript::UseItem(Scriptable* Sender, Holder<Action> parameters)
 			return;
 		}
 	}
+	// eg. a wand of fire, see SpellCore
+	const bool atPlace = hh->Target == TARGET_AREA && !core->HasFeature(GFFlags::HOMING_AREA_SPELLS);
 	gamedata->FreeItem(itm, itemres, false);
 
 	float_t angle = AngleFromPoints(Sender->Pos, tar->Pos);
@@ -6961,7 +6962,11 @@ void GameScript::UseItem(Scriptable* Sender, Holder<Action> parameters)
 	}
 
 	Sender->ReleaseCurrentAction();
-	act->UseItem(Slot, header, tar, flags);
+	if (atPlace) {
+		act->UseItemPoint(Slot, header, tar->Pos, flags);
+	} else {
+		act->UseItem(Slot, header, tar, flags);
+	}
 }
 
 void GameScript::UseItemPoint(Scriptable* Sender, Holder<Action> parameters)
@@ -7500,8 +7505,6 @@ void GameScript::SpellCastEffect(Scriptable* Sender, Holder<Action> parameters)
 	}
 	adjustedDuration *= 10; // it's really not core->Time.defaultTicksPerSec
 
-	// tell the effect to not use the main casting glow
-	fx->Parameter4 = 1;
 	fx->ProbabilityRangeMax = 100;
 	fx->ProbabilityRangeMin = 0;
 	fx->Parameter2 = sparkle; //animation type
@@ -7541,25 +7544,7 @@ void GameScript::SpellHitEffectSprite(Scriptable* Sender, Holder<Action> paramet
 	}
 
 	// int1Parameter was supposed to be height ... but was unused
-	// these projectiles hardcoded a -100 y offset:
-	// 69 RIGHTEOUS_WRATH_OF_THE_FAITHFUL_GROUND
-	// 74 BLADE_BARRIER_BACK
-	// 76 CIRCLE_OF_BONES_BACK
-	// 98 UNDEAD_WARD
-	// 104 MONSTER_SUMMONING_CIRCLE
-	// 105 ANIMAL_SUMMONING_CIRCLE
-	// 106 EARTH_SUMMONING_CIRCLE
-	// 107 FIRE_SUMMONING_CIRCLE
-	// 108 WATER_SUMMONING_CIRCLE
-	std::array<int, 9> exceptions = { 69, 74, 76, 98, 104, 105, 106, 107, 108 };
 	fx->Pos = tar->Pos;
-	fx->Pos.y += int(ProHeights::Normal); // negate future ZPos
-	for (const auto& pro : exceptions) {
-		if (parameters->int0Parameter == pro) {
-			fx->Pos.y -= 100;
-			break;
-		}
-	}
 
 	//vvc type
 	fx->Parameter2 = parameters->int0Parameter + 0x1001;
@@ -7602,7 +7587,6 @@ void GameScript::SpellHitEffectPoint(Scriptable* Sender, Holder<Action> paramete
 	} else {
 		fx->Pos = parameters->pointParameter;
 	}
-	fx->Pos.y += int(ProHeights::Normal); // negate future ZPos
 	fx->Target = FX_TARGET_PRESET;
 	core->ApplyEffect(std::move(fx), nullptr, src);
 

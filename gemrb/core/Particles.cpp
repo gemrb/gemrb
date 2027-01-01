@@ -120,6 +120,107 @@ bool Particles::AddNew(const Point& point)
 	return true;
 }
 
+// how long fragments lie around (ticks) and how long they take to vanish afterwards
+static constexpr int FragmentRest = 75;
+static constexpr int FragmentFade = 30;
+
+// all of them start at the center
+void Particles::Throw()
+{
+	for (auto& piece : points) {
+		piece.state = FragmentRest + FragmentFade;
+		piece.pos = Point(pos.w / 2, pos.h);
+		piece.speed = Point(RAND(-5, 5), RAND(-5, 5));
+		piece.height = pos.h;
+		piece.rise = RAND(2, 13);
+		piece.shape = RAND(0, MAX_ORIENT - 1);
+		piece.frame = RAND(0, 15);
+	}
+}
+
+bool Particles::UpdateFragments()
+{
+	bool drawn = false;
+	for (auto& piece : points) {
+		if (piece.state == -1) continue;
+		drawn = true;
+
+		// it already lies on the ground
+		if (!piece.height && !piece.rise) {
+			piece.state--;
+			continue;
+		}
+
+		piece.pos += piece.speed;
+		piece.height += piece.rise;
+		piece.rise--;
+		piece.frame++;
+		if (piece.height <= 0) {
+			piece.height = 0;
+			piece.rise = -piece.rise * RAND(1, 3) / 4;
+			if (piece.rise == 1) piece.rise = 0;
+		}
+	}
+	return drawn;
+}
+
+void Particles::DrawFragment(const Element& piece, const Point& p) const
+{
+	//IE_ANI_CAST stance has a simple looping animation
+	const auto* anims = fragments->GetAnimation(IE_ANI_CAST, ClampToOrientation(piece.shape));
+	if (!anims || anims->empty()) return;
+
+	const auto& anim = anims->at(0);
+	Holder<Sprite2D> frame = anim->GetFrame(piece.frame % anim->GetFrameCount());
+	if (!frame) return;
+
+	Color tint(255, 255, 255, 255);
+	BlitFlags flags = BlitFlags::BLENDED;
+	if (piece.state < FragmentFade) {
+		tint.a = uint8_t(255 * piece.state / FragmentFade);
+		flags |= BlitFlags::ALPHA_MOD;
+	}
+
+	Holder<Palette> palette = fragments->GetPartPalette(0);
+	Point ground = piece.pos - p;
+	if (fragments->GetFlags() & AV_GLOW) {
+		// eg. the runes of the iwds, which don't add their light
+		palette = MakeHolder<Palette>(*(palette ? palette : frame->GetPalette()));
+		palette->SetBrightnessAsOpacity();
+	} else {
+		Color black(0, 0, 0, tint.a);
+		VideoDriver->BlitGameSprite(frame, ground, flags | BlitFlags::COLOR_MOD | BlitFlags::HALFTRANS, black);
+	}
+
+	const Game* game = core->GetGame();
+	if (game) game->ApplyGlobalTint(tint, flags);
+	VideoDriver->BlitGameSpriteWithPalette(frame, palette, ground - Point(0, piece.height), flags, tint);
+}
+
+// the originals show one shower of these for every step of a projectile
+void Particles::Drop()
+{
+	for (auto& spark : points) {
+		spark.life = RAND(18, 40);
+		spark.state = spark.life;
+		spark.pos = Point(RAND(0, pos.w - 1), RAND(0, 10));
+	}
+	phase = P_FADE;
+}
+
+void Particles::DrawDrop(const Element& spark, const Point& p) const
+{
+	float_t age = 1 - float_t(spark.state) / spark.life;
+	int fallen = int((pos.h - 2) * age * age);
+	int colorPhase = Clamp(int(age * 10) - 3, 0, MAX_SPARK_PHASE - 1);
+
+	Color clr = sparkcolors[colorIdx][colorPhase];
+	clr.r = uint8_t(std::min(255, clr.r * spark.brightness));
+	clr.g = uint8_t(std::min(255, clr.g * spark.brightness));
+	clr.b = uint8_t(std::min(255, clr.b * spark.brightness));
+	VideoDriver->DrawPoint(spark.pos - p + Point(0, fallen), clr);
+}
+
 void Particles::Draw(Point p)
 {
 	const Game* game = core->GetGame();
@@ -127,6 +228,21 @@ void Particles::Draw(Point p)
 	if (owner) {
 		p -= pos.origin;
 	}
+
+	if (path == SP_PATH_THROW) {
+		for (const auto& piece : points) {
+			if (piece.state != -1) DrawFragment(piece, p);
+		}
+		return;
+	}
+
+	if (path == SP_PATH_DROP) {
+		for (const auto& spark : points) {
+			if (spark.state != -1) DrawDrop(spark, p);
+		}
+		return;
+	}
+
 	ieWord i = size;
 	while (i--) {
 		if (points[i].state == -1) {
@@ -247,6 +363,12 @@ int Particles::Update()
 	if (time - lastUpdate < 1000 / 30) return drawn;
 	lastUpdate = time;
 
+	if (path == SP_PATH_THROW) {
+		drawn = UpdateFragments();
+		if (!drawn) phase = P_EMPTY;
+		return drawn;
+	}
+
 	if (timetolive) {
 		if (timetolive < core->GetGame()->GameTime) {
 			spawn_type = SP_SPAWN_NONE;
@@ -298,6 +420,10 @@ int Particles::Update()
 				break;
 			case SP_PATH_EXPL:
 				points[i].pos.y += 1;
+				break;
+			case SP_PATH_DROP:
+				// they only start to twinkle after a moment
+				if (points[i].life - points[i].state > 5) points[i].brightness = RAND(1, 4);
 				break;
 			case SP_PATH_FOUNT:
 				if (points[i].state <= MAX_SPARK_PHASE) {

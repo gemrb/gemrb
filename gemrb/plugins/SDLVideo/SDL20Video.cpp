@@ -60,6 +60,10 @@ SDL20VideoDriver::SDL20VideoDriver() noexcept
 						SDL_BLENDOPERATION_ADD, SDL_BLENDFACTOR_SRC_COLOR,
 						SDL_BLENDFACTOR_ONE, SDL_BLENDOPERATION_ADD);
 
+	subtractBlender = SDL_ComposeCustomBlendMode(SDL_BLENDFACTOR_SRC_ALPHA, SDL_BLENDFACTOR_ONE,
+						     SDL_BLENDOPERATION_REV_SUBTRACT, SDL_BLENDFACTOR_ZERO,
+						     SDL_BLENDFACTOR_ONE, SDL_BLENDOPERATION_REV_SUBTRACT);
+
 	// WARNING: do _not_ call opengl here
 	// all function pointers will be NULL
 	// until after SDL_CreateRenderer is called
@@ -586,6 +590,13 @@ int SDL20VideoDriver::RenderCopyShaded(SDL_Texture* texture, const SDL_Rect* src
 	SDL_RendererFlip flipflags = (flags & BlitFlags::MIRRORY) ? SDL_FLIP_VERTICAL : SDL_FLIP_NONE;
 	flipflags = static_cast<SDL_RendererFlip>(flipflags | ((flags & BlitFlags::MIRRORX) ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE));
 
+	// few renderers can pick the brighter color, but most can subtract:
+	// max(dst - src, 0) + src = max(dst, src)
+	if (flags & BlitFlags::LIGHTEN && SDL_SetTextureBlendMode(texture, subtractBlender) == 0) {
+		SDL_RenderCopyEx(renderer, texture, srcrect, dstrect, 0.0, nullptr, flipflags);
+		SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_ADD);
+	}
+
 	return SDL_RenderCopyEx(renderer, texture, srcrect, dstrect, 0.0, nullptr, flipflags);
 }
 
@@ -601,7 +612,8 @@ void SDL20VideoDriver::SetTextureBlendMode(SDL_Texture* texture, BlitFlags flags
 #endif
 	} else if (flags & BlitFlags::SRC) {
 		SDL_SetTextureBlendMode(texture, srcBlender);
-	} else if (flags & BlitFlags::ONE_MINUS_DST) {
+	} else if (flags & (BlitFlags::ONE_MINUS_DST | BlitFlags::LIGHTEN)) {
+		// close to the other one, see RenderCopyShaded
 		SDL_SetTextureBlendMode(texture, oneMinusDstBlender);
 	} else if (flags & BlitFlags::DST) {
 		SDL_SetTextureBlendMode(texture, dstBlender);

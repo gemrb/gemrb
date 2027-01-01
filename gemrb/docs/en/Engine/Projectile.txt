@@ -25,11 +25,19 @@ These flags reside in the .pro format on offset 0x2c
 0x100000 Display string in setup (string reference is stored on offset 0x30)
 0x200000 Random movement instead of path
 
+Other fields:
+0x54 - Word - for how many ticks an animation without travel path is there, if its cycles are the beginning,
+              the middle (repeated) and the end (0: just the first cycle, once)
+
 These fields are in the .pro format in the Extension structure:
 0x228 - ResRef - spread animation (RESOURCE2 in areapro.2da)
 0x230 - ResRef - secondary animation (RESOURCE3 in areapro.2da)
 0x238 - ResRef - area sound (SOUND2 in areapro.2da)
 0x240 - Dword  - flags in areapro.2da
+0x248 - Point  - distance of the copies of a tiled animation, cones only use x (default: 64)
+0x24c - Byte   - opacity of the spread animation (0: it glows)
+0x24d - Byte   - how many pieces of it wander about at once (area projectile flag 0x200000)
+0x24e - Byte   - up to this many more, by chance
 
 Other areapro.2da fields
 0x21c - ResRef - RESOURCE1

@@ -9,8 +9,8 @@
 
 namespace GemRB {
 
-GEM_EXPORT Holder<Sprite2D> CreateLight(const Size& size, uint8_t intensity) noexcept;
-
+// brightest in the middle; draw it with BlitFlags::DST, so it lights up what lies below
+GEM_EXPORT Holder<Sprite2D> CreateLight(const Size& radii, uint8_t intensity) noexcept;
 }
 
 #endif /* LIGHT_H */

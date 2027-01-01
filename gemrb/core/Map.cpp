@@ -1090,12 +1090,12 @@ void Map::DrawMap(const Region& viewport, FogRenderer& fogRenderer, uint32_t dFl
 					Color tint = GetLighting(sca->Pos);
 					tint.a = 255;
 
-					BlitFlags flags = SetDrawingStencilForScriptedAnimation(sca->GetSingleObject(), viewport, 0);
+					BlitFlags flags = SetDrawingStencilForScriptedAnimation(sca->GetSingleObject(), viewport);
 					if (timestop) {
 						flags |= BlitFlags::GREY;
 					}
 					game->ApplyGlobalTint(tint, flags);
-					sca->Draw(viewport, tint, 0, flags);
+					sca->Draw(viewport, tint, flags);
 					scaidx++;
 				}
 				sca = GetNextScriptedAnimation(scaidx);
@@ -1396,7 +1396,7 @@ BlitFlags Map::SetDrawingStencilForAreaAnimation(const AreaAnimation* anim, cons
 }
 
 // test case: vvc played when summoning a creature (it's not attached to the actor as most spell vfx)
-BlitFlags Map::SetDrawingStencilForScriptedAnimation(const ScriptedAnimation* anim, const Region& viewPort, int height)
+BlitFlags Map::SetDrawingStencilForScriptedAnimation(const ScriptedAnimation* anim, const Region& viewPort)
 {
 	const Region& bbox = anim->DrawingRegion();
 	if (bbox.IntersectsRegion(viewPort) == false) {
@@ -1404,7 +1404,6 @@ BlitFlags Map::SetDrawingStencilForScriptedAnimation(const ScriptedAnimation* an
 	}
 
 	Point p(anim->Pos.x + anim->XOffset, anim->Pos.y - anim->ZOffset + anim->YOffset);
-	if (anim->SequenceFlags & IE_VVC_HEIGHT) p.y -= height;
 
 	WallPolygonSet walls = WallsIntersectingRegion(bbox, false, &p);
 
@@ -3357,8 +3356,20 @@ void Map::Sparkle(ieDword duration, ieDword color, ieDword type, const Point& po
 			path = SP_PATH_EXPL;
 			grow = SP_SPAWN_SOME;
 			size = 10;
+			// the originals only have it for fragments, eg. the bones of skull traps
+			if (FragAnimID) {
+				path = SP_PATH_THROW;
+				grow = SP_SPAWN_NONE;
+				size = RAND(15, 25);
+			}
 			width = 40;
 			ttl = core->GetGame()->GameTime + Zpos;
+			break;
+		case SPARKLE_TRAIL:
+			path = SP_PATH_DROP;
+			grow = SP_SPAWN_NONE;
+			size = 13;
+			width = 9;
 			break;
 		default:
 			break;
@@ -3376,6 +3387,8 @@ void Map::Sparkle(ieDword duration, ieDword color, ieDword type, const Point& po
 	sparkles->SetType(style, path, grow);
 	sparkles->SetColorIndex(color);
 	sparkles->SetPhase(P_GROW);
+	if (path == SP_PATH_THROW) sparkles->Throw();
+	if (path == SP_PATH_DROP) sparkles->Drop();
 
 	spaIterator iter;
 	for (iter = particles.begin(); (iter != particles.end()) && ((*iter)->GetHeight() < pos.y); iter++);

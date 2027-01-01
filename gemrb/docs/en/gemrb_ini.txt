@@ -129,6 +129,12 @@ where resources exist for circle sizes 2 and 3 only.
 (e.g. GroundCircleBAM1 = wmpickl/3)
 
 
+DefaultDifficulty = <number>
+- - - - - - - - - - - - - -
+The difficulty level (1 to 5) for those who haven't chosen one yet. Defaults to
+3, which is core rules.
+
+
 INIConfig = <filename>
 - - - - - - - - - - - -
 Name of INI file from the original game. This file is searched for in
@@ -402,6 +408,11 @@ Toggles whether the game highlights only the outline of doors and containers
 object (HighlightOutlineOnly=0, all except BG1).
 
 
+HomingAreaSpells = <bool>
+- - - - - - - - - - - - -
+Set to 1 if area spells follow a creature that a script casts them at (BG2), otherwise they go off where it was.
+
+
 IgnoreButtonFrames = <bool>
 - - - - - - - - - - - - - -
 If set to 1, buttons will ignore frame numbers as set in button CHU
@@ -481,6 +492,12 @@ MeleeHeaderUsesProjectile = <bool>
 - - - - - - - - -
 Toggles whether melee hitting headers should use their set projectile or not.
 Disabled by default everywhere.
+
+
+MirrorImagesInLine = <bool>
+- - - - - - - - - - - - - -
+Set to 1 if mirror images line up on both sides of the actor (BG1), otherwise
+they form a circle.
 
 
 NameEveryoneOnTab = <bool>
@@ -583,6 +600,12 @@ ShopsRechargeItems = <bool>
 If set, selling limited-use items to shops will refill their charge counter.
 
 
+SleepersTwitch = <bool>
+- - - - - - - - - - - -
+Set to 1 if creatures that fall asleep go on to the twitching of the dying (BG1),
+otherwise they stay the way they fell.
+
+
 SmallFog = <bool>
 - - - - - - - - - - -
 Whether fog-of-war maintained in Map::ExploredBitmap is aligned with
@@ -594,6 +617,12 @@ SoundFolders = <bool>
 - - - - - - - - - - -
 If set to 1, then there are separate directories for each player
 character soundset. IWD/HOW/IWD2 specific.
+
+
+SparseSmoke = <bool>
+- - - - - - - - - - -
+Set to 1 if projectiles with a smoke trail leave smoke only at every other step
+(BG2), otherwise the trail is continuous.
 
 
 SpawnIni = <bool>

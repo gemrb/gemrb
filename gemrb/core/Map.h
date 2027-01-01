@@ -117,6 +117,7 @@ enum class AreaSong {
 #define SPARKLE_PUFF      1
 #define SPARKLE_EXPLOSION 2 //not in the original engine
 #define SPARKLE_SHOWER    3
+#define SPARKLE_TRAIL     4 //left behind by projectiles
 
 //in areas 10 is a magic number for resref counts
 #define MAX_RESCOUNT 10
@@ -618,7 +619,7 @@ private:
 	void SetDrawingStencilForObject(const void*, const Region&, const WallPolygonSet&, const Point& viewPortOrigin);
 	BlitFlags SetDrawingStencilForScriptable(const Scriptable*, const Region& viewPort);
 	BlitFlags SetDrawingStencilForAreaAnimation(const AreaAnimation*, const Region& viewPort);
-	BlitFlags SetDrawingStencilForScriptedAnimation(const ScriptedAnimation* anim, const Region& viewPort, int height);
+	BlitFlags SetDrawingStencilForScriptedAnimation(const ScriptedAnimation* anim, const Region& viewPort);
 	BlitFlags SetDrawingStencilForProjectile(const Projectile* pro, const Region& viewPort);
 
 	void DrawDebugOverlay(const Region& vp, uint32_t dFlags) const;
