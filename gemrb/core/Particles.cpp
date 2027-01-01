@@ -275,15 +275,6 @@ void Particles::Draw(Point p)
 		}
 		switch (type) {
 			case SP_TYPE_BITMAP:
-				/*
-			if (bitmap[state]) {
-				Holder<Sprite2D> frame = bitmap[state]->GetFrame(points[i].state&255);
-				video->BlitGameSprite(frame,
-					points[i].pos.x+screen.x,
-					points[i].pos.y+screen.y, 0, clr,
-					NULL, NULL, &screen);
-			}
-			*/
 				if (fragments) {
 					//IE_ANI_CAST stance has a simple looping animation
 					const auto* anims = fragments->GetAnimation(IE_ANI_CAST, ClampToOrientation(i));
