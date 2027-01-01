@@ -231,6 +231,8 @@ struct StoredObjects {
 	ieDword LastTarget = 0;
 	// gemrb extension, persists across actions; remove if LastTarget ever gets the same persistence
 	ieDword LastTargetPersistent = 0;
+	// gemrb extension, the last target we announced attacking, even if we never got in range
+	ieDword LastAnnouncedTarget = 0;
 
 	// this is used by GUIScript :(
 	ieDword LastSpellOnMe = 0xffffffff; // last spell cast on this scriptable

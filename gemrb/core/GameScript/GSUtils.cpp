@@ -1602,7 +1602,11 @@ void AttackCore(Scriptable* Sender, Scriptable* target, int flags)
 
 	if (!(flags & AC_NO_SOUND) && !Sender->CurrentActionTicks && !core->GetGameControl()->InDialog()) {
 		// if the target changed scream and display attack message
-		if (target->GetGlobalID() != Sender->objects.LastTargetPersistent) {
+		// LastTargetPersistent is only set once in range, so also check the last announced one,
+		// otherwise scripts retrying to attack someone unreachable would trigger it each time
+		ieDword targetID = target->GetGlobalID();
+		if (targetID != Sender->objects.LastTargetPersistent && targetID != Sender->objects.LastAnnouncedTarget) {
+			Sender->objects.LastAnnouncedTarget = targetID;
 			displaymsg->DisplayConstantStringAction(HCStrings::ActionAttack, GUIColors::WHITE, Sender, target);
 			// pick from all 5 possible verbal constants
 			attacker->PlayWarCry(5);
