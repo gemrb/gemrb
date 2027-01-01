@@ -87,7 +87,7 @@ enum class ProjectileState {
 #define PEF_WANDERING 0x200000 //random movement (no real path)
 #define PEF_CYCLE     0x400000 //random cycle
 #define PEF_RGB       0x800000 //rgb pulse on hit
-#define PEF_TOUCH     0x1000000 //successful to hit roll needed
+// 0x1000000 is unused
 #define PEF_NOTIDS    0x2000000 //negate IDS check
 #define PEF_NOTIDS2   0x4000000 //negate secondary IDS check
 #define PEF_BOTH      0x8000000 //both IDS check must succeed
@@ -260,6 +260,7 @@ public:
 	ResRef failureSpell;
 	ResRef successSpell;
 	ieWord StayTime = 0; // for how many ticks an animation with a beginning, a repeating middle and an end is there
+	ieWord THAC0 = 0; // if set, everybody has to be hit by an attack roll first
 	////// gap
 	TravelData travelData;
 	ResRef BAMRes1;
@@ -329,6 +330,7 @@ public:
 	void SetCaster(ieDword t, int level);
 	ieDword GetCaster() const;
 	bool FailedIDS(const Actor* target) const;
+	bool Missed(const Actor* target) const;
 	bool IsWaitingForTrigger() const;
 	void SetState(ProjectileState newState) { state = newState; };
 	void SetTarget(ieDword t, bool fake);
