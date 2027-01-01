@@ -2449,17 +2449,23 @@ void Actor::PlayDamageAnimation(int type, bool hit)
 		flags |= AA_BLEND;
 	}
 
+	// PST personal criticals: high byte is the crits.2da ID (must run before the 19-slot tables)
+	if ((type & 255) == DL_CRITICAL && (type & 0xff00)) {
+		PlayCritDamageAnimation(type >> 8);
+		return;
+	}
+
+	type &= 255;
+	if (type >= DAMAGE_LEVELS) {
+		Log(ERROR, "Actor", "Unknown damage animation type: {}!", type);
+		return;
+	}
+
 	const Effect* fx;
 	int sparkType = 0;
 	int gradientType = damageGradients[type];
 	switch (type & 255) {
 		case 0:
-			//PST specific personal criticals
-			if (type & 0xff00) {
-				PlayCritDamageAnimation(type >> 8);
-				break;
-			}
-			//fall through
 		case 1:
 		case 2:
 		case 3: //blood
@@ -9980,7 +9986,7 @@ bool Actor::UseItem(ieDword slot, int header, const Scriptable* target, ieDword 
 		AttackEffect->CasterID = GetGlobalID();
 		AttackEffect->VariableName = scriptName;
 		if (pstflags) {
-			AttackEffect->IsVariable = GetCriticalType();
+			AttackEffect->IsVariable = (flags & UI_CRITICAL) ? GetCriticalType() : 0;
 		} else {
 			AttackEffect->IsVariable = flags & UI_CRITICAL;
 		}
