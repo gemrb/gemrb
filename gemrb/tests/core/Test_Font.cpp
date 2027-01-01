@@ -118,6 +118,30 @@ TEST_F(FontTest, Windows1250PreservesIconsAndDigits)
 	EXPECT_EQ(digits->GetGlyph(u'2').advance, 3);
 }
 
+TEST_F(FontTest, TrueTypeUsesDecodedCharacters)
+{
+	auto manager = gamedata->GetResourceHolder<FontManager>("Lato-Bold", true, IE_TTF_CLASS_ID);
+	if (!manager) {
+		GTEST_SKIP() << "Demo TrueType font unavailable";
+	}
+	auto font = manager->GetFont(18, NORMAL, true);
+	ASSERT_NE(font, nullptr);
+
+	core->TLKEncoding = { "CP1250", false, false, false };
+	const auto text = StringFromTLK("\xa3\xb3");
+	ASSERT_EQ(text, u"Łł");
+	// Decoding the low bytes of U+0141 and U+0142 again gives A and B.
+	const auto& upper = font->GetGlyph(text[0]);
+	const auto& lower = font->GetGlyph(text[1]);
+	EXPECT_NE(&upper, &font->GetGlyph(u'A'));
+	EXPECT_NE(&lower, &font->GetGlyph(u'B'));
+	EXPECT_NE(&upper, &font->GetGlyph(u' '));
+	EXPECT_NE(&lower, &font->GetGlyph(u' '));
+	core->TLKEncoding = { "UTF-8", false, true, false };
+	EXPECT_EQ(&upper, &font->GetGlyph(u'Ł'));
+	EXPECT_EQ(&lower, &font->GetGlyph(u'ł'));
+}
+
 }
 
 #endif

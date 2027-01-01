@@ -29,13 +29,14 @@ const Glyph& TTFFont::AliasBlank(ieWord chr) const
 
 const Glyph& TTFFont::GetGlyph(ieWord chr) const
 {
-	if (!core->TLKEncoding.multibyte) {
-		// the bytes of the encoded character, independent of the host byte order
+	// Text from a single-byte TLK is already Unicode. Only legacy packed
+	// double-byte characters need to be unpacked before the FreeType lookup.
+	if (core->TLKEncoding.widechar) {
 		char encoded[2] = { (char) (chr & 0xff), (char) (chr >> 8) };
 		char* oldchar = encoded;
 		ieWord unicodeChr = 0;
 		char* newchar = (char*) &unicodeChr;
-		size_t in = (core->TLKEncoding.widechar) ? 2 : 1;
+		size_t in = sizeof(encoded);
 		size_t out = 2;
 
 		// TODO: maybe we want to work with non-unicode fonts?
