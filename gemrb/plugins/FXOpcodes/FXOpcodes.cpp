@@ -4343,7 +4343,7 @@ int fx_luck_cumulative(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 }
 
 // 0x86 State:Petrification
-int fx_set_petrified_state(Scriptable* /*Owner*/, Actor* target, Effect* /*fx*/)
+int fx_set_petrified_state(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 {
 	// print("fx_set_petrified_state(%2d): Mod: %d, Type: %d", fx->Opcode, fx->Parameter1, fx->Parameter2);
 
@@ -4354,18 +4354,28 @@ int fx_set_petrified_state(Scriptable* /*Owner*/, Actor* target, Effect* /*fx*/)
 		return FX_ABORT;
 	}
 
-	BASE_STATE_SET(STATE_PETRIFIED);
-	if (target->InParty) core->GetGame()->LeaveParty(target);
-	target->SendDiedTrigger();
-
-	// end the game if everyone in the party gets petrified
-	Game* game = core->GetGame();
-	ProtagonistMode oldPM = game->protagonist;
-	game->SetProtagonistMode(ProtagonistMode::Team);
-	if (game->EveryoneDead()) {
-		core->GetGUIScriptEngine()->RunFunction("GUIWORLD", "DeathWindowPlot", false);
+	// it counts as a kill, but don't pay twice if the statue gets shattered or restored
+	if (!(target->GetStat(IE_STATE_ID) & STATE_PETRIFIED)) {
+		const Actor* killer = Scriptable::As<Actor>(target->ResolveKiller(GetCasterObject()));
+		if (target->ProcessKillXP(killer, !core->InCutSceneMode())) {
+			target->SetBase(IE_XPVALUE, 0);
+		}
 	}
-	game->SetProtagonistMode(oldPM);
+
+	BASE_STATE_SET(STATE_PETRIFIED);
+	if (target->InParty) {
+		// the protagonist or last survivor has to stay in the party,
+		// so Game can notice they are gone and end the game
+		Game* game = core->GetGame();
+		bool lost;
+		if (game->protagonist == ProtagonistMode::Team) {
+			lost = game->EveryoneDead();
+		} else {
+			lost = target == game->GetPC(0, false);
+		}
+		if (!lost) game->LeaveParty(target);
+	}
+	target->SendDiedTrigger();
 
 	//always permanent effect, in fact in the original it is a death opcode (Avenger)
 	//i just would like this to be less difficult to use in mods (don't destroy petrified creatures)
@@ -5334,7 +5344,13 @@ int fx_hold_creature_no_icon(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 	// print("fx_hold_creature_no_icon(%2d): Value: %d, IDS: %d", fx->Opcode, fx->Parameter1, fx->Parameter2);
 
 	//actually the original engine just skips this effect if the target is dead
-	if (STATE_GET(STATE_DEAD) || core->InCutSceneMode()) {
+	if (STATE_GET(STATE_DEAD)) {
+		return FX_NOT_APPLIED;
+	}
+
+	// holds from equipped items have to survive cutscenes, since nothing would restore them later
+	// eg. the statues in Watcher's Keep (ar3001) wear holdring until they're supposed to come alive
+	if (core->InCutSceneMode() && fx->TimingMode != FX_DURATION_INSTANT_WHILE_EQUIPPED) {
 		return FX_NOT_APPLIED;
 	}
 

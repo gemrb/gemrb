@@ -782,7 +782,7 @@ static bool DecreaseEffect(Effect* fx)
 }
 
 //lower decreasing immunities/bounces
-static int check_type(Actor* actor, const Effect& fx)
+static int check_type(Actor* actor, const Effect& fx, bool areaEffect)
 {
 	//the protective effect (if any)
 	Effect* efx;
@@ -792,6 +792,9 @@ static int check_type(Actor* actor, const Effect& fx)
 	bool self = (caster == actor);
 	// MagicAttack: these spells pierce most generic magical defences (because they need to be able to dispel them).
 	bool pierce = (fx.SecondaryType == 4);
+	// spell turning, deflection and traps (all by power level) only work against directly targeted spells
+	// the original set the resistance bit on everything delivered by explosions, so all the other checks still apply
+	bool bypassLevel = areaEffect || fx.Resistance & FX_NO_RESIST_BYPASS_BOUNCE;
 
 	//spell level immunity
 	if (fx.Power && actor->fxqueue.HasEffectWithParamPair(fx_level_immunity_ref, fx.Power, 0) && !self) {
@@ -837,7 +840,7 @@ static int check_type(Actor* actor, const Effect& fx)
 
 	//decrementing immunity checks
 	//decrementing level immunity
-	if (fx.Power && fx.Resistance != FX_NO_RESIST_BYPASS_BOUNCE && !self && !pierce && actor->fxqueue.HasEffectWithParam(fx_level_immunity_dec_ref, fx.Power)) {
+	if (fx.Power && !bypassLevel && !self && !pierce && actor->fxqueue.HasEffectWithParam(fx_level_immunity_dec_ref, fx.Power)) {
 		if (actor->fxqueue.DecreaseParam1OfEffect(fx_level_immunity_dec_ref, fx.Power)) {
 			Log(DEBUG, "EffectQueue", "Resisted by level immunity (decrementing)");
 			return 0;
@@ -871,7 +874,7 @@ static int check_type(Actor* actor, const Effect& fx)
 	}
 
 	//spelltrap (absorb)
-	if (fx.Power && fx.Resistance != FX_NO_RESIST_BYPASS_BOUNCE && !self && !pierce) {
+	if (fx.Power && !bypassLevel && !self && !pierce) {
 		efx = const_cast<Effect*>(actor->fxqueue.HasEffectWithParamPair(fx_spelltrap, 0, fx.Power));
 		if (efx) {
 			//storing the absorbed spell level
@@ -886,13 +889,13 @@ static int check_type(Actor* actor, const Effect& fx)
 		}
 	}
 
-	// bounce checks; skip all if this is set, or if casting on oneself (obviously)
-	if (fx.Resistance == FX_NO_RESIST_BYPASS_BOUNCE || self) {
+	// bounce checks; skip all if casting on oneself (obviously)
+	if (self) {
 		return 1;
 	}
 
 	ieDword bounce = actor->GetStat(IE_BOUNCE);
-	if (fx.Power) {
+	if (fx.Power && !bypassLevel) {
 		if ((bounce & BNC_LEVEL) && actor->fxqueue.HasEffectWithParamPair(fx_level_bounce_ref, 0, fx.Power)) {
 			Log(DEBUG, "EffectQueue", "Bounced by level");
 			return -1;
@@ -925,7 +928,7 @@ static int check_type(Actor* actor, const Effect& fx)
 	//decrementing bounce checks
 
 	//level decrementing bounce check
-	if (fx.Power && (bounce & BNC_LEVEL_DEC) && !pierce && actor->fxqueue.HasEffectWithParamPair(fx_level_bounce_dec_ref, 0, fx.Power)) {
+	if (fx.Power && !bypassLevel && (bounce & BNC_LEVEL_DEC) && !pierce && actor->fxqueue.HasEffectWithParamPair(fx_level_bounce_dec_ref, 0, fx.Power)) {
 		if (actor->fxqueue.DecreaseParam1OfEffect(fx_level_bounce_dec_ref, fx.Power)) {
 			Log(DEBUG, "EffectQueue", "Bounced by level (decrementing)");
 			return -1;
@@ -1633,7 +1636,13 @@ void EffectQueue::RemoveAllEffectsWithParamAndResource(EffectRef& effectReferenc
 //probably also called by rest
 void EffectQueue::RemoveExpiredEffects(ieDword futuretime)
 {
+	static EffectRef fx_remove_item_ref = { "Item:Remove", -1 };
+	static EffectRef fx_remove_inventory_item_ref = { "Item:RemoveInventory", -1 };
+	Globals::ResolveEffectRef(fx_remove_item_ref);
+	Globals::ResolveEffectRef(fx_remove_inventory_item_ref);
+
 	ieDword GameTime = core->GetGame()->GameTime;
+	const ieDword now = GameTime;
 	// prevent overflows, since we pass the max futuretime for guaranteed expiry
 	if (GameTime + futuretime < GameTime) {
 		GameTime = 0xffffffff;
@@ -1645,6 +1654,13 @@ void EffectQueue::RemoveExpiredEffects(ieDword futuretime)
 		//FIXME: how this method handles delayed effects???
 		//it should remove them as well, i think
 		if (DelayType(fx.TimingMode) != TimingType::Permanent && fx.Duration <= GameTime) {
+			// temporary items (eg. from Flame Blade) wait for a delayed removal effect,
+			// so trigger it now, otherwise they would become permanent
+			bool removesItem = int(fx.Opcode) == fx_remove_item_ref.opcode || int(fx.Opcode) == fx_remove_inventory_item_ref.opcode;
+			if (removesItem && DelayType(fx.TimingMode) == TimingType::Delayed) {
+				fx.Duration = std::min(fx.Duration, now);
+				continue;
+			}
 			fx.TimingMode = FX_DURATION_JUST_EXPIRED;
 		}
 	}
@@ -2285,7 +2301,7 @@ int EffectQueue::ResolveEffect(EffectRef& effectReference)
 //returns 1 if effect block applicable
 //returns 0 if effect block disabled
 //returns -1 if effect block bounced
-int EffectQueue::CheckImmunity(Actor* target) const
+int EffectQueue::CheckImmunity(Actor* target, bool areaEffect) const
 {
 	//don't resist if target is non living
 	if (!target) {
@@ -2308,7 +2324,7 @@ int EffectQueue::CheckImmunity(Actor* target) const
 	// check level resistances
 	// check specific spell immunity
 	// check school/sectype immunity
-	int ret = check_type(target, fx);
+	int ret = check_type(target, fx, areaEffect);
 	if (ret < 0 && target->Modified[IE_SANCTUARY] & (1 << OV_BOUNCE)) {
 		target->Modified[IE_SANCTUARY] |= 1 << OV_BOUNCE2;
 	}

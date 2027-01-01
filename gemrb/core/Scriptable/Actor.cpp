@@ -5710,6 +5710,14 @@ bool Actor::ProcessKillXP(const Actor* killerActor, bool grantXP)
 	return true;
 }
 
+Scriptable* Actor::ResolveKiller(Scriptable* killer) const
+{
+	if (killer != this || InParty || !objects.LastReflector || !area) return killer;
+
+	Actor* reflector = area->GetActorByGlobalID(objects.LastReflector);
+	return reflector ? reflector : killer;
+}
+
 void Actor::Die(Scriptable* killer, bool grantXP)
 {
 	if (InternalFlags & IF_REALLYDIED) {
@@ -5786,6 +5794,7 @@ void Actor::Die(Scriptable* killer, bool grantXP)
 		// TODO: is this right?
 		killer = area->GetActorByGlobalID(objects.LastHitter);
 	}
+	killer = ResolveKiller(killer);
 	if (killer) killer->objects.LastKilled = GetGlobalID();
 	Actor* act = Scriptable::As<Actor>(killer);
 	bool killerPC = false;

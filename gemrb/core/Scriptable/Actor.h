@@ -600,9 +600,6 @@ private:
 
 	int CalculateSpeedFromRate(bool feedback) const;
 	int CalculateSpeedFromINI(bool feedback) const;
-	/* give kill xp if appropriate */
-	bool ProcessKillXP(const Actor* killerActor, bool grantXP);
-
 	stats_t ResetStats(bool init);
 	void RefreshEffects(bool init, const stats_t& prev);
 
@@ -806,6 +803,10 @@ public:
 	void DestroySelf();
 	/* schedules actor to die */
 	void Die(Scriptable* killer, bool grantXP = true);
+	/* give kill xp if appropriate */
+	bool ProcessKillXP(const Actor* killerActor, bool grantXP);
+	/* if we got hit by our own reflected spell, returns whoever reflected it */
+	Scriptable* ResolveKiller(Scriptable* killer) const;
 	/* debug function */
 	void GetNextAnimation();
 	/* debug function */

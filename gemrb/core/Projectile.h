@@ -297,6 +297,7 @@ private:
 	Point Origin;
 	ieDword Caster = 0; // the globalID of the caster actor
 	int Level = 0; // the caster's level
+	bool areaEffect = false; // child projectile delivering the payload of an explosion
 	ieDword Target = 0; // the globalID of target actor
 	ieDword FakeTarget = 0; // a globalID for target that isn't followed
 	std::map<ieDword, uint32_t> lineTargets; // a list of PEF_LINE targets
