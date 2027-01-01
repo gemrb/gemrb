@@ -2215,6 +2215,24 @@ int fx_set_silenced_state(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 	return FX_PERMANENT;
 }
 
+// pst: a purple glow and some letters above the head
+static void ShowSleep(Actor* target)
+{
+	static const ResRef letters = "I001ZZZZ";
+	if (!target->HasVVCCell(letters)) {
+		auto sca = gamedata->GetScriptedAnimation(letters, false);
+		if (!sca) return;
+		sca->SetBlend();
+		sca->SetEffectOwned(true);
+		target->AddVVCell(std::move(sca));
+	}
+	auto range = target->GetVVCCells(letters);
+	for (; range.first != range.second; ++range.first) {
+		range.first->second->active = true;
+	}
+	target->SetColorMod(0xff, RGBModifier::ADD, -1, Color(50, 0, 50, 0));
+}
+
 // 0x27 State:Helpless, State:Sleep
 // this effect sets both bits, but 'awaken' only removes the sleep bit
 int fx_set_unconscious_state(Scriptable* Owner, Actor* target, Effect* fx)
@@ -2229,7 +2247,10 @@ int fx_set_unconscious_state(Scriptable* Owner, Actor* target, Effect* fx)
 		return FX_NOT_APPLIED;
 	}
 
-	if (fx->FirstApply) {
+	if (core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+		// they stay on their feet, permanent sleep isn't shown at all
+		if (fx->TimingMode != FX_DURATION_INSTANT_PERMANENT) ShowSleep(target);
+	} else if (fx->FirstApply) {
 		target->ApplyEffectCopy(fx, fx_animation_stance_ref, Owner, 0, IE_ANI_SLEEP);
 		auto standUp = EffectQueue::CreateEffect(fx_animation_stance_ref, 0, IE_ANI_GET_UP, FX_DURATION_DELAY_LIMITED);
 		standUp->Duration = (fx->Duration - core->GetGame()->GameTime) / core->Time.defaultTicksPerSec;
