@@ -4392,7 +4392,7 @@ static bool CanGetChunked(const Actor* actor)
 }
 
 //returns actual damage
-int Actor::Damage(int damage, int damagetype, Scriptable* hitter, int modtype, int critical, int saveflags, int specialFlags)
+int Actor::Damage(int damage, int damagetype, Scriptable* hitter, int modtype, int critical, int saveflags, int specialFlags, bool weaponHit)
 {
 	//won't get any more hurt
 	if (InternalFlags & IF_REALLYDIED) {
@@ -4501,7 +4501,7 @@ int Actor::Damage(int damage, int damagetype, Scriptable* hitter, int modtype, i
 
 	int resisted = 0;
 	if (damage) {
-		ModifyDamage(hitter, damage, resisted, damagetype);
+		ModifyDamage(hitter, damage, resisted, damagetype, weaponHit);
 	}
 
 	if (!(specialFlags & DamageFlags::NoFeedback)) {
@@ -7844,7 +7844,7 @@ int Actor::GetDamageReduction(int resist_stat, ieDword weaponEnchantment) const
 }
 
 /*Always call this on the suffering actor */
-void Actor::ModifyDamage(Scriptable* hitter, int& damage, int& resisted, int damagetype)
+void Actor::ModifyDamage(Scriptable* hitter, int& damage, int& resisted, int damagetype, bool weaponHit)
 {
 	static EffectRef fx_stoneskin_ref = { "StoneSkinModifier", -1 };
 	static EffectRef fx_stoneskin2_ref = { "StoneSkin2Modifier", -1 };
@@ -7925,8 +7925,9 @@ void Actor::ModifyDamage(Scriptable* hitter, int& damage, int& resisted, int dam
 		resisted = HandleDamageTypeMods(damagetype, attacker, damage, weaponEnchantment);
 	}
 
+	// only complain about the weapon itself, not any extra on-hit damage (eg. flail of ages) or spells
 	// don't complain when sarevok is 100% resistant in the cutscene that grants you the slayer form
-	if (damage <= 0 && !core->InCutSceneMode()) {
+	if (weaponHit && damage <= 0 && !core->InCutSceneMode()) {
 		if (attacker && attacker->InParty) {
 			if (core->HasFeedback(FT_COMBAT)) {
 				attacker->DisplayStringOrVerbalConstant(HCStrings::WeaponIneffective, Verbal::WeaponIneffective);
