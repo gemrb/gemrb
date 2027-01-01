@@ -608,6 +608,7 @@ int fx_special_effect(Scriptable* Owner, Actor* target, Effect* fx)
 	//1 - ball lightning projectile (0xe0)
 	//  adds a play bam opcode to the projectile
 	//2 - raise dead projectile - the projectile itself has the effect (why is it so complicated)
+	//  nothing uses it, both raise dead spells use normal opcodes and our rdead avoids it
 
 	switch (fx->Parameter2) {
 		case 0:
@@ -621,10 +622,18 @@ int fx_special_effect(Scriptable* Owner, Actor* target, Effect* fx)
 			break;
 	}
 
+	// both spells have this as a casting feature effect (?!)
+	Scriptable* realTarget = target;
+	if (fx->Target == FX_TARGET_SELF) {
+		const Map* map = Owner->GetCurrentArea();
+		Actor* spellTarget = map ? map->GetActorByGlobalID(Owner->objects.LastSpellTarget) : nullptr;
+		if (spellTarget) realTarget = spellTarget;
+	}
+
 	ResRef OldSpellResRef = Owner->SpellResRef;
 
 	// flags: no deplete, instant, no interrupt
-	Owner->DirectlyCastSpell(target, fx->Resource, fx->CasterLevel, true, false);
+	Owner->DirectlyCastSpell(realTarget, fx->Resource, fx->CasterLevel, true, false);
 	Owner->SetSpellResRef(OldSpellResRef);
 
 	return FX_NOT_APPLIED;
