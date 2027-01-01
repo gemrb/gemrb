@@ -228,6 +228,7 @@ private:
 	ResRef Familiars[9];
 	Actor* timestopper = nullptr;
 	ieDword timestopEnd = 0;
+	ieDword actionStopEnd = 0;
 
 public:
 	std::vector<Actor*> selected;
@@ -451,6 +452,9 @@ public:
 	bool RestParty(RestChecks checks, int dream, int hp);
 	/** timestop effect initiated by actor */
 	void TimeStop(Actor* actor, ieDword end);
+	/** everybody stands still until then, but effects and projectiles go on, unlike in a timestop */
+	void StopAllAction(ieDword end) { actionStopEnd = end; }
+	bool IsActionStopped() const { return actionStopEnd > GameTime; }
 	/** check if the passed actor is a victim of timestop */
 	bool TimeStoppedFor(const Actor* target = nullptr) const;
 	/** updates the infravision info */

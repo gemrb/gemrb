@@ -6776,7 +6776,7 @@ int Actor::Immobile() const
 		return 1;
 	}
 	const Game* game = core->GetGame();
-	if (game && game->TimeStoppedFor(this)) {
+	if (game && (game->TimeStoppedFor(this) || game->IsActionStopped())) {
 		return 1;
 	}
 

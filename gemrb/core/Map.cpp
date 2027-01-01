@@ -492,6 +492,12 @@ void Map::UpdateScripts()
 			continue;
 		}
 
+		if (game->IsActionStopped()) {
+			// they still breathe and flinch, unless they are asleep etc.
+			if (!(actor->GetStat(IE_STATE_ID) & STATE_HELPLESS)) actor->UpdateActorState();
+			continue;
+		}
+
 		//Avenger moved this here from ApplyAllEffects (this one modifies the effect queue)
 		//.. but then fuzzie moved this here from UpdateActorState, because otherwise
 		//immobile actors (see check below) never become mobile again!
@@ -934,7 +940,12 @@ void Map::DrawMap(const Region& viewport, FogRenderer& fogRenderer, uint32_t dFl
 		if (BgDuration < gametime) {
 			Background = nullptr;
 		} else {
-			VideoDriver->BlitSprite(Background, Point());
+			// it was made for a screen of 640x480
+			for (Point pos; pos.y < viewport.h; pos.y += Background->Frame.h) {
+				for (pos.x = 0; pos.x < viewport.w; pos.x += Background->Frame.w) {
+					VideoDriver->BlitSprite(Background, pos);
+				}
+			}
 			bgoverride = true;
 		}
 	}
