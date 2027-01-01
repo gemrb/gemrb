@@ -228,7 +228,8 @@ def GetAvailableSkillPoints (pc, classid, level1, level2, skillType):
 	else:
 		SkillsKitName = GUICommon.GetKitRowName (pc, True, Kit)
 
-	# if a kit isn't listed (to reduce duplication or a mod doesn't care), look up the class value
+	# Kits can share the skill list but have their own points per level.
+	PointsName = SkillsKitName
 	# unfortunately the default value is the same as the disabling one
 	Cols = []
 	ColCount = SkillMapTable.GetColumnCount ()
@@ -268,10 +269,12 @@ def GetAvailableSkillPoints (pc, classid, level1, level2, skillType):
 		for i in range (NumClasses):
 			LevelDiff.append (level2[i]-level1[i])
 		SkillPtsTable = GemRB.LoadTable ("thiefskl", False, True)
+		if SkillPtsTable.GetRowIndex (PointsName) is None:
+			PointsName = SkillsKitName
 		if level1[SkillIndex] == 0:
-			SkillPointsLeft = SkillPtsTable.GetValue (SkillsKitName, "START_POINTS", GTV_INT)
+			SkillPointsLeft = SkillPtsTable.GetValue (PointsName, "START_POINTS", GTV_INT)
 			LevelDiff[SkillIndex] -= 1
-		SkillPointsLeft += LevelDiff[SkillIndex] * SkillPtsTable.GetValue(SkillsKitName, "LEVEL_POINTS", GTV_INT)
+		SkillPointsLeft += LevelDiff[SkillIndex] * SkillPtsTable.GetValue(PointsName, "LEVEL_POINTS", GTV_INT)
 		TotalSkillsAssignable = 0
 
 		if SkillPointsLeft < 0:
