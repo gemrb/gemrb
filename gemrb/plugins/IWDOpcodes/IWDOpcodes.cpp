@@ -204,7 +204,7 @@ static EffectDesc effectnames[] = {
 	EffectDesc("ShroudOfFlame2", fx_shroud_of_flame2, 0, -1), //116
 	EffectDesc("AnimalRage", fx_animal_rage, 0, -1), //117 - berserk?
 	EffectDesc("TurnUndead2", fx_turn_undead2, 0, -1), //118 iwd2
-	EffectDesc("VitriolicSphere", fx_vitriolic_sphere, EFFECT_DICED | EFFECT_LUCK_LOWERS, -1), //119
+	EffectDesc("VitriolicSphere", fx_vitriolic_sphere, EFFECT_NO_LEVEL_CHECK, -1), //119
 	EffectDesc("SuppressHP", fx_suppress_hp, 0, -1), //11a -- some stat???
 	EffectDesc("MaceOfDisruption", fx_mace_of_disruption, 0, -1), //11c
 	EffectDesc("CutScene", fx_cutscene, EFFECT_NO_ACTOR, -1), //121
@@ -1708,17 +1708,35 @@ static int fx_turn_undead3(Scriptable* /*Owner*/, Actor* target, Effect* /*fx*/)
 static int fx_vitriolic_sphere(Scriptable* Owner, Actor* target, Effect* fx)
 {
 	// print("fx_vitriolic_sphere(%2d): Damage %d", fx->Opcode, fx->Parameter1);
-	//timing
-	if (core->GetGame()->GameTime % 6) {
+	// Parameter4 is the time of the next strike
+	ieDword time = core->GetGame()->GameTime;
+	if (time < fx->Parameter4) {
 		return FX_APPLIED;
 	}
-	target->Damage(fx->Parameter1, DAMAGE_ACID, Owner, MOD_ADDITIVE, fx->IsVariable, fx->SavingThrowType);
-	fx->DiceThrown -= 2;
-	if ((signed) fx->DiceThrown < 1) {
+	const bool third = core->HasFeature(GFFlags::RULES_3ED);
+	// the second strike of iwd comes a bit sooner
+	fx->Parameter4 = time + (fx->Parameter4 || third ? 120 : 110);
+
+	const auto strike = [&](int dice, int divisor) {
+		int damage = target->LuckyRoll(dice, fx->DiceSides, 0, LR_NEGATIVE) / divisor;
+		target->Damage(damage, DAMAGE_ACID, Owner, MOD_ADDITIVE, fx->IsVariable, fx->SavingThrowType);
+	};
+
+	// it goes on, two dice weaker each time, until a saving throw succeeds
+	int dice = int(fx->DiceThrown);
+	bool saved;
+	if (third) {
+		saved = target->GetSavingThrow(4, 0, fx); // reflex
+		strike(dice, saved ? 2 : 1);
+	} else {
+		saved = target->GetSavingThrow(0, 0, fx); // spell
+		strike((dice + 1) / 2, 1);
+		if (!saved) strike(std::max(1, dice / 2), 1);
+	}
+	if (saved || dice <= 2) {
 		return FX_NOT_APPLIED;
 	}
-	//also damage people nearby?
-	ApplyDamageNearby(Owner, target, fx, DAMAGE_ACID);
+	fx->DiceThrown = dice - 2;
 	return FX_APPLIED;
 }
 
