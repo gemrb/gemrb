@@ -732,14 +732,30 @@ static inline int DamageLastHitter(Effect* fx, Actor* target, int param1, int pa
 	return FX_APPLIED;
 }
 
+// standardise timing to absolute, so it is also reliable for effects with already resolved durations
 static inline void ConvertTiming(Effect* fx, int Duration)
 {
-	// GameTime will be added in by EffectQueue
 	fx->Duration = Duration ? Duration * core->Time.defaultTicksPerSec : 1;
-	if (fx->TimingMode == FX_DURATION_ABSOLUTE) {
-		fx->Duration += core->GetGame()->GameTime;
+	fx->Duration += core->GetGame()->GameTime;
+	fx->TimingMode = FX_DURATION_ABSOLUTE;
+}
+
+static void AdjustBuddyAnim(ScriptedAnimation* sca, ieDword tint, bool playonce)
+{
+	if (!sca) return;
+
+	if (tint) {
+		SetRGBMod(tint, sca);
 	}
-	fx->TimingMode = FX_DURATION_INSTANT_LIMITED;
+	sca->SetBlend();
+	if (playonce) {
+		sca->PlayOnce();
+	} else {
+		// make it last as long as this effect keeps it active, so there's no chance
+		// of it ending first, also taking the effect down with it
+		sca->SetDefaultDuration(0xffffffff);
+	}
+	sca->SetEffectOwned(true);
 }
 
 int fx_overlay(Scriptable* Owner, Actor* target, Effect* fx)
@@ -925,7 +941,6 @@ int fx_overlay(Scriptable* Owner, Actor* target, Effect* fx)
 				// the spells also have a pulse effect we need to adjust
 				Effect* efx = const_cast<Effect*>(target->fxqueue.HasEffectWithSource(fx_colorpulse_ref, fx->SourceRef)); // FIXME: const_cast
 				if (efx) {
-					efx->TimingMode = FX_DURATION_ABSOLUTE;
 					ConvertTiming(efx, duration);
 				}
 
@@ -934,19 +949,16 @@ int fx_overlay(Scriptable* Owner, Actor* target, Effect* fx)
 				break;
 		}
 
-		if (!target->HasVVCCell(fx->Resource)) {
+		// some spells have the vvc effect before fx_overlay, so be robust and
+		// make sure to adjust both types in case the data has timing issues
+		if (target->HasVVCCell(fx->Resource)) {
+			auto range = target->GetVVCCells(fx->Resource);
+			auto sca = range.first->second;
+			AdjustBuddyAnim(sca, tint, playonce);
+		} else {
 			auto sca = gamedata->GetScriptedAnimation(fx->Resource, true);
+			AdjustBuddyAnim(sca.get(), tint, playonce);
 			if (sca) {
-				if (tint) {
-					SetRGBMod(tint, sca.get());
-				}
-				sca->SetBlend();
-				if (playonce) {
-					sca->PlayOnce();
-				} else {
-					sca->SetDefaultDuration(fx->Duration - core->GetGame()->Ticks);
-				}
-				sca->SetEffectOwned(true);
 				auto twin = sca->DetachTwin();
 				if (twin) {
 					target->AddVVCell(std::move(twin));
