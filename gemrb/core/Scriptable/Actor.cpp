@@ -5442,11 +5442,23 @@ int Actor::CalculateSpeed(bool feedback) const
 	}
 }
 
+// how many pixels does a step cover? As many as the movement rate says, except for the rates listed in the table
+static int GetStepSize(int rate)
+{
+	static const AutoTable stepSize = gamedata->LoadTable("stepsize", true);
+	int pixels = rate;
+	for (TableMgr::index_t i = 0; stepSize && i < stepSize->GetRowCount(); i++) {
+		if (rate < stepSize->QueryFieldSigned<int>(i, 0)) break;
+		pixels = stepSize->QueryFieldSigned<int>(i, 1);
+	}
+	return pixels;
+}
+
 // NOTE: for ini-based speed users this will only update their encumbrance, speed will be 0
 int Actor::CalculateSpeedFromRate(bool feedback) const
 {
 	// count in halves, since half of an odd rate isn't a whole number
-	int halves = 2 * GetStat(IE_MOVEMENTRATE);
+	int halves = 2 * GetStepSize(GetStat(IE_MOVEMENTRATE));
 	// haste and slowness come on top of whatever else changes the rate, only in iwd2 they change the rate itself
 	if (!third) {
 		if (Modified[IE_STATE_ID] & STATE_HASTED) {
