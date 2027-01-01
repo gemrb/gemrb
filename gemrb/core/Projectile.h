@@ -147,7 +147,7 @@ enum class ProjectileState {
 #define APF_OPAQUE 16384
 // half of the filler pieces lie at the edge, the others are spread evenly instead of crowding in the middle
 #define APF_EDGE 32768
-// the filler pieces differ, each uses a random cycle (example: entangle, counter example: web)
+// the filler pieces differ, each uses a random cycle (example: entangle, counter example: bg2 web)
 #define APF_CYCLE 65536
 // the filler pieces fall from the sky, see UpdateFall (example: meteor swarm)
 #define APF_FALL 131072
@@ -223,6 +223,8 @@ struct ProjectileExtension {
 	ieWord DiceSize;
 	Point tileCoord;
 	ieByte SpreadOpacity; // 0: blended
+	ieByte SpreadCount; // how many pieces wander about at once (APF_WANDER), 0: 6 to 16
+	ieByte SpreadExtra; // and up to this many more by chance
 	Gem_Polygon wall;
 };
 
@@ -400,6 +402,7 @@ public:
 	//handle phases, return 0 when expired
 	void Update();
 	void UpdateChildren();
+	void Withdraw();
 	void UpdateStay();
 	Region DrawingRegion(const Region& viewPort) const;
 	//draw object

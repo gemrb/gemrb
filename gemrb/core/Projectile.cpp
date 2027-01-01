@@ -1509,6 +1509,7 @@ void Projectile::UpdateChildren()
 	constexpr int absence = 45;
 	bool regrow = Extension->APFlags & APF_PLAYONCE && !(Extension->APFlags & APF_CYCLE);
 	size_t missing = 0;
+	const bool over = Extension->APFlags & APF_WANDER && core->GetGame()->GameTime >= duration;
 
 	for (auto it = children.begin(); it != children.end();) {
 		if (it->onset > 0) {
@@ -1530,6 +1531,7 @@ void Projectile::UpdateChildren()
 		if (Extension->APFlags & APF_FALL) {
 			it->UpdateFall(Extension->Delay - it->extensionDelay);
 		}
+		if (over) it->Withdraw();
 		if (it->IsStillIntact()) {
 			++it;
 		} else {
@@ -1544,6 +1546,22 @@ void Projectile::UpdateChildren()
 			SpawnChild(Extension->Spread, i, missing, Extension->APFlags, true);
 		}
 	}
+}
+
+// a lasting spell is over: pieces that have just grown shrink again, the others play to their end
+void Projectile::Withdraw()
+{
+	Animation& picture = travelData.anim[Orientation];
+	if (!picture || picture.playReversed) return;
+
+	const int age = int(picture.GetFrameCount()) - extensionDelay;
+	if (age < 0 || age >= extensionDelay) return;
+	for (auto& anim : travelData.anim) {
+		if (!anim) continue;
+		anim.playReversed = true;
+		anim.SetFrame(std::max(0, extensionDelay - 1));
+	}
+	extensionDelay = age;
 }
 
 void Projectile::DrawChildren(const Region& vp, BlitFlags flags)
@@ -1749,6 +1767,8 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 		} else {
 			rad = RAND(1, rad);
 		}
+		// they fly to their place in whole steps
+		if (apFlags & APF_WANDER) rad = std::min(rad + 19, Extension->ExplosionRadius - 1) / 20 * 20;
 	}
 	int max = 360;
 	int add = 0;
@@ -1827,8 +1847,8 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 		pro->SetDelay(delay);
 		// they appear when the explosion passes
 		if (apFlags & APF_SCATTER && firstExplosion) pro->onset = rad / pace;
-		// at first within a second, later ones follow almost at once
-		if (apFlags & APF_WANDER) pro->onset = RAND(0, duration ? 3 : 14);
+		// there are always equally many, so later ones start at once
+		if (apFlags & APF_WANDER) pro->onset = duration ? 0 : rad / 20;
 		if (apFlags & APF_CYCLE) pro->ExtFlags |= PEF_CYCLE;
 	}
 
@@ -1940,8 +1960,10 @@ void Projectile::SpawnChildren()
 			childCount *= 2;
 			ringCount *= 3;
 		}
-		// ten clouds, but the ice differs from storm to storm
-		if (apFlags & APF_WANDER) childCount = apFlags & APF_BOTH ? 10 : core->Roll(2, 6, 4);
+		// eg. ten clouds, but the ice differs from storm to storm
+		if (apFlags & APF_WANDER) {
+			childCount = Extension->SpreadCount ? Extension->SpreadCount + RAND<int>(0, Extension->SpreadExtra) : core->Roll(2, 6, 4);
+		}
 	}
 
 	// expire children, so they don't accumulate
@@ -2052,7 +2074,7 @@ ProjectileState Projectile::GetNextExplosionState()
 		SpawnChildren();
 	}
 	if (Extension->APFlags & APF_WANDER && !duration) {
-		duration = core->GetGame()->GameTime + Extension->Delay * (extensionExplosionCount + 1);
+		duration = core->GetGame()->GameTime + Extension->Delay * (extensionExplosionCount + 1) + Extension->ExplosionRadius / 20;
 	}
 
 	if (ExtFlags & PEF_WALL) {
