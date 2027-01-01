@@ -178,6 +178,7 @@ def DeleteGamePress():
 	return
 
 def CancelPress():
+	GemRB.SetVar ("QuitAfterSave", 0)
 	OpenSaveWindow ()
 	return
 
