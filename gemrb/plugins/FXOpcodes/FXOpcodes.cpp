@@ -1569,7 +1569,8 @@ int fx_set_hasted_state(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 		STATE_CURE(STATE_SLOWED);
 		STATE_SET(STATE_HASTED);
 	}
-	target->NewStat(IE_MOVEMENTRATE, 200, MOD_PERCENT);
+	// elsewhere it doubles whatever the rate is, see Actor::CalculateSpeedFromRate
+	if (core->HasFeature(GFFlags::RULES_3ED)) target->NewStat(IE_MOVEMENTRATE, 200, MOD_PERCENT);
 	// note that the number of attacks is handled separately, based on below stats, after effects are applied
 	switch (fx->Parameter2) {
 		case 0: //normal haste
@@ -2278,7 +2279,7 @@ int fx_set_slowed_state(Scriptable* /*Owner*/, Actor* target, Effect* /*fx*/)
 		target->AddPortraitIcon(PI::SLOWED);
 		// halve apr and speed
 		STAT_MUL(IE_NUMBEROFATTACKS, 50);
-		STAT_MUL(IE_MOVEMENTRATE, 50);
+		if (core->HasFeature(GFFlags::RULES_3ED)) target->NewStat(IE_MOVEMENTRATE, 50, MOD_PERCENT);
 		STAT_SUB(IE_MENTALSPEED, 2);
 	}
 	return FX_PERMANENT;

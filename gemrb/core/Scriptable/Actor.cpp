@@ -5440,15 +5440,27 @@ int Actor::CalculateSpeed(bool feedback) const
 // NOTE: for ini-based speed users this will only update their encumbrance, speed will be 0
 int Actor::CalculateSpeedFromRate(bool feedback) const
 {
-	int movementRate = GetStat(IE_MOVEMENTRATE);
+	// count in halves, since half of an odd rate isn't a whole number
+	int halves = 2 * GetStat(IE_MOVEMENTRATE);
+	// haste and slowness come on top of whatever else changes the rate, only in iwd2 they change the rate itself
+	if (!third) {
+		if (Modified[IE_STATE_ID] & STATE_HASTED) {
+			halves *= 2;
+		} else if (Modified[IE_STATE_ID] & STATE_SLOWED) {
+			halves /= 2;
+		}
+	}
 	int encumbranceFactor = GetEncumbranceFactor(feedback);
 	if (BaseStats[IE_EA] > EA_GOODCUTOFF && !third) {
 		// cheating bastards (drow in ar2401 for example)
 	} else {
-		movementRate /= encumbranceFactor;
+		halves /= encumbranceFactor;
 	}
-	if (movementRate) {
-		return 1500 / movementRate;
+	if (third) {
+		halves &= ~1; // iwd2 drops it
+	}
+	if (halves) {
+		return 3000 / halves;
 	} else {
 		return 0;
 	}
@@ -8764,12 +8776,8 @@ void Actor::UpdateDrawingRegion()
 Point Actor::GetBlurStep() const
 {
 	const orient_t face = GetOrientation();
-	int rate = Modified[IE_MOVEMENTRATE];
-	// haste and slowness only change the distance in iwd2
-	const bool paced = Modified[IE_STATE_ID] & (STATE_HASTED | STATE_SLOWED);
-	if (paced && !core->HasFeature(GFFlags::RULES_3ED)) {
-		rate = BaseStats[IE_MOVEMENTRATE];
-	}
+	// haste and slowness only change the distance in iwd2, where they are part of the rate
+	const int rate = Modified[IE_MOVEMENTRATE];
 
 	// north-south distances are foreshortened to three quarters
 	if (IsInMovingStance()) {
