@@ -16,6 +16,7 @@
 #include "Logging/Logging.h"
 #include "Scriptable/Actor.h"
 
+#include <array>
 #include <tuple>
 #include <utility>
 
@@ -76,9 +77,8 @@ bool TLKImporter::Open(DataStream* stream)
 	}
 	delete str;
 	str = stream;
-	char Signature[8];
-	str->Read(Signature, 8);
-	if (strncmp(Signature, "TLK\x20V1\x20\x20", 8) != 0) {
+	std::array<char, 8> signature {};
+	if (str->ReadArray(signature) != 8 || StringView(signature) != "TLK V1  " || str->Remains() < 10) {
 		Log(ERROR, "TLKImporter", "Not a valid TLK File.");
 		return false;
 	}
@@ -90,8 +90,14 @@ bool TLKImporter::Open(DataStream* stream)
 		return false;
 	}
 
-	if (GetString(ieStrRef(1)).back() == u'\n') {
-		hasEndingNewline = true;
+	// A truncated entry directory must not be read as a string record.
+	if (StrRefCount > str->Remains() / 26) return false;
+
+	// Some Polish tables end every string with a newline. Probe only an existing entry.
+	hasEndingNewline = false;
+	if (StrRefCount > 1) {
+		const auto sample = GetString(ieStrRef(1));
+		hasEndingNewline = !sample.empty() && sample.back() == u'\n';
 	}
 
 	return true;

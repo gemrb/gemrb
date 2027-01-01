@@ -11,8 +11,10 @@
 	#include "../../core/Game.h"
 	#include "../../core/Scriptable/Actor.h"
 	#include "../../includes/ie_stats.h"
+	#include "Streams/TestMemoryStream.h"
 
 	#include <gtest/gtest.h>
+	#include <string>
 	#include <vector>
 
 namespace GemRB {
@@ -47,6 +49,59 @@ TEST_F(GameTest, GetPCOnlyAliveSkipsDeadPCs)
 		EXPECT_EQ(game->GetPC(i, true), alive[i]) << "living PC " << i;
 	}
 	EXPECT_EQ(game->GetPC(alive.size(), true), nullptr);
+}
+
+TEST_F(GameTest, TLKNewlineDetection)
+{
+	auto tlk = MakePluginHolder<StringMgr>(IE_TLK_CLASS_ID);
+	ASSERT_NE(tlk, nullptr);
+
+	// A TLK has an 18-byte header and a 26-byte record per string.
+	auto makeTable = [](const std::vector<std::string>& entries) {
+		const ieDword offset = 18 + 26 * entries.size();
+		size_t size = offset;
+		for (const auto& entry : entries) size += entry.size();
+		TestMemoryStream stream("dialog.tlk", size);
+		stream.Write("TLK V1  ", 8);
+		stream.WriteWord(0);
+		stream.WriteDword(entries.size());
+		stream.WriteDword(offset);
+		ieDword pos = 0;
+		for (const auto& entry : entries) {
+			stream.WriteWord(1); // text only
+			stream.WriteFilling(16); // sound, volume and pitch
+			stream.WriteDword(pos);
+			stream.WriteDword(entry.size());
+			pos += entry.size();
+		}
+		for (const auto& entry : entries) stream.Write(entry.data(), entry.size());
+		return stream.Clone();
+	};
+
+	TestMemoryStream truncated("dialog.tlk", 18);
+	truncated.Write("TLK V1  ", 8);
+	truncated.WriteWord(0);
+	truncated.WriteDword(2);
+	truncated.WriteDword(70);
+	EXPECT_FALSE(tlk->Open(truncated.Clone()));
+
+	for (auto entryCount : { 0u, 1u }) {
+		auto* stream = makeTable(std::vector<std::string>(entryCount));
+		ASSERT_TRUE(tlk->Open(stream));
+		EXPECT_EQ(stream->GetPos(), 18u); // no probe for missing strref 1
+	}
+
+	ASSERT_TRUE(tlk->Open(makeTable({ "", "line\n" })));
+	EXPECT_EQ(tlk->GetString(ieStrRef(1)), u"line");
+	// The previous table's trimming must not affect the new sample.
+	ASSERT_TRUE(tlk->Open(makeTable({ "", "sample\n", "line\n" })));
+	EXPECT_EQ(tlk->GetString(ieStrRef(2)), u"line");
+
+	// An empty or plain sample leaves other entries' newlines intact.
+	ASSERT_TRUE(tlk->Open(makeTable({ "", "", "line\n" })));
+	EXPECT_EQ(tlk->GetString(ieStrRef(2)), u"line\n");
+	ASSERT_TRUE(tlk->Open(makeTable({ "", "sample", "line\n" })));
+	EXPECT_EQ(tlk->GetString(ieStrRef(2)), u"line\n");
 }
 
 TEST_F(GameTest, AlternateReplyTable)

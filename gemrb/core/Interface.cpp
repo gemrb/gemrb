@@ -511,7 +511,9 @@ Interface::Interface(CoreSettings&& cfg)
 			ThrowException("Cannot find Dialog.tlk.");
 		}
 	}
-	strings->Open(fs);
+	if (!strings->Open(fs)) {
+		ThrowException("Cannot read Dialog.tlk.");
+	}
 
 	// Polish IWD2 ships both tables with language ID zero.
 	strpath = PathJoin(config.GamePath, "dialogf.tlk");
