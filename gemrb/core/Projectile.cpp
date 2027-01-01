@@ -425,6 +425,19 @@ bool Projectile::FailedIDS(const Actor* target) const
 	return fail;
 }
 
+// pst's Blade Storm has to hit like a weapon. It has a THAC0 of its own, but the luck of its caster counts.
+bool Projectile::Missed(const Actor* target) const
+{
+	if (!THAC0) return false;
+
+	const int roll = core->Roll(1, 20, 0);
+	if (roll == 1 || roll == 20) return roll == 1;
+
+	const Actor* caster = area->GetActorByGlobalID(Caster);
+	const int luck = caster ? signed(caster->GetStat(IE_LUCK)) : 0;
+	return roll + luck + target->AC.GetTotal() < THAC0;
+}
+
 void Projectile::Payload()
 {
 	if (Shake) {
@@ -476,7 +489,7 @@ void Projectile::Payload()
 		Owner = target;
 	}
 	// apply this spell on target when the projectile fails
-	if (FailedIDS(target) && !target->TouchAttack(this)) {
+	if (FailedIDS(target) || Missed(target)) {
 		if (!failureSpell.IsEmpty()) {
 			if (Target) {
 				core->ApplySpell(failureSpell, target, Owner, Level);
@@ -1274,7 +1287,7 @@ void Projectile::SecondaryTarget()
 		}
 
 		//IDS targeting for area projectiles
-		if (FailedIDS(actor)) {
+		if (FailedIDS(actor) || Missed(actor)) {
 			continue;
 		}
 
