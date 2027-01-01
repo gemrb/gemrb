@@ -417,19 +417,20 @@ void Actor::SetAnimationID(stat_t animID)
 	}
 
 	// handle default speed and per-animation overrides
-	TableMgr::index_t row = TableMgr::npos;
+	bool known = false;
 	AutoTable extspeed = gamedata->LoadTable("moverate", true);
 	if (extspeed) {
 		const std::string& animHex = fmt::format("{:#04x}", animID);
-		row = extspeed->FindTableValue(0UL, animHex);
-		if (row != TableMgr::npos) {
-			int rate = extspeed->QueryFieldSigned<int>(row, 1);
-			SetBase(IE_MOVEMENTRATE, rate);
-		}
+		TableMgr::index_t row = extspeed->FindTableValue(0UL, animHex);
+		// those that aren't listed move at the default rate, eg. people
+		const std::string& value = row == TableMgr::npos ? extspeed->QueryDefault() : extspeed->QueryField(row, 1);
+		int rate;
+		known = valid_signednumber(value.c_str(), rate);
+		if (known) SetBase(IE_MOVEMENTRATE, rate);
 	} else {
 		Log(MESSAGE, "Actor", "No moverate.2da found, using animation ({:#x}) for speed fallback!", animID);
 	}
-	if (row == TableMgr::npos) {
+	if (!known) {
 		const auto* anim = anims->GetAnimation(IE_ANI_WALK, S);
 		if (anim) {
 			SetBase(IE_MOVEMENTRATE, anim->at(0)->GetFrameCount());

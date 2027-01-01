@@ -648,6 +648,7 @@ Determines whether a detected stealing attempt causes the shopkeep to turn hosti
 StepTime = <number>
 - - - - - - - - - -
 Determines how long a single step is, i.e. how fast characters move. For measurements see #106.
+With 750 a step is as many pixels long as the movement rate says (see moverate.2da and stepsize.2da).
 
 
 StrrefSaveGame = <bool>
