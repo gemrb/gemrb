@@ -2287,12 +2287,12 @@ const Color* Game::GetGlobalTint() const
 	}
 	bool pstDayNight = map->AreaType & AT_PST_DAYNIGHT && core->HasFeature(GFFlags::PST_STATE_FLAGS);
 	if ((map->AreaType & (AT_OUTDOOR | AT_DAYNIGHT | AT_EXTENDED_NIGHT)) == (AT_OUTDOOR | AT_DAYNIGHT) || pstDayNight) {
-		//get daytime colour
-		ieDword daynight = core->Time.GetHour(GameTime);
-		if (daynight < 2 || daynight > 22) {
+		// get daytime colour, matching GameScript::TimeOfDay and time.ids
+		int hour = core->Time.GetHour(GameTime);
+		if (hour >= 22 || hour < 6) {
 			return &NightTint;
 		}
-		if (daynight > 20 || daynight < 4) {
+		if (hour == 21 || hour == 6) { // same for dusk and dawn
 			return &DuskTint;
 		}
 	}

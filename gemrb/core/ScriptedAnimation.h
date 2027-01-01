@@ -166,6 +166,7 @@ public:
 
 private:
 	Holder<Animation> PrepareAnimation(const AnimationFactory& af, Animation::index_t cycle, Animation::index_t i, bool loop = false) const;
+	BlitFlags GetMirrorFlags() const;
 	bool UpdatePhase();
 	void GetPaletteCopy();
 	void IncrementPhase();
