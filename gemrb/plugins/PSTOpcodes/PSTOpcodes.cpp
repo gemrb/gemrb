@@ -64,10 +64,10 @@ static EffectDesc effectnames[] = {
 	EffectDesc("MultipleVVC", fx_multiple_vvc, EFFECT_NO_ACTOR, -1), //c5
 	EffectDesc("Overlay", fx_overlay, 0, -1), //c9
 	EffectDesc("PlayBAM1", fx_play_bam_blended, 0, -1), //bb
-	EffectDesc("PlayBAM2", fx_play_bam_not_blended, 0, -1), //bc
-	EffectDesc("PlayBAM3", fx_play_bam_not_blended, 0, -1), //bd
-	EffectDesc("PlayBAM4", fx_play_bam_not_blended, 0, -1), //be
-	EffectDesc("PlayBAM5", fx_play_bam_not_blended, 0, -1), //bf
+	EffectDesc("PlayBAM2", fx_play_bam_not_blended, EFFECT_NO_LEVEL_CHECK, -1), //bc
+	EffectDesc("PlayBAM3", fx_play_bam_not_blended, EFFECT_NO_LEVEL_CHECK, -1), //bd
+	EffectDesc("PlayBAM4", fx_play_bam_not_blended, EFFECT_NO_LEVEL_CHECK, -1), //be
+	EffectDesc("PlayBAM5", fx_play_bam_not_blended, EFFECT_NO_LEVEL_CHECK, -1), //bf
 	EffectDesc("Prayer", fx_prayer, 0, -1), //cc
 	EffectDesc("RetreatFrom", fx_retreat_from, 0, -1), //6e
 	EffectDesc("SetStatus", fx_set_status, 0, -1), //ba
@@ -247,10 +247,10 @@ int fx_play_bam_not_blended(Scriptable* Owner, Actor* target, Effect* fx)
 			break;
 		case 0x200000: //this is an insane combo
 			sca->SetBlend(); //per pixel transparency
-			sca->SetFade((ieByte) fx->Parameter1, fx->DiceSides); //per surface transparency
+			sca->SetFade(ieByte(255 - fx->Parameter1), fx->DiceSides); //per surface transparency
 			break;
 		case 0x100000: //per surface transparency
-			sca->SetFade((ieByte) fx->Parameter1, fx->DiceSides);
+			sca->SetFade(ieByte(255 - fx->Parameter1), fx->DiceSides);
 			break;
 		default:
 			if (fx->Parameter1) {
