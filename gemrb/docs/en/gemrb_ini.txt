@@ -408,6 +408,11 @@ Toggles whether the game highlights only the outline of doors and containers
 object (HighlightOutlineOnly=0, all except BG1).
 
 
+HomingAreaSpells = <bool>
+- - - - - - - - - - - - -
+Set to 1 if area spells follow a creature that a script casts them at (BG2), otherwise they go off where it was.
+
+
 IgnoreButtonFrames = <bool>
 - - - - - - - - - - - - - -
 If set to 1, buttons will ignore frame numbers as set in button CHU

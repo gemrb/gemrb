@@ -6945,6 +6945,8 @@ void GameScript::UseItem(Scriptable* Sender, Holder<Action> parameters)
 			return;
 		}
 	}
+	// eg. a wand of fire, see SpellCore
+	const bool atPlace = hh->Target == TARGET_AREA && !core->HasFeature(GFFlags::HOMING_AREA_SPELLS);
 	gamedata->FreeItem(itm, itemres, false);
 
 	float_t angle = AngleFromPoints(Sender->Pos, tar->Pos);
@@ -6960,7 +6962,11 @@ void GameScript::UseItem(Scriptable* Sender, Holder<Action> parameters)
 	}
 
 	Sender->ReleaseCurrentAction();
-	act->UseItem(Slot, header, tar, flags);
+	if (atPlace) {
+		act->UseItemPoint(Slot, header, tar->Pos, flags);
+	} else {
+		act->UseItem(Slot, header, tar, flags);
+	}
 }
 
 void GameScript::UseItemPoint(Scriptable* Sender, Holder<Action> parameters)
