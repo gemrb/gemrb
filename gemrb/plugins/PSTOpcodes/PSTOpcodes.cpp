@@ -75,7 +75,7 @@ static EffectDesc effectnames[] = {
 	EffectDesc("SpecialEffect", fx_special_effect, 0, -1), //c4
 	EffectDesc("StopAllAction", fx_stop_all_action, EFFECT_NO_ACTOR, -1), //cf
 	EffectDesc("TintScreen", fx_tint_screen, EFFECT_NO_ACTOR, -1), //c3
-	EffectDesc("TransferHP", fx_transfer_hp, EFFECT_DICED, -1), //c0
+	EffectDesc("TransferHP", fx_transfer_hp, EFFECT_DICED | EFFECT_LUCK_RAISES, -1), //c0
 	EffectDesc(nullptr, nullptr, 0, 0),
 };
 

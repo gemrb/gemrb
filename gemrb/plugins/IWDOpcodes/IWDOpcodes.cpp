@@ -164,10 +164,10 @@ static EffectDesc effectnames[] = {
 	EffectDesc("DrawUponHolyMight", fx_draw_upon_holy_might, 0, -1), //84 (iwd2)
 	EffectDesc("IronSkins", fx_ironskins, 0, -1), //da (iwd2)
 	EffectDesc("Color:FadeRGB", fx_fade_rgb, 0, -1), //e8
-	EffectDesc("ColdDamage", fx_cold_damage, EFFECT_DICED, -1), //ea
+	EffectDesc("ColdDamage", fx_cold_damage, EFFECT_DICED | EFFECT_LUCK_LOWERS, -1), //ea
 	EffectDesc("ChillTouch", fx_chill_touch, 0, -1), //ec (how)
 	EffectDesc("ChillTouchPanic", fx_chill_touch_panic, 0, -1), //ec (iwd2)
-	EffectDesc("CrushingDamage", fx_crushing_damage, EFFECT_DICED, -1), //ed
+	EffectDesc("CrushingDamage", fx_crushing_damage, EFFECT_DICED | EFFECT_LUCK_LOWERS, -1), //ed
 	EffectDesc("IWDMonsterSummoning", fx_iwd_monster_summoning, EFFECT_DICED | EFFECT_NO_ACTOR, -1), //f0
 	EffectDesc("VampiricTouch", fx_vampiric_touch, EFFECT_DICED, -1), //f1
 	EffectDesc("Overlay2", fx_overlay_iwd, 0, -1), //f2
@@ -175,13 +175,13 @@ static EffectDesc effectnames[] = {
 	EffectDesc("Prayer2", fx_prayer, 0, -1), //f4
 	EffectDesc("Curse2", fx_curse, 0, -1), //f5
 	EffectDesc("SummonMonster2", fx_summon_monster2, EFFECT_NO_ACTOR, -1), //f6
-	EffectDesc("BurningBlood", fx_burning_blood, EFFECT_DICED, -1), //f7
+	EffectDesc("BurningBlood", fx_burning_blood, EFFECT_DICED | EFFECT_LUCK_LOWERS, -1), //f7
 	EffectDesc("BurningBlood2", fx_burning_blood2, EFFECT_NO_LEVEL_CHECK, -1), //f7
 	EffectDesc("SummonShadowMonster", fx_summon_shadow_monster, EFFECT_NO_ACTOR, -1), //f8
 	EffectDesc("Recitation", fx_recitation, 0, -1), //f9
 	EffectDesc("RecitationBad", fx_recitation_bad, 0, -1), //fa
 	EffectDesc("LichTouch", fx_lich_touch, EFFECT_NO_LEVEL_CHECK, -1), //fb
-	EffectDesc("BlindingOrb", fx_blinding_orb, EFFECT_DICED, -1), //fc
+	EffectDesc("BlindingOrb", fx_blinding_orb, EFFECT_DICED | EFFECT_LUCK_LOWERS, -1), //fc
 	EffectDesc("RemoveEffects", fx_remove_effects, 0, -1), //fe
 	EffectDesc("SalamanderAura", fx_salamander_aura, 0, -1), //ff
 	EffectDesc("UmberHulkGaze", fx_umberhulk_gaze, 0, -1), //100
@@ -204,7 +204,7 @@ static EffectDesc effectnames[] = {
 	EffectDesc("ShroudOfFlame2", fx_shroud_of_flame2, 0, -1), //116
 	EffectDesc("AnimalRage", fx_animal_rage, 0, -1), //117 - berserk?
 	EffectDesc("TurnUndead2", fx_turn_undead2, 0, -1), //118 iwd2
-	EffectDesc("VitriolicSphere", fx_vitriolic_sphere, EFFECT_DICED, -1), //119
+	EffectDesc("VitriolicSphere", fx_vitriolic_sphere, EFFECT_DICED | EFFECT_LUCK_LOWERS, -1), //119
 	EffectDesc("SuppressHP", fx_suppress_hp, 0, -1), //11a -- some stat???
 	EffectDesc("MaceOfDisruption", fx_mace_of_disruption, 0, -1), //11c
 	EffectDesc("CutScene", fx_cutscene, EFFECT_NO_ACTOR, -1), //121
@@ -727,7 +727,7 @@ static int fx_burning_blood2(Scriptable* Owner, Actor* target, Effect* fx)
 	}
 
 	//this effect doesn't use Parameter1 to modify damage, it is a counter instead
-	target->Damage(DICE_ROLL(0), damage, Owner, MOD_ADDITIVE, fx->IsVariable, fx->SavingThrowType);
+	target->Damage(EffectQueue::RollDamage(fx, target), damage, Owner, MOD_ADDITIVE, fx->IsVariable, fx->SavingThrowType);
 	STAT_SET(IE_CHECKFORBERSERK, 1);
 	return FX_APPLIED;
 }

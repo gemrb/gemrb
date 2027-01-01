@@ -706,7 +706,14 @@ static inline bool CheckLevel(const Actor* target, Effect* fx)
 		if (fx->IsVariable) {
 			fx->DiceThrown += fx->CasterLevel;
 		}
-		fx->Parameter1 = DICE_ROLL((signed) fx->Parameter1);
+		int flags = Opcodes[fx->Opcode].Flags;
+		if (flags & EFFECT_LUCK_LOWERS) {
+			fx->Parameter1 = EffectQueue::RollDamage(fx, target, (signed) fx->Parameter1);
+		} else if (flags & EFFECT_LUCK_RAISES) {
+			fx->Parameter1 = EffectQueue::RollHealing(fx, target, (signed) fx->Parameter1);
+		} else {
+			fx->Parameter1 = DICE_ROLL((signed) fx->Parameter1);
+		}
 		//this is a hack for PST style diced effects
 		if (core->HasFeature(GFFlags::SAVE_FOR_HALF)) {
 			if (!fx->Resource.IsEmpty() && !fx->Resource.BeginsWith("NEG")) {
@@ -1719,6 +1726,25 @@ void EffectQueue::DispelEffects(const Effect* dispeller, ieDword level)
 		// finally dispel
 		fx.TimingMode = FX_DURATION_JUST_EXPIRED;
 	}
+}
+
+static int RollWithLuck(const Effect* fx, const Actor* target, int adjustment, ieDword flags)
+{
+	// luck changes only dice, never a fixed amount
+	if (!target || int(fx->DiceThrown) < 1 || int(fx->DiceSides) < 1) {
+		return DICE_ROLL(adjustment);
+	}
+	return target->LuckyRoll(fx->DiceThrown, fx->DiceSides, adjustment, flags);
+}
+
+int EffectQueue::RollDamage(const Effect* fx, const Actor* target, int adjustment)
+{
+	return RollWithLuck(fx, target, adjustment, LR_NEGATIVE);
+}
+
+int EffectQueue::RollHealing(const Effect* fx, const Actor* target, int adjustment)
+{
+	return RollWithLuck(fx, target, adjustment, 0);
 }
 
 bool EffectQueue::RollDispelChance(ieDword casterLevel, ieDword level)

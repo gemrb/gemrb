@@ -151,6 +151,8 @@ enum EffectFlags {
 	EFFECT_PRESET_TARGET = 16,
 	EFFECT_SPECIAL_UNDO = 32,
 	EFFECT_TAMING = 64,
+	EFFECT_LUCK_LOWERS = 128, // each die is lowered by the luck of the target (damage)
+	EFFECT_LUCK_RAISES = 256, // each die is raised by the luck of the target (healing)
 };
 
 // unusual SpellProt types which need hacking (fake stats)
@@ -289,6 +291,9 @@ public:
 	void RemoveAllEffectsWithParamAndResource(EffectRef& effectReference, ieDword param2, const ResRef& resource);
 	void RemoveLevelEffects(ieDword level, ieDword flags, ieDword match, const Scriptable* target);
 	static bool RollDispelChance(ieDword casterLevel, ieDword level);
+	// rolls the dice of an effect; the luck of the target lowers each die of damage and raises each die of healing
+	static int RollDamage(const Effect* fx, const Actor* target, int adjustment = 0);
+	static int RollHealing(const Effect* fx, const Actor* target, int adjustment = 0);
 	void DispelEffects(const Effect* dispeller, ieDword level);
 
 	/* returns next saved effect, increases index */
