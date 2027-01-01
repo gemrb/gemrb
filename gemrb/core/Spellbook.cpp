@@ -90,13 +90,14 @@ void Spellbook::CopyFrom(const Actor* source)
 			sm->SlotCount = wm->SlotCount;
 			sm->SlotCountWithBonus = wm->SlotCountWithBonus;
 			sm->Type = wm->Type;
+			// make real copies, so casting doesn't use up the spells of the source
 			for (k = 0; k < wm->knownSpells.size(); k++) {
 				if (CannotCopy(wm->knownSpells[k]->SpellResRef)) continue;
-				sm->knownSpells.emplace_back(wm->knownSpells[k]);
+				sm->knownSpells.emplace_back(MakeHolder<CREKnownSpell>(*wm->knownSpells[k]));
 			}
 			for (k = 0; k < wm->memorizedSpells.size(); k++) {
 				if (CannotCopy(wm->memorizedSpells[k]->SpellResRef)) continue;
-				sm->memorizedSpells.emplace_back(wm->memorizedSpells[k]);
+				sm->memorizedSpells.emplace_back(MakeHolder<CREMemorizedSpell>(*wm->memorizedSpells[k]));
 			}
 		}
 	}
