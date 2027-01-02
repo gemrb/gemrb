@@ -297,7 +297,7 @@ def MapNW():
 	return
 
 def MapC():
-	WorldMapControl.Scroll (0, 0, False)
+	WorldMapControl.Scroll (0, 0, True)
 	return
 
 ###################################################

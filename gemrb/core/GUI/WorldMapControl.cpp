@@ -168,25 +168,21 @@ void WorldMapControl::ScrollDelta(const Point& delta)
 
 void WorldMapControl::ScrollTo(const Point& pos)
 {
-	Pos = pos;
-	const WorldMap* worldmap = core->GetWorldMap();
-	const Holder<Sprite2D> MapMOS = worldmap->GetMapMOS();
-
-	if (pos.IsZero()) {
-		// center worldmap on current area
-		const WMPAreaEntry* areaEntry = worldmap->GetArea(currentArea);
-		if (areaEntry) {
-			Pos.x = areaEntry->pos.x - frame.w / 2;
-			Pos.y = areaEntry->pos.y - frame.h / 2;
-		}
-	}
-
+	const Holder<Sprite2D> MapMOS = core->GetWorldMap()->GetMapMOS();
 	int maxx = MapMOS->Frame.w - frame.w;
 	int maxy = MapMOS->Frame.h - frame.h;
-	Pos.x = Clamp<int>(Pos.x, 0, maxx);
-	Pos.y = Clamp<int>(Pos.y, 0, maxy);
+	Pos.x = Clamp<int>(pos.x, 0, maxx);
+	Pos.y = Clamp<int>(pos.y, 0, maxy);
 
 	MarkDirty();
+}
+
+void WorldMapControl::CenterOnCurrentArea()
+{
+	const WMPAreaEntry* areaEntry = core->GetWorldMap()->GetArea(currentArea);
+	if (areaEntry) {
+		ScrollTo(areaEntry->pos - Point(frame.w / 2, frame.h / 2));
+	}
 }
 
 /** Mouse Over Event */

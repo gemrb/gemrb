@@ -1173,9 +1173,11 @@ PyDoc_STRVAR(GemRB_Scrollable_Scroll__doc,
   * y - y coordinate of point to scroll to\n\
   * relative - optional, set if you don't want an absolute scroll\n\
 \n\
+**Note:** A relative scroll by (0, 0) centers world maps on the current area.\n\
+\n\
 **Examples:**\n\
 \n\
-    WorldMapControl.Scroll (0, 0, False)\n\
+    WorldMapControl.Scroll (0, 0, True)\n\
 \n\
 **Return value:** N/A");
 
@@ -1189,7 +1191,10 @@ static PyObject* GemRB_Scrollable_Scroll(PyObject* self, PyObject* args)
 	View::Scrollable* scroller = dynamic_cast<View::Scrollable*>(view);
 	ABORT_IF_NULL(scroller);
 
-	if (relative) {
+	WorldMapControl* worldMap = dynamic_cast<WorldMapControl*>(view);
+	if (relative && worldMap && p.IsZero()) {
+		worldMap->CenterOnCurrentArea();
+	} else if (relative) {
 		scroller->ScrollDelta(p);
 	} else {
 		scroller->ScrollTo(p);
@@ -2148,6 +2153,42 @@ static PyObject* GemRB_View_SetEventProxy(PyObject* self, PyObject* args)
 		ABORT_IF_NULL(proxy);
 	}
 	target->SetEventProxy(proxy);
+
+	Py_RETURN_NONE;
+}
+
+PyDoc_STRVAR(GemRB_View_SetScrollProxy__doc,
+	     "===== View_SetScrollProxy =====\n\
+\n\
+**Prototype:** View_SetScrollProxy (GView, ProxyView)\n\
+\n\
+**Metaclass Prototype:** SetScrollProxy (ProxyView)\n\
+\n\
+**Description:** Set a View that will receive mouse wheel events on behalf of the target View. All other events are unaffected.\n\
+\n\
+**Parameters:**\n\
+  * GView - the control's reference\n\
+  * ProxyView - another View in the same window or None\n\
+\n\
+**Examples:**\n\
+\n\
+    ItemButton.SetScrollProxy (ScrollBarControl)\n\
+\n\
+**Return value:** N/A");
+
+static PyObject* GemRB_View_SetScrollProxy(PyObject* self, PyObject* args)
+{
+	PyObject* pyView = nullptr;
+	PARSE_ARGS(args, "OO", &self, &pyView);
+
+	View* target = GetView<View>(self);
+	ABORT_IF_NULL(target);
+	View* proxy = nullptr;
+	if (pyView != Py_None) {
+		proxy = GetView<View>(pyView);
+		ABORT_IF_NULL(proxy);
+	}
+	target->SetScrollProxy(proxy);
 
 	Py_RETURN_NONE;
 }
@@ -13164,6 +13205,7 @@ static PyMethodDef GemRBInternalMethods[] = {
 	METHOD(View_GetFrame, METH_VARARGS),
 	METHOD(View_SetBackground, METH_VARARGS),
 	METHOD(View_SetEventProxy, METH_VARARGS),
+	METHOD(View_SetScrollProxy, METH_VARARGS),
 	METHOD(View_SetFlags, METH_VARARGS),
 	METHOD(View_SetFrame, METH_VARARGS),
 	METHOD(View_SetResizeFlags, METH_VARARGS),

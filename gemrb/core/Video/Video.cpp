@@ -247,21 +247,26 @@ Color Video::SpriteGetPixelSum(const Holder<Sprite2D>& sprite, unsigned short xb
 	Color sum;
 	unsigned int count = ratio * ratio;
 	unsigned int r = 0, g = 0, b = 0, a = 0;
+	unsigned int opacity = 0;
 
 	for (unsigned int x = 0; x < ratio; x++) {
 		for (unsigned int y = 0; y < ratio; y++) {
 			const Point p(xbase * ratio + x, ybase * ratio + y);
 			Color c = sprite->GetPixel(p);
-			r += Gamma22toGamma10[c.r];
-			g += Gamma22toGamma10[c.g];
-			b += Gamma22toGamma10[c.b];
+			// weigh by opacity, so the color of transparent pixels doesn't bleed into the edges
+			r += Gamma22toGamma10[c.r] * c.a;
+			g += Gamma22toGamma10[c.g] * c.a;
+			b += Gamma22toGamma10[c.b] * c.a;
 			a += Gamma22toGamma10[c.a];
+			opacity += c.a;
 		}
 	}
 
-	sum.r = Gamma10toGamma22[r / count];
-	sum.g = Gamma10toGamma22[g / count];
-	sum.b = Gamma10toGamma22[b / count];
+	if (opacity == 0) return Color();
+
+	sum.r = Gamma10toGamma22[r / opacity];
+	sum.g = Gamma10toGamma22[g / opacity];
+	sum.b = Gamma10toGamma22[b / opacity];
 	sum.a = Gamma10toGamma22[a / count];
 
 	return sum;

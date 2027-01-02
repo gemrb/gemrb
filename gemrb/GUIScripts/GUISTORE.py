@@ -101,11 +101,15 @@ ResolutionH = GemRB.GetSystemVariable (SV_HEIGHT)
 if ResolutionH < 600 or (GameCheck.IsIWD2 () and ResolutionH < 934):
 	StoreWindowPlacement = WINDOW_HCENTER | WINDOW_TOP
 
-def SetupScrollBar(ScrollBar, VarName, Count, Proxy, Callback):
+def SetupScrollBar(ScrollBar, VarName, Count, ButtonAlias, Callback):
 	ScrollBar.SetVarAssoc(VarName, GemRB.GetVar(VarName) or 0, 0, max(0, Count))
 	ScrollBar.OnChange(Callback) # must come after SetVarAssoc
-	if Proxy:
-		AddScrollbarProxy(ScrollBar.Window, ScrollBar, Proxy)
+	if ButtonAlias:
+		Window = ScrollBar.Window
+		AddScrollbarProxy(Window, ScrollBar, Window.GetControlAlias(ButtonAlias + '0'))
+		# the proxy view sits behind the item buttons, so they need to forward the wheel themselves
+		for i in range (ItemButtonCount):
+			Window.GetControlAlias(ButtonAlias + str(i)).SetScrollProxy (ScrollBar)
 	return ScrollBar
 
 def CloseStoreWindow ():
@@ -443,7 +447,7 @@ def UpdateStoreShoppingWindow (Window):
 	callback = lambda: RedrawStoreShoppingWindow(Window)
 	LeftCount = Store['StoreItemCount'] - ItemButtonCount
 	# left scrollbar
-	SetupScrollBar(Window.GetControlAlias('STOSBARL'), "LeftTopIndex", LeftCount, Window.GetControlAlias('LBTN0'), callback)
+	SetupScrollBar(Window.GetControlAlias('STOSBARL'), "LeftTopIndex", LeftCount, 'LBTN', callback)
 
 	if Bag:
 		RightCount = Bag['StoreItemCount'] - ItemButtonCount
@@ -452,7 +456,7 @@ def UpdateStoreShoppingWindow (Window):
 		RightCount = len(inventory_slots) - ItemButtonCount
 
 	# right scrollbar
-	SetupScrollBar(Window.GetControlAlias('STOSBARR'), "RightTopIndex", RightCount, Window.GetControlAlias('RBTN0'), callback)
+	SetupScrollBar(Window.GetControlAlias('STOSBARR'), "RightTopIndex", RightCount, 'RBTN', callback)
 
 	Button = Window.GetControl (50)
 	if Button:
@@ -526,7 +530,7 @@ def UpdateStoreIdentifyWindow (Window):
 	callback = lambda: RedrawStoreIdentifyWindow(Window)
 	Count = len(inventory_slots) - ItemButtonCount
 	ScrollBar = Window.GetControlAlias('IDSBAR')
-	SetupScrollBar (ScrollBar, "TopIndex", Count, Window.GetControlAlias('IDBTN0'), callback)
+	SetupScrollBar (ScrollBar, "TopIndex", Count, 'IDBTN', callback)
 
 	RedrawStoreIdentifyWindow (Window)
 	return
@@ -618,11 +622,11 @@ def UpdateStoreStealWindow (Window):
 	# left scrollbar
 	callback = lambda: RedrawStoreStealWindow(Window)
 	LeftCount = Store['StoreItemCount'] - ItemButtonCount
-	SetupScrollBar(Window.GetControlAlias('SWLSBAR'), "LeftTopIndex", LeftCount, Window.GetControlAlias('SWLBTN0'), callback)
+	SetupScrollBar(Window.GetControlAlias('SWLSBAR'), "LeftTopIndex", LeftCount, 'SWLBTN', callback)
 
 	# right scrollbar
 	RightCount = len(inventory_slots) - ItemButtonCount
-	SetupScrollBar(Window.GetControlAlias('SWRSBAR'), "RightTopIndex", RightCount, Window.GetControlAlias('SWRBTN0'), callback)
+	SetupScrollBar(Window.GetControlAlias('SWRSBAR'), "RightTopIndex", RightCount, 'SWRBTN', callback)
 
 	LeftButton.SetState (IE_GUI_BUTTON_DISABLED)
 	RedrawStoreStealWindow (Window)
@@ -740,7 +744,7 @@ def InitStoreHealWindow (Window):
 
 	callback = lambda: UpdateStoreHealWindow(Window)
 	Count = Store['StoreCureCount'] - 4
-	SetupScrollBar(Window.GetControlAlias('HWSBAR'), "TopIndex", Count, Window.GetControlAlias('HWLBTN0'), callback)
+	SetupScrollBar(Window.GetControlAlias('HWSBAR'), "TopIndex", Count, 'HWLBTN', callback)
 
 	return
 
@@ -859,6 +863,7 @@ def UpdateStoreRumourWindow (Window):
 		Drink = GemRB.GetStoreDrink (TopIndex+i)
 		Button = Window.GetControl (i+offset)
 		Button.SetVarAssoc ("Index", i)
+		Button.SetScrollProxy (Window.GetControl (5))
 		if Drink:
 			if GameCheck.IsIWD2():
 				Button.SetText (GemRB.GetString (Drink['DrinkName']))

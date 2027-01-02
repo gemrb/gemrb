@@ -11,6 +11,7 @@
 #include "GUI/EventMgr.h"
 #include "GUI/Window.h"
 
+#include <algorithm>
 #include <utility>
 
 namespace GemRB {
@@ -628,7 +629,9 @@ void Button::SetPicture(Holder<Sprite2D> newpic)
 	Picture = std::move(newpic);
 	if (Picture) {
 		// try fitting to width if rescaling is possible, otherwise we automatically crop
-		unsigned int ratio = CeilDiv(Picture->Frame.w, frame.w);
+		// but don't halve pictures that barely stick out, eg. 32px spell icons in the few 31px wide spellbook slots of bg2
+		int minWidth = std::max(1, Picture->Frame.w - frame.w / 10);
+		unsigned int ratio = CeilDiv(minWidth, frame.w);
 		if (ratio > 1) {
 			Holder<Sprite2D> img = VideoDriver->SpriteScaleDown(Picture, ratio);
 			Picture = std::move(img);

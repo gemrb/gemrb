@@ -44,6 +44,7 @@ def InitInventoryWindow (Window):
 		Button = Window.GetControl (cid)
 		Button.OnMouseEnter (InventoryCommon.MouseEnterGround)
 		Button.OnMouseLeave (InventoryCommon.MouseLeaveGround)
+		Button.SetScrollProxy (ScrollBar)
 
 	#major & minor clothing color
 	Button = Window.GetControl (62)

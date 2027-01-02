@@ -561,7 +561,8 @@ bool Window::DispatchEvent(const Event& event)
 			// retarget if NULL or disabled
 			{
 				Point delta = event.mouse.Delta();
-				if (target == nullptr || target->IsDisabled()) {
+				// disabled views still scroll their proxy, eg. empty item slots next to a scrollbar
+				if (target == nullptr || (target->IsDisabled() && !target->GetScrollProxy())) {
 					target = this;
 				}
 
