@@ -7560,10 +7560,6 @@ void Actor::PerformAttack(ieDword gameTime)
 		return;
 	}
 
-	if (PCStats) {
-		PCStats->RegisterFavourite(weaponInfo[usedLeftHand].item->Name, Favourite::Weapon);
-	}
-
 	//if this is the first call of the round, we need to update next attack
 	if (Timers.nextAttack == 0) {
 		// initiative calculation (lucky 1d6-1 + item speed + speed stat + constant):
@@ -7596,6 +7592,15 @@ void Actor::PerformAttack(ieDword gameTime)
 	attackcount--;
 	Timers.nextAttack += core->Time.round_size / attacksperround;
 	Timers.lastAttack = gameTime;
+
+	if (PCStats) {
+		// wi.item is the ammo for ranged weapons, but we want the launcher
+		int weaponSlot;
+		const CREItem* weapon = inventory.GetUsedWeapon(usedLeftHand, weaponSlot);
+		if (weapon) {
+			PCStats->RegisterFavourite(weapon->ItemResRef, Favourite::Weapon);
+		}
+	}
 
 	std::string buffer;
 	//debug messages

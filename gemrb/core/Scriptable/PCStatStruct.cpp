@@ -6,6 +6,8 @@
 
 #include "Logging/Logging.h"
 
+#include <algorithm>
+#include <limits>
 #include <string>
 
 namespace GemRB {
@@ -185,41 +187,23 @@ int PCStatsStruct::GetHeaderForSlot(int slot) const
 //method:
 //there are MAX_FAVOURITES slots, each with a resref and an usage count
 //the currently registered resref will always be stored somewhere, the question is just where
-//if it was an old favourite, just increase the usage count
-//if it is the new favourite candidate (last slot) then just increase the usage count
-//but also swap it with a previous slot if its usage count is now better, so the last slot is always the weakest
-//finally if it was not found anywhere, register it as the new candidate with 1 usage
+//if it is already known, just increase the usage count
+//otherwise it replaces the least used entry (or fills an empty slot) with 1 usage
 static void RegisterFavorite(PCStatsStruct::FavoriteList& favorites, const ResRef& fav) noexcept
 {
-	//least favourite candidate position and count
-	PCStatsStruct::FavoriteList::value_type* minpos = &favorites.front();
-	ieWord mincnt = favorites[0].second;
 	for (auto& pair : favorites) {
-		if (fav == pair.first) {
-			//found an old favourite, just increase its usage count and done
-			if (pair.second == std::numeric_limits<ieWord>::max()) {
-				return;
-			}
+		if (fav != pair.first) continue;
 
+		if (pair.second < std::numeric_limits<ieWord>::max()) {
 			++pair.second;
-			if (pair.second > mincnt) {
-				// we beat the record, update the order too
-				std::swap(pair, *minpos);
-			}
-			return;
 		}
-
-		//collect least favourite for possible swapping
-		if (pair.second < mincnt) {
-			minpos = &pair;
-		}
-	}
-
-	if (fav != favorites.back().first) {
-		//new favourite candidate, scrapping the old one
-		favorites.back() = std::make_pair(fav, 1);
 		return;
 	}
+
+	auto least = std::min_element(favorites.begin(), favorites.end(), [](const auto& lhs, const auto& rhs) {
+		return lhs.second < rhs.second;
+	});
+	*least = std::make_pair(fav, 1);
 }
 
 void PCStatsStruct::RegisterFavourite(const ResRef& fav, Favourite what)
