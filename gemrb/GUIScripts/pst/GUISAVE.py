@@ -277,22 +277,18 @@ def ConfirmedSaveGame ():
 	OpenSaveDetailWindow ()
 	#FIXME: make this work
 	#LoadScreen.StartLoadScreen (LoadScreen.LS_TYPE_SAVING)
-	CloseSaveWindow ()
+	OpenSaveWindow () # close the save list
 	game = None
 	if Pos < len(Games):
 		game = Games[Pos]
-	GemRB.SaveGame (game, Slotname, -1, CurrentPreview)
+	failed = GemRB.SaveGame (game, Slotname, -1, CurrentPreview)
+	if not GemRB.GetVar ("QuitAfterSave"):
+		GUIOPT.OpenOptionsWindow ()
+	elif failed:
+		GemRB.SetVar ("QuitAfterSave", 0)
+	else:
+		GUIOPT.QuitGame ()
 
 def QuickSavePressed():
 	if GemRB.CanSave():
 		GemRB.SaveGame (1, -1, GemRB.GetGamePreview ())
-
-# Exit either back to game or to the Start window
-def CloseSaveWindow ():
-	OpenSaveWindow ()
-	if GemRB.GetVar ("QuitAfterSave"):
-		GemRB.QuitGame ()
-		GemRB.SetNextScript ("Start")
-		return
-
-	GUIOPT.OpenOptionsWindow ()
