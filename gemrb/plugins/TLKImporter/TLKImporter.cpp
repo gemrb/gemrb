@@ -98,8 +98,10 @@ bool TLKImporter::Open(DataStream* stream)
 }
 
 /* -1	 - GABBER
-		0	 - PROTAGONIST
-		1-9 - PLAYERx
+		0	 - PROTAGONIST / PLAYER1
+		1-9 - PLAYER2-PLAYER10
+	This has to match the PlayerN script objects, which ignore the portrait order,
+	since dialogs use both for the same actor (eg. picking the duelist in uddrow16.dlg)
 */
 static inline const Actor* GetActorFromSlot(int slot)
 {
@@ -115,10 +117,7 @@ static inline const Actor* GetActorFromSlot(int slot)
 	if (!game) {
 		return nullptr;
 	}
-	if (slot == 0) {
-		return game->GetPC(0, false); //protagonist
-	}
-	return game->FindPC(slot);
+	return game->GetPC(slot, false);
 }
 
 String TLKImporter::Gabber() const
@@ -219,7 +218,7 @@ String TLKImporter::BuiltinToken(const ieVariable& Token)
 
 	// handle Player10 (max for MaxPartySize), then the rest
 	if (Token == "PLAYER10") {
-		return CharName(10);
+		return CharName(9);
 	}
 	if (Token.BeginsWith("PLAYER")) {
 		return CharName(Token[6] - '1');
