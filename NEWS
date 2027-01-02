@@ -1,11 +1,12 @@
-GemRB git (851faedb):
+GemRB git (49152634):
   New features:
     - 
     - support for controller setups that partly emulate mouse and keyboard
 
   Improved features:
     - 
-    - pathfinding
+    - projectiles, effects, actions
+    - pathfinding, drawing fidelity
     - tests
     - bugfixes
 
