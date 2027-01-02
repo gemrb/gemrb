@@ -4114,22 +4114,6 @@ int fx_movement_modifier(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 	if (target->HasSpellState(SS_AEGIS)) return FX_NOT_APPLIED;
 	if (core->InCutSceneMode()) return FX_APPLIED;
 
-	// bg1 crashes on 13+, 9&10 are equal to 8 and 11 (boots of speed) equals to roughly 15.6 #129
-	if (core->HasFeature(GFFlags::BREAKABLE_WEAPONS) && fx->Parameter2 == MOD_ABSOLUTE) {
-		switch (fx->Parameter1) {
-			case 9:
-			case 10:
-				fx->Parameter1 = 8;
-				break;
-			case 11:
-			case 30:
-				fx->Parameter1 = 15;
-				break;
-			default:
-				break;
-		}
-	}
-
 	ieDword value = target->GetStat(IE_MOVEMENTRATE);
 	// ees added a new mode: Multiplicative Stacking Percentage Modifier: Movement = (Movement * fx->Parameter1) / 100
 	if (core->HasFeature(GFFlags::HAS_EE_EFFECTS) && fx->Parameter2 == 5) {

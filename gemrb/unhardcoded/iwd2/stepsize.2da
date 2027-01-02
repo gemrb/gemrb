@@ -1,0 +1,8 @@
+2DA V1.0
+0
+          RATE      PIXELS
+1         9         8
+2         11        16
+// This table tells how many pixels somebody covers with each step. It's as many as the movement rate says (moverate.2da),
+// but from a rate of 9 on the originals round them, so that whole steps fit into a tile of the search map (#129).
+// Each row counts for its rate and everything above it, until the next row.

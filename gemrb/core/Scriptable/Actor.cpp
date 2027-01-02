@@ -418,19 +418,20 @@ void Actor::SetAnimationID(stat_t animID)
 	}
 
 	// handle default speed and per-animation overrides
-	TableMgr::index_t row = TableMgr::npos;
+	bool known = false;
 	AutoTable extspeed = gamedata->LoadTable("moverate", true);
 	if (extspeed) {
 		const std::string& animHex = fmt::format("{:#04x}", animID);
-		row = extspeed->FindTableValue(0UL, animHex);
-		if (row != TableMgr::npos) {
-			int rate = extspeed->QueryFieldSigned<int>(row, 1);
-			SetBase(IE_MOVEMENTRATE, rate);
-		}
+		TableMgr::index_t row = extspeed->FindTableValue(0UL, animHex);
+		// those that aren't listed move at the default rate, eg. people
+		const std::string& value = row == TableMgr::npos ? extspeed->QueryDefault() : extspeed->QueryField(row, 1);
+		int rate;
+		known = valid_signednumber(value.c_str(), rate);
+		if (known) SetBase(IE_MOVEMENTRATE, rate);
 	} else {
 		Log(MESSAGE, "Actor", "No moverate.2da found, using animation ({:#x}) for speed fallback!", animID);
 	}
-	if (row == TableMgr::npos) {
+	if (!known) {
 		const auto* anim = anims->GetAnimation(IE_ANI_WALK, S);
 		if (anim) {
 			SetBase(IE_MOVEMENTRATE, anim->at(0)->GetFrameCount());
@@ -5427,11 +5428,23 @@ int Actor::CalculateSpeed(bool feedback) const
 	}
 }
 
+// how many pixels does a step cover? As many as the movement rate says, except for the rates listed in the table
+static int GetStepSize(int rate)
+{
+	static const AutoTable stepSize = gamedata->LoadTable("stepsize", true);
+	int pixels = rate;
+	for (TableMgr::index_t i = 0; stepSize && i < stepSize->GetRowCount(); i++) {
+		if (rate < stepSize->QueryFieldSigned<int>(i, 0)) break;
+		pixels = stepSize->QueryFieldSigned<int>(i, 1);
+	}
+	return pixels;
+}
+
 // NOTE: for ini-based speed users this will only update their encumbrance, speed will be 0
 int Actor::CalculateSpeedFromRate(bool feedback) const
 {
 	// count in halves, since half of an odd rate isn't a whole number
-	int halves = 2 * GetStat(IE_MOVEMENTRATE);
+	int halves = 2 * GetStepSize(GetStat(IE_MOVEMENTRATE));
 	// haste and slowness come on top of whatever else changes the rate, only in iwd2 they change the rate itself
 	if (!third) {
 		if (Modified[IE_STATE_ID] & STATE_HASTED) {
