@@ -3513,28 +3513,24 @@ void Map::SetBackground(const ResRef& bgResRef, ieDword duration)
 	BgDuration = duration;
 }
 
-Actor* Map::GetRandomEnemySeen(const Actor* origin) const
+Actor* Map::GetEnemyForLightning(const Actor* origin) const
 {
 	const GroupType type = GetGroup(origin);
 	if (type == GroupType::Neutral) {
 		return nullptr; //no enemies
 	}
 
+	// the originals don't pick one by chance, but the lowest one on the screen
 	constexpr int flags = GA_NO_HIDDEN | GA_NO_DEAD | GA_NO_UNSCHEDULED | GA_NO_SELF;
-	const std::vector<Actor*> neighbours = GetAllActorsInRadius(origin->Pos, flags, origin->GetVisualRange(), origin);
-	Actor* victim = neighbours[RAND<size_t>(0, neighbours.size() - 1)];
-
-	if (type == GroupType::PC) {
-		if (victim->GetStat(IE_EA) >= EA_EVILCUTOFF) {
-			return victim;
-		}
-	} else { // GroupType::Enemy
-		if (victim->GetStat(IE_EA) <= EA_GOODCUTOFF) {
-			return victim;
+	constexpr unsigned int range = 17;
+	Actor* victim = nullptr;
+	for (Actor* actor : GetAllActorsInRadius(origin->Pos, flags, range, origin)) {
+		const bool isEnemy = type == GroupType::PC ? actor->GetStat(IE_EA) >= EA_EVILCUTOFF : actor->GetStat(IE_EA) <= EA_GOODCUTOFF;
+		if (isEnemy && (!victim || actor->Pos.y > victim->Pos.y)) {
+			victim = actor;
 		}
 	}
-
-	return nullptr;
+	return victim;
 }
 
 

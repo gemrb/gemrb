@@ -8554,7 +8554,7 @@ int fx_static_charge(Scriptable* Owner, Actor* target, Effect* fx)
 	// this effect is targeted on the caster, so we need to manually find a damage target
 	const Map* map = target->GetCurrentArea();
 	if (!map) return FX_APPLIED;
-	Actor* victim = map->GetRandomEnemySeen(target);
+	Actor* victim = map->GetEnemyForLightning(target);
 	if (!victim) {
 		displaymsg->DisplayConstantStringName(HCStrings::StaticDissipate, GUIColors::WHITE, target);
 		return FX_APPLIED;
@@ -8576,8 +8576,13 @@ int fx_static_charge(Scriptable* Owner, Actor* target, Effect* fx)
 		return ret;
 	}
 
-	// how style
-	victim->Damage(DICE_ROLL(0), DAMAGE_ELECTRICITY, Owner, MOD_ADDITIVE, fx->SavingThrowType);
+	// how style: half of the dice, and the other half if the saving throw (with a bonus of 2) fails
+	const auto strike = [&](int dice) {
+		victim->Damage(victim->LuckyRoll(dice, fx->DiceSides, 0, LR_NEGATIVE), DAMAGE_ELECTRICITY, Owner, MOD_ADDITIVE, 0, fx->SavingThrowType);
+	};
+	const int dice = int(fx->DiceThrown);
+	strike((dice + 1) / 2);
+	if (!victim->GetSavingThrow(0, 2, fx) && dice > 1) strike(dice / 2);
 	return ret;
 }
 

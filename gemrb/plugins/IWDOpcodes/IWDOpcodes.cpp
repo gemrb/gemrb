@@ -3104,7 +3104,7 @@ static int fx_call_lightning(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 	fx->Parameter1--;
 
 	//calculate victim (an opponent of target)
-	Actor* victim = map->GetRandomEnemySeen(target);
+	Actor* victim = map->GetEnemyForLightning(target);
 	if (!victim) {
 		displaymsg->DisplayConstantStringName(HCStrings::LightningDissipate, GUIColors::WHITE, target);
 		return ret;
