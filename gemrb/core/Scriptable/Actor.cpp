@@ -4354,7 +4354,8 @@ static void ChunkActor(Actor* actor)
 	}
 
 	// regular hack'n'slash: one chunk for each body part
-	actor->SetLockedPalette(fullChunk); // should GetBloodColor() play into this?
+	// should GetBloodColor() play into this? No, PlayDamageAnimation already happens before
+	actor->SetLockedPalette(fullChunk);
 	constexpr std::array<int, 7> bodyParts = { 0x0200, 0x0200, 0x0210, 0x0220, 0x0230, 0x0240, 0x0240 };
 	for (auto animID : bodyParts) {
 		map->Sparkle(0, 0, SPARKLE_EXPLOSION, actor->Pos, animID, 5, 1);
@@ -4491,12 +4492,14 @@ int Actor::Damage(int damage, int damagetype, Scriptable* hitter, int modtype, i
 		DisplayCombatFeedback(damage, resisted, damagetype, hitter);
 	}
 
+	bool shattered = false;
 	if (damage > 0) {
 		// instant chunky death if the actor is petrified or frozen
 		bool allowChunking = CanGetChunked(this);
 		if (Modified[IE_STATE_ID] & (STATE_FROZEN | STATE_PETRIFIED) && allowChunking) {
 			damage = 123456; // arbitrarily high for death; won't be displayed
 			LastDamageType |= DAMAGE_CHUNKING;
+			shattered = true;
 		}
 
 		// chunky death when you're reduced below -19 hp (pc) or a type dependent threshold (everyone else)
@@ -4643,7 +4646,9 @@ int Actor::Damage(int damage, int damagetype, Scriptable* hitter, int modtype, i
 	} else if (damagetype & (DAMAGE_MAGIC | DAMAGE_DISINTEGRATE)) {
 		PlayDamageAnimation(DL_DISINTEGRATE + damagelevel);
 	} else {
-		if (chp < -10) {
+		if (shattered) {
+			// skip if we're shattering a statue, they don't bleed
+		} else if (chp < -10) {
 			PlayDamageAnimation(critical << 8);
 		} else {
 			PlayDamageAnimation(DL_BLOOD + damagelevel);
