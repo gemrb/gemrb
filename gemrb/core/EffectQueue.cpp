@@ -1971,13 +1971,14 @@ int EffectQueue::BonusForParam2(EffectRef& effectReference, ieDword param2) cons
 	return BonusForParam2(effectReference.opcode, param2);
 }
 
-int EffectQueue::MaxParam1(ieDword opcode, bool positive) const
+int EffectQueue::MaxParam1(ieDword opcode, bool positive, int param2) const
 {
 	int max = 0;
 	ieDwordSigned param1 = 0;
 	for (const auto& fx : effects) {
 		MATCH_OPCODE()
 		MATCH_LIVE_FX()
+		if (param2 != -1 && fx.Parameter2 != ieDword(param2)) continue;
 
 		param1 = signed(fx.Parameter1);
 		if ((positive && param1 > max) || (!positive && param1 < max)) {
@@ -1987,13 +1988,13 @@ int EffectQueue::MaxParam1(ieDword opcode, bool positive) const
 	return max;
 }
 
-int EffectQueue::MaxParam1(EffectRef& effectReference, bool positive) const
+int EffectQueue::MaxParam1(EffectRef& effectReference, bool positive, int param2) const
 {
 	Globals::ResolveEffectRef(effectReference);
 	if (effectReference.opcode < 0) {
 		return 0;
 	}
-	return MaxParam1(effectReference.opcode, positive);
+	return MaxParam1(effectReference.opcode, positive, param2);
 }
 
 bool EffectQueue::WeaponImmunity(ieDword opcode, int enchantment, ieDword weapontype) const

@@ -2277,8 +2277,7 @@ int fx_set_slowed_state(Scriptable* /*Owner*/, Actor* target, Effect* /*fx*/)
 	} else {
 		STATE_SET(STATE_SLOWED);
 		target->AddPortraitIcon(PI::SLOWED);
-		// halve apr and speed
-		STAT_MUL(IE_NUMBEROFATTACKS, 50);
+		// halve the speed; Actor::GetNumberOfAttacks does it with the apr
 		if (core->HasFeature(GFFlags::RULES_3ED)) target->NewStat(IE_MOVEMENTRATE, 50, MOD_PERCENT);
 		STAT_SUB(IE_MENTALSPEED, 2);
 	}

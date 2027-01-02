@@ -1,0 +1,15 @@
+2DA V1.0
+*
+           PICTURE
+0X7D00     RBZOMB
+0XE410     RBF18_
+0XE430     RBFR13_
+0XE440     RBFR10_
+0XE441     RBF18_
+0XE443     RBFR10_
+0XE810     RBF22_
+0XE830     RBF22_
+
+# the animations with combat rounds of their own: the pictures are called like the value plus the number of attacks
+# all others, and those without a picture for that number, use rndbase1 to rndbase5
+# 0xE440, 0xE441 and 0xE443 only exist in the EEs

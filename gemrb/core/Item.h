@@ -184,6 +184,7 @@ public:
 	//kit4
 	ieByte MinConstitution = 0;
 	ieByte WeaProf = 0;
+	ieByte OldWeaProf = 0; // by item type, as in bg1
 	ieByte MinCharisma = 0;
 	ieByte unknown3 = 0; // ee docs say it's part of MinCharisma read as a word, so useless
 	ieDword KitUsability = 0;

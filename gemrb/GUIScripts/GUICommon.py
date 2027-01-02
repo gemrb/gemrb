@@ -800,7 +800,7 @@ def GetACStyleBonus (pc):
 	stars = cdet["Style"] // 1000
 	if stat == 0:
 		return 0
-	return WStyleTable.GetValue ("%s-%s" % (wStyles[stat], stars), "AC", GTV_INT)
+	return WStyleTable.GetValue ("%s-%s" % (wStyles[stat], stars), "AC_BASE", GTV_INT)
 
 def AddDefaultVoiceSet (VoiceList, Voices):
 	if GameCheck.IsBG1 () or GameCheck.IsBG2OrEE ():

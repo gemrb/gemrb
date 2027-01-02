@@ -53,6 +53,7 @@ static const std::string blank;
 constexpr int ref_lightness = 43;
 static constexpr Actor::stat_t MAX_FEATV = 4294967295U; // 1<<32-1 (used for the triple-stat feat handling)
 static constexpr ieWord IT_SCROLL = 11;
+static constexpr ieWord IT_DAGGER = 16;
 static constexpr ieWord IT_WAND = 35;
 static constexpr Actor::stat_t CLASS_INNOCENT = 155;
 static constexpr Actor::stat_t CLASS_FLAMINGFIST = 156;
@@ -156,6 +157,10 @@ struct ClassKits {
 };
 static std::map<int, ClassKits> class2kits;
 
+// who attacks more often with experience and training, by isClass and by name of the kit
+static std::array<bool, ISCLASSES> aprClasses {};
+static std::set<std::string> aprKits;
+
 //this map could probably be auto-generated (isClass -> IWD2 book ID)
 static const int booksiwd2[ISCLASSES] = { -1, IE_IWD2_SPELL_WIZARD, -1, -1,
 					  IE_IWD2_SPELL_BARD, IE_IWD2_SPELL_CLERIC, IE_IWD2_SPELL_DRUID, -1,
@@ -253,7 +258,6 @@ static EffectRef fx_item_usability_ref = { "Usability:ItemUsability", -1 };
 static EffectRef fx_remove_invisible_state_ref = { "ForceVisible", -1 };
 static EffectRef fx_remove_sanctuary_ref = { "Cure:Sanctuary", -1 };
 static EffectRef fx_disable_button_ref = { "DisableButton", -1 };
-static EffectRef fx_attacks_per_round_modifier_ref = { "AttacksPerRoundModifier", -1 };
 static EffectRef fx_animation_override_data_ref = { "AnimationOverrideData", -1 };
 static EffectRef fx_save_vs_school_bonus_ref = { "SaveVsSchoolModifier", -1 };
 static EffectRef fx_set_diseased_state_ref = { "State:Diseased", -1 };
@@ -1722,6 +1726,10 @@ static void InitActorTables()
 	AutoTable tm = gamedata->LoadTable("clskills");
 	AutoTable weaponMisc = gamedata->LoadTable("clswpbon", true);
 	assert(weaponMisc);
+	for (int i = 0; i < ISCLASSES; i++) {
+		aprClasses[i] = weaponMisc->QueryFieldSigned<int>(isclassnames[i], "GETS_PROF_APR") != 0;
+	}
+	aprKits.clear();
 	if (tm) {
 		classcount = tm->GetRowCount();
 		noProfPenalty.resize(classcount);
@@ -2175,6 +2183,7 @@ static void InitActorTables()
 			class2kits[classID].ids.push_back(kitUsability);
 			class2kits[classID].clabs.emplace_back(clab);
 			class2kits[classID].kitNames.emplace_back(kitName);
+			if (weaponMisc->QueryFieldSigned<int>(kitName, "GETS_PROF_APR") != 0) aprKits.emplace(kitName);
 		}
 	}
 
@@ -2870,6 +2879,16 @@ void Actor::RefreshEffects(bool first, const stats_t& previous)
 		RefreshPCStats();
 	}
 
+	// these come on top of what the creature and its weapon provide, while haste is added later
+	// without it nobody gets more than 5 (they are stored doubled)
+	if (!third) {
+		int apr = (signed) Modified[IE_NUMBEROFATTACKS] + 2 * IsDualWielding() + GetStyleExtraAPR();
+		if (inventory.FistsEquipped()) {
+			apr += gamedata->GetMonkBonus(0, GetMonkLevel(), this);
+		}
+		Modified[IE_NUMBEROFATTACKS] = Clamp(apr, 0, 10);
+	}
+
 	//if the animation ID was not modified by any effect, it may still be modified by something else
 	// but not if pst is playing disguise tricks (GameScript::SetNamelessDisguise)
 	ieDword pst_appearance = 0;
@@ -2900,14 +2919,19 @@ void Actor::RefreshEffects(bool first, const stats_t& previous)
 
 	// apply haste bonuses to attacks per round, possibly exceeding the limit of 5
 	// this must be done after ALL other modifiers, including skill effects in RefreshPCStats() above
-	if (GetStat(IE_STATE_ID) & STATE_HASTED) {
+	// neither pst nor iwd2 do it like this
+	if (!third && !pstflags && GetStat(IE_STATE_ID) & STATE_HASTED) {
 		int apr = GetStat(IE_NUMBEROFATTACKS);
 		switch ((signed) GetStat(IE_IMPROVEDHASTE)) {
 			case 1: // improved
 				apr += apr; // x2
 				break;
 			case 0: // normal
-				apr += 2 - apr % 2; // +1, round down
+				if (core->HasFeature(GFFlags::HASTE_DOUBLES_APR)) {
+					apr += apr;
+				} else {
+					apr += 2 - apr % 2; // +1, round down
+				}
 				break;
 			case -1: // weak
 				if (apr % 2) apr++; // round up
@@ -2970,20 +2994,29 @@ int Actor::GetProficiency(ieByte proftype) const
 		case 255: // -1, no proficiency
 			return 0;
 		default:
-			// bg2 actually supported both styles of proficiencies, so take whichever is better
-			// bg1 style proficiencies
-			stat_t prof = 0;
-			if (proftype <= IE_EXTRAPROFICIENCY20 - IE_PROFICIENCYBASTARDSWORD) {
-				prof = GetStat(IE_PROFICIENCYBASTARDSWORD + proftype);
-			}
-
 			// bg2 style proficiencies
 			// iwd2 feat-based ones are in the same range as IE_FEAT_BOW == IE_PROFICIENCYBASTARDSWORD
 			if (proftype >= IE_PROFICIENCYBASTARDSWORD && proftype <= IE_EXTRAPROFICIENCY20) {
-				prof = std::max(prof, GetStat(proftype));
+				if (Persistent() || creVersion == CREVersion::V2_2) return GetStat(proftype);
+				// outside of the party only effects set them, the stats are still the bg1 style ones from the file
+				static EffectRef fx_proficiency_ref = { "Proficiency", -1 };
+				return fxqueue.MaxParam1(fx_proficiency_ref, true, proftype);
 			}
-			return int(prof);
+
+			// bg1 style proficiencies
+			if (proftype <= IE_EXTRAPROFICIENCY20 - IE_PROFICIENCYBASTARDSWORD) {
+				return BaseStats[IE_PROFICIENCYBASTARDSWORD + proftype];
+			}
+			return 0;
 	}
+}
+
+int Actor::GetProficiency(const WeaponInfo& wi) const
+{
+	int stars = GetProficiency(wi.prof) & PROFS_MASK;
+	if (Persistent() || creVersion == CREVersion::V2_2) return stars;
+	// bg2 actually supported both styles of proficiencies, so take whichever is better
+	return std::max(stars, GetProficiency(wi.oldProf) & PROFS_MASK);
 }
 
 // recalculates the constitution bonus to hp and adds it to the stat
@@ -3066,33 +3099,30 @@ void Actor::RefreshHP()
 	Timers.lastConBonus = bonus;
 }
 
-int Actor::GetStyleExtraAPR(bool& isEligible) const
+// some classes attack more often with experience and training, regardless of the type of weapon
+int Actor::GetStyleExtraAPR() const
 {
-	if (third || weaponInfo[0].wflags & WEAPON_RANGED) return 0;
+	if (third) return 0;
+	// monks are marked as receiving the bonus, but have one of their own for their fists
+	if (inventory.FistsEquipped() && GetMonkLevel()) return 0;
 
-	ieDword stars = GetProficiency(weaponInfo[0].prof) & PROFS_MASK;
+	// the highest level of the eligible classes counts, inactive ones have level 0
+	ieDword level = 0;
+	for (int cls = 0; cls < ISCLASSES; cls++) {
+		if (aprClasses[cls]) level = std::max(level, GetClassLevel(cls));
+	}
+	// we support kits enabling the bonus for classes that don't have it, but not disabling for those that do
+	if (BaseStats[IE_KIT] != KIT_BASECLASS && aprKits.count(GetKitName(BaseStats[IE_KIT]))) {
+		level = std::max(level, GetHighestLevel());
+	}
+	if (!level) return 0;
+
+	int stars = GetProficiency(weaponInfo[0]);
 	// tenser's transformation ensures the actor is at least proficient with any weapon
 	if (!stars && HasSpellState(SS_TENSER)) stars = 1;
-	if (!stars) return 0;
-	// ... except monks are marked as receiving the warrior apr bonus, but don't actually get it
-	if (weaponInfo[0].prof == 254) return 0;
-
-	AutoTable weaponMisc = gamedata->LoadTable("clswpbon", true);
-	assert(weaponMisc);
-	// if a kit is not present in the table, check its class
-	// unfortunately it has a non-distinct default value, so it's hard to be smart about it
-	// we support kits enabling the bonus for classes that don't have it, but not disabling for those that do
-	const std::string& className = GetClassName(GetActiveClass());
-	isEligible = weaponMisc->QueryFieldSigned<int>(className, "GETS_PROF_APR") != 0;
-	if (BaseStats[IE_KIT] != KIT_BASECLASS) {
-		const std::string& kitName = GetKitName(BaseStats[IE_KIT]);
-		isEligible = isEligible || weaponMisc->QueryFieldSigned<int>(kitName, "GETS_PROF_APR") != 0;
-	}
-	if (isEligible) {
-		return gamedata->GetWeaponStyleAPRBonus(stars, GetHighestLevel() - 1);
-	} else {
-		return gamedata->GetWeaponStyleAPRBonus(stars, 0);
-	}
+	// only the party has to be proficient for it
+	if (!stars && InParty) return 0;
+	return gamedata->GetWeaponStyleAPRBonus(stars, level - 1);
 }
 
 // refresh stats on creatures (PC or NPC) with a valid class (not animals etc)
@@ -3139,40 +3169,6 @@ void Actor::RefreshPCStats()
 		}
 	} else {
 		SetBase(IE_MORALE, 10);
-	}
-
-	//get the wspattack bonuses for proficiencies
-	const ITMExtHeader* header = GetWeapon(false);
-
-	if (header && !third) {
-		// haste and monk bonuses are added on top, later
-		int defaultattacks = 2 + 2 * IsDualWielding();
-		bool eligibleForFullBonus = false;
-		int bonus = GetStyleExtraAPR(eligibleForFullBonus);
-		if (bonus) {
-			// In bg2 the proficiency and warrior level bonus is added after effects, so also ranged weapons are affected,
-			// since their rate of fire (apr) is set using an effect with a flat modifier.
-			// SetBase will compensate only for the difference between the current two stats, not considering the default
-			// example: actor with a bow gets 4 due to the equipping effect, while the wspatck bonus is 0-3
-			// the adjustment results in a base of 2-5 (2+[0-3]) and the modified stat degrades to 4+(4-[2-5]) = 8-[2-5] = 3-6
-			// instead of 4+[0-3] = 4-7
-			// For a master ranger at level 14, the difference ends up as 2 (1 apr).
-			defaultattacks += bonus;
-			if (eligibleForFullBonus) {
-				int mod = Modified[IE_NUMBEROFATTACKS] - BaseStats[IE_NUMBEROFATTACKS];
-				BaseStats[IE_NUMBEROFATTACKS] = defaultattacks;
-				if (fxqueue.HasEffectWithParam(fx_attacks_per_round_modifier_ref, 1)) { // launcher sets base APR
-					Modified[IE_NUMBEROFATTACKS] += bonus; // no default
-				} else {
-					Modified[IE_NUMBEROFATTACKS] = BaseStats[IE_NUMBEROFATTACKS] + mod;
-				}
-			} else {
-				SetBase(IE_NUMBEROFATTACKS, defaultattacks);
-			}
-		} else {
-			// unproficient user - force defaultattacks
-			SetBase(IE_NUMBEROFATTACKS, defaultattacks);
-		}
 	}
 
 	// apply the intelligence and wisdom bonus to lore
@@ -5015,7 +5011,7 @@ void Actor::PlayHitSound(const DataFileMgr* resdata, int damagetype, bool suffix
 //   - like Infinity Sounds we disable them and just use the animation 2das that weren't available for bg1
 // - the item type based swing sound is played (item type is unset for the hardcoded cases, so no overlap)
 //
-void Actor::PlaySwingSound(const WeaponInfo& wi) const
+void Actor::PlaySwingSound(const WeaponInfo& wi, bool justForShow) const
 {
 	// VBs: there's the 4 attack ones, but there's 5 in the 2da: attack + 3x melee + shoot
 	// this extra ATTACK in 2das was always played, together with anything else
@@ -5048,7 +5044,7 @@ void Actor::PlaySwingSound(const WeaponInfo& wi) const
 	if (vb != Verbal::count) {
 		bool found = false;
 		// limit to once per round so high APR actors don't spam
-		if (!InParty || attackcount == attacksperround) {
+		if (!InParty || (!justForShow && attackcount == attacksperround)) {
 			VerbalConstant(vb);
 		}
 		// retry with 2da for soundsets, since they only checked one thing
@@ -6492,9 +6488,11 @@ int Actor::IsDualWielding() const
 
 	//if the item is usable in weapon slot, then it is weapon
 	int weapon = core->CheckItemType(itm, SLOT_WEAPON);
+	// the claws of iwd2 monsters have no weapon type
+	const bool naturalWeapon = third && itm->ItemType == 0 && itm->GetWeaponHeader(false);
 	gamedata->FreeItem(itm, wield->ItemResRef, false);
 	//is just weapon>0 ok?
-	return (weapon > 0) ? 1 : 0;
+	return (weapon > 0 || naturalWeapon) ? 1 : 0;
 }
 
 // returns weapon header currently used (arrow in case of bow + arrow)
@@ -6765,6 +6763,7 @@ void Actor::StopAttack()
 	SetStance(IE_ANI_READY);
 	Timers.lastAttack = 0;
 	secondround = false;
+	swinging = false;
 	if (InParty) {
 		core->Autopause(AUTOPAUSE::NOTARGET, this);
 	}
@@ -6798,7 +6797,16 @@ void Actor::DoStep(unsigned int newWalkScale, ieDword time)
 	Movable::DoStep(newWalkScale, time);
 }
 
-ieDword Actor::GetNumberOfAttacks()
+// in the originals everything happens twice as fast with haste and half as fast with slowness, but not in iwd2 and pst
+int Actor::GetActionSpeed() const
+{
+	const ieDword state = GetStat(IE_STATE_ID);
+	if (third || pstflags) return 2;
+	if (state & STATE_HASTED) return 4;
+	return state & STATE_SLOWED ? 1 : 2;
+}
+
+ieDword Actor::GetNumberOfAttacks(bool combatRound)
 {
 	int base = 0;
 	int bonus = 0;
@@ -6817,11 +6825,14 @@ ieDword Actor::GetNumberOfAttacks()
 		if (fx) bonus -= 2;
 		// iwd2 uses only regular haste
 		if (GetStat(IE_STATE_ID) & STATE_HASTED) bonus += 2;
+		// and slowness doesn't matter for those with only one or two attacks
+		if (GetStat(IE_STATE_ID) & STATE_SLOWED && base + bonus > 4) bonus -= 2;
 	} else {
 		base = GetStat(IE_NUMBEROFATTACKS);
-		if (inventory.FistsEquipped()) {
-			bonus = gamedata->GetMonkBonus(0, GetMonkLevel(), this);
-		}
+		// haste makes two short combat rounds out of one, slowness one long one out of two
+		// the bonus for haste is already included
+		const int speed = GetActionSpeed();
+		if (combatRound ? speed == 4 : speed == 1) base /= 2;
 	}
 	return base + bonus;
 }
@@ -6852,6 +6863,15 @@ int Actor::SetBaseAPRandAB(bool CheckRapidShot)
 		return 0;
 	}
 
+	// creatures can have an attack bonus of their own in the base stat, so it has to stay as it is
+	// the number of attacks always depends on the levels
+	const auto setBAB = [this](int bab) {
+		if (InParty) {
+			ToHit.SetBase(bab);
+		} else {
+			ToHit.SetCalculatedBase(BaseStats[IE_TOHIT] ? int(BaseStats[IE_TOHIT]) : bab);
+		}
+	};
 	for (int i = 0; i < ISCLASSES; i++) {
 		int level = GetClassLevel(i);
 		if (!level) continue;
@@ -6870,7 +6890,7 @@ int Actor::SetBaseAPRandAB(bool CheckRapidShot)
 		LevelSum += level;
 		if (LevelSum == Modified[IE_CLASSLEVELSUM]) {
 			// skip to apr calc, no need to check the other classes
-			ToHit.SetBase(pBAB);
+			setBAB(pBAB);
 			ToHit.SetBABDecrement(pBABDecrement);
 			return BAB2APR(pBAB, pBABDecrement, CheckRapidShot);
 		}
@@ -6890,7 +6910,7 @@ int Actor::SetBaseAPRandAB(bool CheckRapidShot)
 	}
 
 	assert(LevelSum == Modified[IE_CLASSLEVELSUM]);
-	ToHit.SetBase(pBAB);
+	setBAB(pBAB);
 	ToHit.SetBABDecrement(pBABDecrement);
 	return BAB2APR(pBAB, pBABDecrement, CheckRapidShot);
 }
@@ -6928,29 +6948,51 @@ void Actor::InitRound(ieDword gameTime)
 	secondround = !secondround;
 
 	//reset variables used in PerformAttack
-	attackcount = 0;
-	attacksperround = 0;
-	Timers.nextAttack = 0;
 	Timers.lastAttack = 0;
-
-	//add one for second round to get an extra attack only if we
-	//are x/2 attacks per round
-	attackcount = GetNumberOfAttacks();
-	if (secondround) {
-		attackcount++;
-	}
-	//all numbers of attacks are stored at twice their value
-	attackcount >>= 1;
-
-	//make sure we always get at least 1apr
-	// but only if it wasn't 0 from the start, like rats in Candlekeep
-	if (attackcount < 1 && BaseStats[IE_NUMBEROFATTACKS] != 0) {
-		attackcount = 1;
-	}
-
-	//set our apr and starting round time
-	attacksperround = attackcount;
 	Timers.roundStart = gameTime;
+	Timers.roundUpdate = gameTime;
+	roundTime = 0;
+	swinging = false;
+
+	//all numbers of attacks are stored at twice their value
+	roundAttacks = std::min<int>(10, GetNumberOfAttacks(true));
+	//make sure we always get at least 1apr, unless it is 1/2
+	// but only if it wasn't 0 from the start, like rats in Candlekeep
+	if (roundAttacks < 1 && BaseStats[IE_NUMBEROFATTACKS] != 0) {
+		roundAttacks = 2;
+	}
+
+	// nothing to attack with
+	if (!weaponInfo[0].extHeader) {
+		roundAttacks = 0;
+		attacksperround = 0;
+		attackcount = 0;
+		return;
+	}
+
+	// initiative calculation (lucky 1d6-1 + item speed + speed stat + constant):
+	// speed contains the bonus from the physical speed stat and the proficiency level
+	speedFactor = 0;
+	int tohit;
+	int damageBonus;
+	int speed;
+	int criticalBonus;
+	int style;
+	if (GetCombatDetails(tohit, false, damageBonus, speed, criticalBonus, style, nullptr)) {
+		speedFactor = std::max(0, weaponInfo[0].extHeader->Speed + speed);
+		// -3: k/2 in the original, hardcoded to 6; -1 for the difference in rolls - the original rolled 0-5
+		speedFactor = Clamp(speedFactor + LuckyRoll(1, 6, -4, LR_NEGATIVE), 0, 10);
+	}
+
+	//with x/2 attacks per round the last one only takes place in every second round
+	const int attacks = (roundAttacks + 1) / 2;
+	const CombatRound& combatRound = gamedata->GetCombatRound(attacks, speedFactor, GetStat(IE_ANIMATION_ID));
+	attacksperround = attacks ? int(combatRound.attacks.size()) : 0;
+	// in pst the second of two attacks is marked as the first one, so 3/2 attacks per round are always two
+	if (attacksperround && roundAttacks % 2 && !secondround && combatRound.attacks.back().number == attacks) {
+		attacksperround--;
+	}
+	attackcount = attacksperround;
 
 	//print a little message :)
 	Log(COMBAT, "InitRound", "Name: {} | Attacks: {} | Start: {}", fmt::WideToChar { ShortName }, attacksperround, gameTime);
@@ -6978,9 +7020,9 @@ int Actor::GetNonProficiencyPenalty(int stars) const
 		prof += gamedata->GetWSpecialBonus(0, stars);
 	}
 
-	// add non-proficiency penalty for the rest of the games
+	// add non-proficiency penalty for the rest of the games, where only the party suffers from it
 	// stored negative
-	if (stars == 0 && !third) {
+	if (stars == 0 && !third && InParty) {
 		ieDword clss = GetActiveClass();
 		// is it a PC class?
 		if (clss < (ieDword) classcount) {
@@ -7004,8 +7046,9 @@ int Actor::GetProficiencyBonus(int& style, bool leftOrRight, int& damageBonus, i
 	ieDword dualWielding = IsDualWielding();
 	const WeaponInfo& wi = weaponInfo[leftOrRight && dualWielding];
 
-	// Elves get a racial THAC0 bonus with swords and bows, halflings with slings
-	int prof = gamedata->GetRacialTHAC0Bonus(wi.prof, GetRaceName());
+	// Elves get a racial THAC0 bonus with swords and bows, halflings with slings and darts
+	// daggers have the same proficiency as short swords in bg1, but don't get the bonus
+	int prof = wi.itemtype == IT_DAGGER ? 0 : gamedata->GetRacialTHAC0Bonus(wi.prof, GetRaceName());
 
 	if (third) {
 		if (!dualWielding) return prof;
@@ -7051,11 +7094,11 @@ int Actor::GetProficiencyBonus(int& style, bool leftOrRight, int& damageBonus, i
 	WS styleIdx = WS::None;
 	int stars = 0;
 	if (dualWielding) {
-		// add dual wielding penalty
+		// add dual wielding penalty; the table holds changes of THAC0, so what is positive there makes it harder to hit
 		stars = GetStars(IE_PROFICIENCY2WEAPON);
 		style = 1000 * stars + IE_PROFICIENCY2WEAPON;
 		styleIdx = WS::TwoWeapons;
-		prof += gamedata->GetWeaponStyleBonus(styleIdx, stars, leftOrRight ? WSB::THAC0Left : WSB::THAC0Right);
+		prof -= gamedata->GetWeaponStyleBonus(styleIdx, stars, leftOrRight ? WSB::THAC0Left : WSB::THAC0Right);
 		damageBonus += gamedata->GetWeaponStyleBonus(styleIdx, stars, leftOrRight ? WSB::DamageLeft : WSB::DamageRight);
 	} else if (wi.itemflags & IE_INV_ITEM_TWOHANDED && wi.wflags & WEAPON_MELEE) {
 		// add two handed profs bonus
@@ -7086,7 +7129,7 @@ int Actor::GetProficiencyBonus(int& style, bool leftOrRight, int& damageBonus, i
 		criticalBonus = gamedata->GetWeaponStyleBonus(styleIdx, stars, WSB::CriticalRoll);
 		if (styleIdx != WS::TwoWeapons) {
 			// right hand bonus; dualwielding was already considered above
-			prof += gamedata->GetWeaponStyleBonus(styleIdx, stars, WSB::THAC0Right);
+			prof -= gamedata->GetWeaponStyleBonus(styleIdx, stars, WSB::THAC0Right);
 			damageBonus += gamedata->GetWeaponStyleBonus(styleIdx, stars, WSB::DamageRight);
 		}
 	}
@@ -7119,7 +7162,7 @@ bool Actor::GetCombatDetails(int& toHit, bool leftOrRight, int& damageBonus,
 	damageBonus += GetStat(IE_DAMAGEBONUS);
 
 	// add in proficiency bonuses
-	ieDword stars = GetProficiency(wi.prof) & PROFS_MASK;
+	ieDword stars = GetProficiency(wi);
 
 	// tenser's transformation makes the actor proficient in any weapons
 	// also conjured weapons are wielded without penalties
@@ -7133,6 +7176,11 @@ bool Actor::GetCombatDetails(int& toHit, bool leftOrRight, int& damageBonus,
 	// only bg2 wspecial.2da has this column, but all have 0 as the default
 	// table value, so this lookup is fine
 	speed += gamedata->GetWSpecialBonus(2, stars);
+
+	// see GetToHit
+	if (HasMeleeAdvantage(wi.wflags, target)) {
+		damageBonus += 4;
+	}
 
 	// racial enemies suffer 4hp more in all games
 	int favoredEnemy = GetRacialEnemyBonus(target);
@@ -7171,28 +7219,41 @@ bool Actor::GetCombatDetails(int& toHit, bool leftOrRight, int& damageBonus,
 	return true;
 }
 
-int Actor::MeleePenalty() const
+// the offhand makes the last attack of each combat round, unless there is only one, or one and a half
+bool Actor::IsOffhandAttack() const
 {
-	if (GetMonkLevel()) return 0;
-	if (inventory.FistsEquipped()) return -4;
-	return 0;
+	return attackcount == 1 && IsDualWielding() && (third || roundAttacks > 3);
+}
+
+// a monk's fists are as good as any weapon
+bool Actor::HasMeleeWeapon() const
+{
+	if (inventory.FistsEquipped()) return GetMonkLevel() > 0;
+	return !(weaponInfo[0].wflags & WEAPON_RANGED);
+}
+
+// in bg2 it is easier to hit and hurt somebody who has nothing to parry with: bare hands or a ranged weapon
+bool Actor::HasMeleeAdvantage(ieDword Flags, const Actor* target) const
+{
+	if (!target || !core->HasFeature(GFFlags::ARMED_MELEE_BONUS)) return false;
+	return (Flags & WEAPON_STYLEMASK) == WEAPON_MELEE && HasMeleeWeapon() && !target->HasMeleeWeapon();
 }
 
 // FIXME: can get called on its own and ToHit could erroneously give weapon and some prof boni in that case
 int Actor::GetToHit(ieDword Flags, const Actor* target)
 {
 	int generic = 0;
-	int attacknum = attackcount;
+	// the first attack is the best one, but out of combat there are none left
+	int attacknum = attackcount ? std::max(1, attacksperround - attackcount + 1) : 1;
 
 	//get our dual wielding modifier
 	if (IsDualWielding()) {
 		if (Flags & WEAPON_LEFTHAND) {
 			generic = GetStat(IE_HITBONUSLEFT);
-			attacknum = 1; // shouldn't be needed, but let's play safe
 		} else {
 			generic = GetStat(IE_HITBONUSRIGHT);
-			attacknum--; // remove 1, since it is for the other hand (otherwise we would never use the max tohit for this hand)
 		}
+		attacknum = 1; // all the attacks are equally good
 	}
 
 	// set up strength/dexterity boni
@@ -7220,13 +7281,9 @@ int Actor::GetToHit(ieDword Flags, const Actor* target)
 	}
 
 	if (target) {
-		// if the target is using a ranged weapon while we're meleeing, we get a +4 bonus
-		if ((Flags & WEAPON_STYLEMASK) != WEAPON_RANGED && target->weaponInfo[usedLeftHand].wflags & WEAPON_RANGED) {
+		if (HasMeleeAdvantage(Flags, target)) {
 			generic += 4;
 		}
-
-		// melee vs. unarmed
-		generic += target->MeleePenalty() - MeleePenalty();
 
 		// add +4 attack bonus vs racial enemies
 		if (GetRangerLevel()) {
@@ -7234,11 +7291,11 @@ int Actor::GetToHit(ieDword Flags, const Actor* target)
 		}
 		generic += fxqueue.BonusAgainstCreature(fx_tohit_vs_creature_ref, target);
 
-		// close-quarter ranged penalties; let's say roughly max 1 foot apart
-		if (third && (Flags & WEAPON_STYLEMASK) == WEAPON_RANGED && WithinPersonalRange(target, this, 2)) {
-			generic -= 4;
-			if (!HasFeat(Feat::PreciseShot)) {
-				generic -= 4;
+		// close-quarter ranged penalties; the originals count the squares of the search map
+		if ((Flags & WEAPON_STYLEMASK) == WEAPON_RANGED) {
+			const unsigned int squares = core->HasFeature(GFFlags::ARMED_MELEE_BONUS) ? 4 : 3; // bg2 or not
+			if (SquaredDistance(SMPos, target->SMPos) <= squares * squares) {
+				generic -= third && HasFeat(Feat::PreciseShot) ? 4 : 8;
 			}
 		}
 	}
@@ -7256,16 +7313,8 @@ int Actor::GetToHit(ieDword Flags, const Actor* target)
 		// but also doesn't count when cascading, so make sure that if
 		// there are more attacks afterwads, they don't have a double step
 		// do we need to limit this more?
-		bool rapid = HasSpellState(SS_RAPIDSHOT);
-		rapid = rapid && (Flags & WEAPON_STYLEMASK) == WEAPON_RANGED;
-		if (rapid) {
-			rapid = attackcount + 1 == attacksperround;
-			// an attack later than the extra one?
-			if (!rapid && attacksperround > 2 && attacknum > 2) {
-				attacknum--;
-			} else if (rapid) {
-				attacknum = 0; // get max to hit
-			}
+		if (attacknum > 1 && HasSpellState(SS_RAPIDSHOT) && (Flags & WEAPON_STYLEMASK) == WEAPON_RANGED) {
+			attacknum--;
 		}
 		return ToHit.GetTotalForAttackNum(attacknum);
 	}
@@ -7464,9 +7513,6 @@ static void ApplyCriticalEffect(Actor* actor, Actor* target, const WeaponInfo& w
 
 void Actor::PerformAttack(ieDword gameTime)
 {
-	static int attackRollDiceSides = gamedata->GetMiscRule("ATTACK_ROLL_DICE_SIDES");
-	static EffectRef fx_puppetmarker_ref = { "PuppetMarker", -1 };
-
 	// don't let imprisoned or otherwise missing actors continue their attack
 	if (Modified[IE_AVATARREMOVAL]) return;
 
@@ -7476,32 +7522,67 @@ void Actor::PerformAttack(ieDword gameTime)
 		game->PartyAttack = true;
 	}
 
-	if (!Timers.roundStart || (gameTime - Timers.roundStart > core->Time.attack_round_size)) { // the original didn't use a normal round
-		// TODO: do we need cleverness for secondround here?
+	//we check lastattack because we will get the same gameTime a few times
+	if (gameTime == Timers.lastAttack) return;
+	// it is reset by the UpdateActorState hack below if the target was out of reach
+	const bool wasAway = Timers.lastAttack == 0;
+
+	roundTime += (gameTime - Timers.roundUpdate) * GetActionSpeed();
+	Timers.roundUpdate = gameTime;
+	if (!Timers.roundStart || roundTime >= 2 * core->Time.attack_round_size) { // the original didn't use a normal round
 		InitRound(gameTime);
+	}
+	Timers.lastAttack = gameTime;
+
+	// melee weapons are also swung just for show
+	const auto isDue = [this](ieWord time) {
+		return time * 2U <= roundTime && time * 2U + GetActionSpeed() > roundTime;
+	};
+	const CombatRound& combatRound = gamedata->GetCombatRound((roundAttacks + 1) / 2, speedFactor, GetStat(IE_ANIMATION_ID));
+	const auto& flourishes = combatRound.flourishes;
+	const bool canFlourish = roundAttacks && !(weaponInfo[0].wflags & WEAPON_RANGED);
+	if (canFlourish && std::any_of(flourishes.begin(), flourishes.end(), isDue)) {
+		SetStance(AttackStance);
+		PlaySwingSound(weaponInfo[0], true);
+	}
+
+	// attacks that were due in the meantime are lost
+	if (wasAway) {
+		swinging = false;
+		while (attackcount && combatRound.attacks[attacksperround - attackcount].roll * 2U < roundTime) {
+			attackcount--;
+		}
 	}
 
 	//only return if we don't have any attacks left this round
-	if (attackcount == 0) {
-		// this is also part of the UpdateActorState hack below. sorry!
-		Timers.lastAttack = gameTime;
-		return;
-	}
+	if (attackcount == 0) return;
 
-	// this check shouldn't be necessary, but it causes a divide-by-zero below,
-	// so i would like it to be clear if it ever happens
-	if (attacksperround == 0) {
-		Log(COMBAT, "Actor", "APR was 0 in PerformAttack!");
-		return;
+	const int left = attackcount - 1;
+	const CombatRound::Attack& attack = combatRound.attacks[attacksperround - attackcount];
+	if (!swinging && roundTime >= attack.swing * 2U) StartSwing();
+	if (roundTime >= attack.roll * 2U) {
+		MakeAttack();
+		// even if it wasn't possible
+		attackcount = left;
+		swinging = false;
 	}
+}
 
-	//don't continue if we can't make the attack yet
-	//we check lastattack because we will get the same gameTime a few times
-	if (Timers.nextAttack > gameTime || gameTime == Timers.lastAttack) {
-		// fuzzie added the following line as part of the UpdateActorState hack below
-		Timers.lastAttack = gameTime;
-		return;
-	}
+void Actor::StartSwing()
+{
+	usedLeftHand = IsOffhandAttack();
+	// anything in the left hand at all?
+	if (usedLeftHand && !weaponInfo[usedLeftHand].extHeader) usedLeftHand = false;
+
+	SetStance(AttackStance);
+	PlaySwingSound(weaponInfo[usedLeftHand]);
+	swinging = true;
+}
+
+void Actor::MakeAttack()
+{
+	static int attackRollDiceSides = gamedata->GetMiscRule("ATTACK_ROLL_DICE_SIDES");
+	static EffectRef fx_puppetmarker_ref = { "PuppetMarker", -1 };
 
 	if (ShouldStopAttack()) {
 		// this should be avoided by the AF_ALIVE check by all the calling actions
@@ -7534,20 +7615,9 @@ void Actor::PerformAttack(ieDword gameTime)
 
 	Log(COMBAT, "Actor", "Performattack for {}, target is: {}", fmt::WideToChar { GetShortName() }, fmt::WideToChar { target->GetShortName() });
 
-	//which hand is used
-	//we do apr - attacksleft so we always use the main hand first
-	// however, in 3ed, only one attack can be made by the offhand
-	if (third) {
-		usedLeftHand = false;
-		// make only the last attack with the offhand (iwd2)
-		if (attackcount == 1 && IsDualWielding()) {
-			usedLeftHand = true;
-		}
-	} else {
-		usedLeftHand = (bool) ((attacksperround - attackcount) & 1);
-	}
-	// anything in the left hand at all?
-	if (usedLeftHand && !weaponInfo[usedLeftHand].extHeader) usedLeftHand = false;
+	// the swing came first, except for cleaves
+	if (!swinging) StartSwing();
+	swinging = false;
 
 	const WeaponInfo& wi = weaponInfo[usedLeftHand];
 	const ITMExtHeader* hittingheader = wi.extHeader;
@@ -7560,38 +7630,13 @@ void Actor::PerformAttack(ieDword gameTime)
 		return;
 	}
 
-	//if this is the first call of the round, we need to update next attack
-	if (Timers.nextAttack == 0) {
-		// initiative calculation (lucky 1d6-1 + item speed + speed stat + constant):
-		// speed contains the bonus from the physical speed stat and the proficiency level
-		int spdfactor = hittingheader->Speed + speed;
-		if (spdfactor < 0) spdfactor = 0;
-		// -3: k/2 in the original, hardcoded to 6; -1 for the difference in rolls - the original rolled 0-5
-		spdfactor = Clamp(spdfactor + LuckyRoll(1, 6, -4, LR_NEGATIVE), 0, 10);
-
-		//(round_size/attacks_per_round)*(initiative) is the first delta
-		Timers.nextAttack = core->Time.attack_round_size * spdfactor / (attacksperround * 10) + gameTime;
-
-		//we can still attack this round if we have a speed factor of 0
-		if (Timers.nextAttack > gameTime) {
-			return;
-		}
-	}
-
 	if (!WithinPersonalRange(this, target, GetWeaponRange(usedLeftHand)) || GetCurrentArea() != target->GetCurrentArea()) {
 		// this is a temporary double-check, remove when bugfixed
 		Log(COMBAT, "Actor", "Attack action didn't bring us close enough!");
 		return;
 	}
 
-	SetStance(AttackStance);
-	PlaySwingSound(wi);
-
-	//figure out the time for our next attack since the old time has the initiative
-	//in it, we only have to add the basic delta
 	attackcount--;
-	Timers.nextAttack += core->Time.round_size / attacksperround;
-	Timers.lastAttack = gameTime;
 
 	if (PCStats) {
 		// wi.item is the ammo for ranged weapons, but we want the launcher
@@ -7611,7 +7656,6 @@ void Actor::PerformAttack(ieDword gameTime)
 	}
 	if (attacksperround) {
 		AppendFormat(buffer, "Left: {} | ", attackcount);
-		AppendFormat(buffer, "Next: {} ", Timers.nextAttack);
 	}
 	if (fxqueue.HasEffectWithParam(fx_puppetmarker_ref, 1) || fxqueue.HasEffectWithParam(fx_puppetmarker_ref, 2)) { // illusions can't hit
 		ResetState();
@@ -7641,22 +7685,15 @@ void Actor::PerformAttack(ieDword gameTime)
 		}
 	}
 
-	// iwd2 rerolls to check for criticals (cf. manual page 45) - the second roll just needs to hit; on miss, it degrades to a normal hit
-	// CriticalBonus is positive, it is added to the minimum roll needed for a critical hit
-	// IE_CRITICALHITBONUS is positive, it is subtracted
-	int roll = LuckyRoll(1, attackRollDiceSides, 0, LR_CRITICAL);
-	int criticalroll = roll + (int) GetStat(IE_CRITICALHITBONUS) + CriticalBonus;
-	if (third) {
-		int ThreatRangeMin = wi.critrange;
-		ThreatRangeMin -= ((int) GetStat(IE_CRITICALHITBONUS));
-		criticalroll = LuckyRoll(1, attackRollDiceSides, 0, LR_CRITICAL);
-		if (criticalroll < ThreatRangeMin || GetStat(IE_SPECFLAGS) & SPECF_CRITIMMUNITY) {
-			// make it an ordinary hit
-			criticalroll = 1;
-		} else {
-			// make sure it will be a critical hit
-			criticalroll = attackRollDiceSides;
-		}
+	// luck helps to hit, but only in the iwds also to score critically
+	int roll = core->Roll(1, attackRollDiceSides, 0);
+	int luck = (signed) GetSafeStat(IE_LUCK);
+	if (core->HasFeature(GFFlags::LIMITED_LUCK)) {
+		luck = Clamp(roll + luck, 1, attackRollDiceSides) - roll;
+	}
+	if (core->HasFeature(GFFlags::IWD_MAP_DIMENSIONS)) {
+		roll += luck;
+		luck = 0;
 	}
 
 	//damage type is?
@@ -7676,19 +7713,28 @@ void Actor::PerformAttack(ieDword gameTime)
 		if (damage <= 0) damage = 1; // bad luck, effects and/or profs on lowlevel chars
 	}
 
-	bool critical = criticalroll >= attackRollDiceSides;
-	bool success = critical;
 	int defense = target->GetDefense(damagetype, wi.wflags, this);
-	int rollMod = ReverseToHit ? defense : tohit;
-	if (!critical) {
-		// autohit immobile enemies (true for atleast stun, sleep, timestop)
-		if (target->Immobile() || (target->GetStat(IE_STATE_ID) & STATE_SLEEP)) {
-			success = true;
-		} else if (roll == 1) {
-			success = false;
-		} else {
-			success = (roll + rollMod) > (ReverseToHit ? tohit : defense);
-		}
+	// the originals add up what the attacker has, also in the feedback; only effects change the THAC0 itself
+	const int thac0 = ToHit.GetBase() + ToHit.GetFxBonus();
+	int bonus = luck + (ReverseToHit ? thac0 - tohit : tohit);
+	int needed = ReverseToHit ? thac0 - defense : defense;
+	// autohit immobile enemies (true for atleast stun, sleep, timestop)
+	const bool helpless = target->Immobile() || (target->GetStat(IE_STATE_ID) & STATE_SLEEP);
+	const auto hits = [=](int die) {
+		return helpless || (die > 1 && die + bonus >= needed);
+	};
+	bool critical;
+	bool success;
+	if (third) {
+		// a roll in the threat range is critical if a second one hits as well (cf. manual page 45), otherwise it is an ordinary hit
+		// IE_CRITICALHITBONUS is positive, it is subtracted
+		success = roll == attackRollDiceSides || hits(roll);
+		critical = success && roll >= wi.critrange - (int) GetStat(IE_CRITICALHITBONUS);
+		critical = critical && !(target->GetStat(IE_SPECFLAGS) & SPECF_CRITIMMUNITY) && hits(LuckyRoll(1, attackRollDiceSides, 0, 0));
+	} else {
+		// CriticalBonus is positive, it is added to the minimum roll needed for a critical hit
+		critical = roll + (int) GetStat(IE_CRITICALHITBONUS) + CriticalBonus >= attackRollDiceSides;
+		success = critical || hits(roll);
 	}
 
 	if (target->GetStat(IE_EXTSTATE_ID) & EXTSTATE_EYE_SWORD) {
@@ -7714,7 +7760,7 @@ void Actor::PerformAttack(ieDword gameTime)
 		} else {
 			hitMiss = core->GetString(HCStrings::Miss);
 		}
-		String rollLog = fmt::format(u"{} {} {} {} = {} : {}", leftRight, roll, (rollMod >= 0) ? u"+" : u"-", std::abs(rollMod), roll + rollMod, hitMiss);
+		String rollLog = fmt::format(u"{} {} {} {} = {} : {}", leftRight, roll, (bonus >= 0) ? u"+" : u"-", std::abs(bonus), roll + bonus, hitMiss);
 		displaymsg->DisplayStringName(std::move(rollLog), GUIColors::WHITE, this);
 	}
 
@@ -8550,18 +8596,21 @@ bool Actor::AdvanceAnimations()
 	const int partCount = anims->GetTotalPartCount();
 	const auto zOrder = anims->GetZOrder(face);
 
+	const float speed = GetActionSpeed() / 2.0F;
 	// display current frames in the right order
 	for (int part = 0; part < partCount; ++part) {
 		int partnum = part;
 		if (zOrder) partnum = zOrder[part];
 		auto anim = stanceAnim->at(partnum);
 		if (anim) {
+			anim->speed = speed;
 			currentStance.anim.emplace_back(anim, anims->GetPartPalette(partnum));
 		}
 
 		if (shadows) {
 			auto shadowAnim = shadows->at(partnum);
 			if (shadowAnim) {
+				shadowAnim->speed = speed;
 				currentStance.shadow.emplace_back(shadowAnim, anims->GetShadowPalette());
 			}
 		}
@@ -9817,7 +9866,9 @@ void Actor::ModifyWeaponDamage(const WeaponInfo& wi, Actor* target, int& damage,
 		}
 	}
 
+	const bool harmful = damage > 0;
 	damage += WeaponDamageBonus(wi);
+	if (harmful && damage < 1) damage = 1; // from a weakling
 
 	if (weaponImmunity) {
 		//'my weapon has no effect'
@@ -12032,52 +12083,6 @@ const std::string& Actor::GetRaceName() const
 	} else {
 		return blank;
 	}
-}
-
-bool Actor::TouchAttack(const Projectile* pro) const
-{
-	if (!(pro->ExtFlags & PEF_TOUCH)) {
-		return false;
-	}
-
-	Actor* caster = core->GetGame()->GetActorByGlobalID(pro->GetCaster());
-	if (!caster) {
-		return false;
-	}
-
-	static int attackRollDiceSides = gamedata->GetMiscRule("ATTACK_ROLL_DICE_SIDES");
-	int roll = caster->LuckyRoll(1, attackRollDiceSides, 0);
-	if (roll == 1) {
-		return false; // critical failure
-	}
-
-	if (!(GetStat(IE_STATE_ID) & STATE_CRIT_PROT)) {
-		if (roll >= attackRollDiceSides - (int) caster->GetStat(IE_CRITICALHITBONUS)) {
-			return true; // critical success
-		}
-	}
-
-	// handle attack type here, weapon depends on it too
-	int attackType = WEAPON_FIST;
-	if (pro->form == ITEM_AT_MELEE) {
-		// unsure if present in the originals
-		// this way spells could simulate proficient melee attacks
-		attackType = WEAPON_MELEE;
-	} else if (pro->form % 2 == 0) {
-		attackType = WEAPON_RANGED;
-	}
-	int toHit = caster->GetToHit(attackType, this);
-	// damage type, should be generic?
-	// ignore the armor bonus
-	int defense = GetDefense(0, WEAPON_BYPASS, caster);
-	bool fail;
-	if (Actor::IsReverseToHit()) {
-		fail = roll + defense < toHit;
-	} else {
-		fail = toHit + roll < defense;
-	}
-
-	return !fail;
 }
 
 uint8_t Actor::getSizeCategory() const

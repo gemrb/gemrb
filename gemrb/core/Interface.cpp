@@ -1440,6 +1440,7 @@ static const EnumArray<GFFlags, StringView> game_flags {
 	"BreakableWeapons", // GFFlags::BREAKABLE_WEAPONS
 	"3EdRules", // GFFlags::3ED_RULES
 	"LevelslotPerClass", // GFFlags::LEVELSLOT_PER_CLASS
+	"LimitedLuck", // GFFlags::LIMITED_LUCK
 	"SelectiveMagicRes", // GFFlags::SELECTIVE_MAGIC_RES
 	"HasHideInShadows", // GFFlags::HAS_HIDE_IN_SHADOWS
 	"AreaVisitedVar", // GFFlags::AREA_VISITED_VAR
@@ -1461,6 +1462,7 @@ static const EnumArray<GFFlags, StringView> game_flags {
 	"EnhancedCastingSounds", // GFFlags::CASTING_SOUNDS2
 	"ForceAreaScript", // GFFlags::FORCE_AREA_SCRIPT
 	"AreaOverride", // GFFlags::AREA_OVERRIDE
+	"ArmedMeleeBonus", // GFFlags::ARMED_MELEE_BONUS
 	"NoNewVariables", // GFFlags::NO_NEW_VARIABLES
 	"HasSoundsIni", // GFFlags::SOUNDS_INI
 	"HasNoNPCFlag", // GFFlags::USEPOINT_400
@@ -1470,6 +1472,7 @@ static const EnumArray<GFFlags, StringView> game_flags {
 	"StartActive", // GFFlags::START_ACTIVE
 	"HasInfopointDialogs", // GFFlags::INFOPOINT_DIALOGS
 	"ImplicitAreaAnimBackground", // GFFlags::IMPLICIT_AREAANIM_BACKGROUND
+	"HasteDoublesAPR", // GFFlags::HASTE_DOUBLES_APR
 	"HealOn100Plus", // GFFlags::HEAL_ON_100PLUS
 	"InPartyAllowsDead", // GFFlags::IN_PARTY_ALLOWS_DEAD
 	"ZeroTimerIsValid", // GFFlags::ZERO_TIMER_IS_VALID

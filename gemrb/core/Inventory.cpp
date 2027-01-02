@@ -1503,6 +1503,7 @@ void Inventory::CacheWeaponInfo(bool leftOrRight) const
 		}
 		wi.itemtype = launcherItem->ItemType;
 		wi.prof = launcherItem->WeaProf;
+		wi.oldProf = launcherItem->OldWeaProf;
 		// the magic of the bow and the arrow do not add up
 		wi.enchantment = std::max(item->Enchantment, launcherItem->Enchantment);
 		if (launcherHeader->RechargeFlags & IE_ITEM_KEEN) {
@@ -1519,6 +1520,7 @@ void Inventory::CacheWeaponInfo(bool leftOrRight) const
 		wi.enchantment = item->Enchantment;
 		wi.itemtype = item->ItemType;
 		wi.prof = item->WeaProf;
+		wi.oldProf = item->OldWeaProf;
 		wi.launcherDmgBonus = 0;
 		wi.launcherTHAC0Bonus = 0;
 
