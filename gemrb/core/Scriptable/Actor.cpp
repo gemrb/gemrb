@@ -3344,7 +3344,7 @@ bool Actor::GetSavingThrow(ieDword type, int modifier, const Effect* fx)
 	const Effect* sfx = fxqueue.HasEffect(fx_save_vs_school_bonus_ref);
 
 	if (!third) {
-		ret += modifier + GetStat(IE_LUCK);
+		ret += modifier; // luck doesn't matter here
 
 		// also take any "vs school" bonus into account
 		if (fx && sfx) {
@@ -3375,8 +3375,7 @@ bool Actor::GetSavingThrow(ieDword type, int modifier, const Effect* fx)
 	int roll = ret;
 	// NOTE: we use GetStat, assuming the stat save bonus can never be negated like some others
 	int save = GetStat(savingThrows[type]);
-	// intentionally not adding luck, which seems to have been handled separately
-	// eg. 11hfamlk.itm uses an extra opcode for the saving throw bonus
+	// luck doesn't matter here either, eg. 11hfamlk.itm uses an extra opcode for the saving throw bonus
 	ret = roll + save + modifier;
 	assert(fx);
 	int spellLevel = fx->SpellLevel;
