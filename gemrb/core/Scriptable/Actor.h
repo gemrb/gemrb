@@ -766,7 +766,7 @@ public:
 	/* check and perform a cleave movement */
 	void CheckCleave();
 	/* deals damage to this actor */
-	int Damage(int damage, int damagetype, Scriptable* hitter, int modtype = MOD_ADDITIVE, int critical = 0, int saveflags = 0, int specialFlags = 0);
+	int Damage(int damage, int damagetype, Scriptable* hitter, int modtype = MOD_ADDITIVE, int critical = 0, int saveflags = 0, int specialFlags = 0, bool weaponHit = false);
 	/* displays the damage taken and other details (depends on the game type) */
 	void DisplayCombatFeedback(unsigned int damage, int resisted, int damagetype, const Scriptable* hitter);
 	/* play a random footstep sound */
@@ -863,7 +863,7 @@ public:
 	/* handles critical, backstab, etc. damage modifications */
 	void ModifyWeaponDamage(const WeaponInfo& wi, Actor* target, int& damage, bool& critical);
 	/* adjusts damage dealt to this actor, handles mirror images  */
-	void ModifyDamage(Scriptable* hitter, int& damage, int& resisted, int damagetype);
+	void ModifyDamage(Scriptable* hitter, int& damage, int& resisted, int damagetype, bool weaponHit);
 	/* returns the hp adjustment based on constitution */
 	int GetHpAdjustment(int multiplier, bool modified = true) const;
 	/* does all the housekeeping after loading the actor from file */

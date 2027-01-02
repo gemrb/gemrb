@@ -662,9 +662,19 @@ int EffectQueue::AddEffect(std::unique_ptr<Effect> fx, Scriptable* self, Actor* 
 //will get copied (hence the fxqueue.AddEffect call)
 //if this returns FX_NOT_APPLIED, then the whole stack was resisted
 //or expired
+// all the effects of a spell share the same magic resistance roll, so report the result only once
+struct ResistanceFeedback {
+	bool batched = false; // are we adding a whole set of effects?
+	bool shown = false; // was the current set already reported as resisted?
+};
+static ResistanceFeedback resistanceFeedback;
+
 int EffectQueue::AddAllEffects(Actor* target, const Point& destination)
 {
 	int res = FX_NOT_APPLIED;
+	// effects can apply further sets of effects, so restore the outer state when done
+	const ResistanceFeedback oldFeedback = resistanceFeedback;
+	resistanceFeedback = { true, false };
 	// pre-roll dice for fx needing them and stow them in the effect
 	ieDword randomValue = core->Roll(1, 100, -1);
 
@@ -691,6 +701,7 @@ int EffectQueue::AddAllEffects(Actor* target, const Point& destination)
 			res = FX_APPLIED;
 		}
 	}
+	resistanceFeedback = oldFeedback;
 	return res;
 }
 
@@ -994,7 +1005,11 @@ static inline int CheckMagicResistance(const Actor* actor, const Effect* fx, con
 	}
 	if (resisted) {
 		// we take care of irresistible spells a few checks above, so selective mr has no impact here anymore
-		displaymsg->DisplayConstantStringName(HCStrings::MagicResisted, GUIColors::WHITE, actor);
+		// iwd2 rolls for each effect separately
+		if (!resistanceFeedback.shown || globals.iwd2fx) {
+			displaymsg->DisplayConstantStringName(HCStrings::MagicResisted, GUIColors::WHITE, actor);
+			resistanceFeedback.shown = resistanceFeedback.batched;
+		}
 		Log(MESSAGE, "EffectQueue", "{} resisted effect: {}", fmt::WideToChar { actor->GetName() }, globals.Opcodes[fx->Opcode].Name);
 		return FX_NOT_APPLIED;
 	}

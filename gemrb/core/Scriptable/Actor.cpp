@@ -88,6 +88,7 @@ static std::map<unsigned int, int> favoredMap;
 static std::map<unsigned int, std::string> raceID2Name;
 // letters for char sound resolution bg1/bg2
 static EnumArray<Verbal, char> csound { '\0' };
+static bool letteredSoundSets = false; // does csound have any entries
 
 //verbal constant specific data
 static EnumArray<Verbal> VCMap;
@@ -1114,8 +1115,12 @@ static const ieDword fullwhite[7] = { ICE_GRADIENT, ICE_GRADIENT, ICE_GRADIENT, 
 static const ieDword fullChunk[7] = { CHUNK_GRADIENT, CHUNK_GRADIENT, CHUNK_GRADIENT, CHUNK_GRADIENT, CHUNK_GRADIENT, CHUNK_GRADIENT, CHUNK_GRADIENT };
 static const ieDword fullstone[7] = { STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT, STONE_GRADIENT };
 
-static void pcf_state(Actor* actor, ieDword /*oldValue*/, ieDword State)
+static void pcf_state(Actor* actor, ieDword oldValue, ieDword State)
 {
+	// panic and berserking change the circle color, so restore it when they expire
+	if ((oldValue ^ State) & (STATE_PANIC | STATE_BERSERK)) {
+		actor->SetCircleSize();
+	}
 	if (actor->InParty) core->SetEventFlag(EF_PORTRAIT);
 	if (State & STATE_PETRIFIED) {
 		actor->SetLockedPalette(fullstone);
@@ -1873,9 +1878,11 @@ static void InitActorTables()
 					//I have no idea what this ! mean
 					case '!':
 						csound[i] = suffix[1];
+						letteredSoundSets = true;
 						break;
 					default:
 						csound[i] = suffix[0];
+						letteredSoundSets = true;
 						break;
 				}
 			}
@@ -4376,7 +4383,7 @@ static bool CanGetChunked(const Actor* actor)
 }
 
 //returns actual damage
-int Actor::Damage(int damage, int damagetype, Scriptable* hitter, int modtype, int critical, int saveflags, int specialFlags)
+int Actor::Damage(int damage, int damagetype, Scriptable* hitter, int modtype, int critical, int saveflags, int specialFlags, bool weaponHit)
 {
 	//won't get any more hurt
 	if (InternalFlags & IF_REALLYDIED) {
@@ -4485,7 +4492,7 @@ int Actor::Damage(int damage, int damagetype, Scriptable* hitter, int modtype, i
 
 	int resisted = 0;
 	if (damage) {
-		ModifyDamage(hitter, damage, resisted, damagetype);
+		ModifyDamage(hitter, damage, resisted, damagetype, weaponHit);
 	}
 
 	if (!(specialFlags & DamageFlags::NoFeedback)) {
@@ -7837,7 +7844,7 @@ int Actor::GetDamageReduction(int resist_stat, ieDword weaponEnchantment) const
 }
 
 /*Always call this on the suffering actor */
-void Actor::ModifyDamage(Scriptable* hitter, int& damage, int& resisted, int damagetype)
+void Actor::ModifyDamage(Scriptable* hitter, int& damage, int& resisted, int damagetype, bool weaponHit)
 {
 	static EffectRef fx_stoneskin_ref = { "StoneSkinModifier", -1 };
 	static EffectRef fx_stoneskin2_ref = { "StoneSkin2Modifier", -1 };
@@ -7918,8 +7925,9 @@ void Actor::ModifyDamage(Scriptable* hitter, int& damage, int& resisted, int dam
 		resisted = HandleDamageTypeMods(damagetype, attacker, damage, weaponEnchantment);
 	}
 
+	// only complain about the weapon itself, not any extra on-hit damage (eg. flail of ages) or spells
 	// don't complain when sarevok is 100% resistant in the cutscene that grants you the slayer form
-	if (damage <= 0 && !core->InCutSceneMode()) {
+	if (weaponHit && damage <= 0 && !core->InCutSceneMode()) {
 		if (attacker && attacker->InParty) {
 			if (core->HasFeedback(FT_COMBAT)) {
 				attacker->DisplayStringOrVerbalConstant(HCStrings::WeaponIneffective, Verbal::WeaponIneffective);
@@ -9211,6 +9219,11 @@ void Actor::GetVerbalConstantSound(ResRef& Sound, Verbal index, bool resolved) c
 			return;
 		} else if (csound[idx]) {
 			Sound.Format("{}{}", PCStats->SoundSet, csound[idx]);
+			return;
+		} else if (letteredSoundSets) {
+			// no such sound; the numbered name below could get truncated to a different one
+			// eg. male005 + 14 (attack) -> male0051 (critical miss)
+			Sound.Reset();
 			return;
 		}
 

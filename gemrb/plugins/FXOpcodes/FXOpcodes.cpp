@@ -1415,7 +1415,8 @@ int fx_damage(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 		return FX_NOT_APPLIED;
 	}
 
-	target->Damage(fx->Parameter1, damagetype, caster, modtype, fx->IsVariable, fx->SavingThrowType, fx->IsVariable);
+	// Parameter3 is only set for the main damage of weapon attacks
+	target->Damage(fx->Parameter1, damagetype, caster, modtype, fx->IsVariable, fx->SavingThrowType, fx->IsVariable, fx->Parameter3 != 0);
 	//this effect doesn't stick
 	return FX_NOT_APPLIED;
 }
