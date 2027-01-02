@@ -151,6 +151,8 @@ enum EffectFlags {
 	EFFECT_PRESET_TARGET = 16,
 	EFFECT_SPECIAL_UNDO = 32,
 	EFFECT_TAMING = 64,
+	EFFECT_LUCK_LOWERS = 128, // each die is lowered by the luck of the target (damage)
+	EFFECT_LUCK_RAISES = 256, // each die is raised by the luck of the target (healing)
 };
 
 // unusual SpellProt types which need hacking (fake stats)
@@ -289,6 +291,9 @@ public:
 	void RemoveAllEffectsWithParamAndResource(EffectRef& effectReference, ieDword param2, const ResRef& resource);
 	void RemoveLevelEffects(ieDword level, ieDword flags, ieDword match, const Scriptable* target);
 	static bool RollDispelChance(ieDword casterLevel, ieDword level);
+	// rolls the dice of an effect; the luck of the target lowers each die of damage and raises each die of healing
+	static int RollDamage(const Effect* fx, const Actor* target, int adjustment = 0);
+	static int RollHealing(const Effect* fx, const Actor* target, int adjustment = 0);
 	void DispelEffects(const Effect* dispeller, ieDword level);
 
 	/* returns next saved effect, increases index */
@@ -329,7 +334,7 @@ public:
 	bool DecreaseParam1OfEffect(EffectRef& effectReference, ieDword amount);
 	int DecreaseParam3OfEffect(EffectRef& effectReference, ieDword amount, ieDword param2);
 	int BonusForParam2(EffectRef& effectReference, ieDword param2) const;
-	int MaxParam1(EffectRef& effectReference, bool positive) const;
+	int MaxParam1(EffectRef& effectReference, bool positive, int param2 = -1) const;
 	bool HasAnyDispellableEffect() const;
 	//getting summarised effects
 	int BonusAgainstCreature(EffectRef& effectReference, const Actor* actor) const;
@@ -376,7 +381,7 @@ private:
 	bool DecreaseParam1OfEffect(ieDword opcode, ieDword amount);
 	int DecreaseParam3OfEffect(ieDword opcode, ieDword amount, ieDword param2);
 	int BonusForParam2(ieDword opcode, ieDword param2) const;
-	int MaxParam1(ieDword opcode, bool positive) const;
+	int MaxParam1(ieDword opcode, bool positive, int param2 = -1) const;
 	int BonusAgainstCreature(ieDword opcode, const Actor* actor) const;
 	bool WeaponImmunity(ieDword opcode, int enchantment, ieDword weapontype) const;
 	void RemoveBonusMemorizations(const Effect& fx);

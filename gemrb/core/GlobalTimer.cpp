@@ -154,7 +154,7 @@ bool GlobalTimer::Update()
 	}
 
 	// don't update scripts if we're fading in or out or shaking the screen
-	if (IsFading() || shakeCounter) {
+	if ((IsFading() && fadePauses) || shakeCounter) {
 		if (!fadeToCounter) map->UpdateFog(); // needed eg. when meeting Yoshimo for the first time
 		if (shakeCounter) map->UpdateProjectiles(); // needed when Lothar is destroying the wall
 		if (thisTime) {
@@ -235,8 +235,9 @@ void GlobalTimer::DoFadeStep(ieDword count)
 	}
 }
 
-void GlobalTimer::SetFadeToColor(tick_t Count, unsigned short factor)
+void GlobalTimer::SetFadeToColor(tick_t Count, unsigned short factor, bool pause)
 {
+	fadePauses = pause;
 	// oddly, if a 0 is passed, the last used duration is used (first time the engine default)
 	if (Count) {
 		lastFadeDuration = Count;
@@ -252,8 +253,9 @@ void GlobalTimer::SetFadeToColor(tick_t Count, unsigned short factor)
 	fadeToFactor = factor;
 }
 
-void GlobalTimer::SetFadeFromColor(tick_t Count, unsigned short factor)
+void GlobalTimer::SetFadeFromColor(tick_t Count, unsigned short factor, bool pause)
 {
+	fadePauses = pause;
 	if (Count) {
 		lastFadeDuration = Count;
 	} else {

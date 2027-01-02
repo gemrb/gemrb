@@ -75,6 +75,7 @@ enum class GFFlags : uint32_t {
 	BREAKABLE_WEAPONS, //only bg1
 	RULES_3ED, //iwd2
 	LEVELSLOT_PER_CLASS, //iwd2
+	LIMITED_LUCK, // all but bg1 and pst
 	SELECTIVE_MAGIC_RES, //bg2, iwd2, (how)
 	HAS_HIDE_IN_SHADOWS, // bg2, iwd2
 	AREA_VISITED_VAR, //iwd, iwd2
@@ -96,6 +97,7 @@ enum class GFFlags : uint32_t {
 	CASTING_SOUNDS2, //bg2
 	FORCE_AREA_SCRIPT, //how and iwd2 (maybe iwd1)
 	AREA_OVERRIDE, //pst maze and other hardcode
+	ARMED_MELEE_BONUS, // bg2
 	NO_NEW_VARIABLES, //pst
 	SOUNDS_INI, //iwd/how/iwd2
 	USEPOINT_400, //all except pst and iwd2
@@ -105,6 +107,7 @@ enum class GFFlags : uint32_t {
 	START_ACTIVE, //bg1
 	INFOPOINT_DIALOGS, //pst, but only bg1 has garbage there
 	IMPLICIT_AREAANIM_BACKGROUND, //idw,how,iwd2
+	HASTE_DOUBLES_APR, // bg1, iwd1
 	HEAL_ON_100PLUS, //bg1, bg2, pst
 	IN_PARTY_ALLOWS_DEAD, //all except bg2
 	ZERO_TIMER_IS_VALID, // how, not bg2, other unknown

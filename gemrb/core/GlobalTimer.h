@@ -23,6 +23,7 @@ private:
 	tick_t fadeFromMax = 0;
 	unsigned short fadeToFactor = 1; // divisor to limit maximum target opacity by
 	unsigned short fadeFromFactor = 1; // divisor to limit starting opacity by
+	bool fadePauses = true; // does the game wait until the fade is over?
 	int shakeCounter = 0;
 	Point shakeVec;
 
@@ -48,8 +49,8 @@ public:
 	bool ViewportIsMoving() const;
 	void DoStep(int count);
 	void SetMoveViewPort(Point p, int spd, bool center);
-	void SetFadeToColor(tick_t Count, unsigned short factor = 1);
-	void SetFadeFromColor(tick_t Count, unsigned short factor = 1);
+	void SetFadeToColor(tick_t Count, unsigned short factor = 1, bool pause = true);
+	void SetFadeFromColor(tick_t Count, unsigned short factor = 1, bool pause = true);
 	void SetScreenShake(const Point&, int Count);
 };
 

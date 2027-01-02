@@ -164,10 +164,10 @@ static EffectDesc effectnames[] = {
 	EffectDesc("DrawUponHolyMight", fx_draw_upon_holy_might, 0, -1), //84 (iwd2)
 	EffectDesc("IronSkins", fx_ironskins, 0, -1), //da (iwd2)
 	EffectDesc("Color:FadeRGB", fx_fade_rgb, 0, -1), //e8
-	EffectDesc("ColdDamage", fx_cold_damage, EFFECT_DICED, -1), //ea
+	EffectDesc("ColdDamage", fx_cold_damage, EFFECT_DICED | EFFECT_LUCK_LOWERS, -1), //ea
 	EffectDesc("ChillTouch", fx_chill_touch, 0, -1), //ec (how)
 	EffectDesc("ChillTouchPanic", fx_chill_touch_panic, 0, -1), //ec (iwd2)
-	EffectDesc("CrushingDamage", fx_crushing_damage, EFFECT_DICED, -1), //ed
+	EffectDesc("CrushingDamage", fx_crushing_damage, EFFECT_DICED | EFFECT_LUCK_LOWERS, -1), //ed
 	EffectDesc("IWDMonsterSummoning", fx_iwd_monster_summoning, EFFECT_DICED | EFFECT_NO_ACTOR, -1), //f0
 	EffectDesc("VampiricTouch", fx_vampiric_touch, EFFECT_DICED, -1), //f1
 	EffectDesc("Overlay2", fx_overlay_iwd, 0, -1), //f2
@@ -175,13 +175,13 @@ static EffectDesc effectnames[] = {
 	EffectDesc("Prayer2", fx_prayer, 0, -1), //f4
 	EffectDesc("Curse2", fx_curse, 0, -1), //f5
 	EffectDesc("SummonMonster2", fx_summon_monster2, EFFECT_NO_ACTOR, -1), //f6
-	EffectDesc("BurningBlood", fx_burning_blood, EFFECT_DICED, -1), //f7
+	EffectDesc("BurningBlood", fx_burning_blood, EFFECT_DICED | EFFECT_LUCK_LOWERS, -1), //f7
 	EffectDesc("BurningBlood2", fx_burning_blood2, EFFECT_NO_LEVEL_CHECK, -1), //f7
 	EffectDesc("SummonShadowMonster", fx_summon_shadow_monster, EFFECT_NO_ACTOR, -1), //f8
 	EffectDesc("Recitation", fx_recitation, 0, -1), //f9
 	EffectDesc("RecitationBad", fx_recitation_bad, 0, -1), //fa
 	EffectDesc("LichTouch", fx_lich_touch, EFFECT_NO_LEVEL_CHECK, -1), //fb
-	EffectDesc("BlindingOrb", fx_blinding_orb, EFFECT_DICED, -1), //fc
+	EffectDesc("BlindingOrb", fx_blinding_orb, EFFECT_DICED | EFFECT_LUCK_LOWERS, -1), //fc
 	EffectDesc("RemoveEffects", fx_remove_effects, 0, -1), //fe
 	EffectDesc("SalamanderAura", fx_salamander_aura, 0, -1), //ff
 	EffectDesc("UmberHulkGaze", fx_umberhulk_gaze, 0, -1), //100
@@ -204,7 +204,7 @@ static EffectDesc effectnames[] = {
 	EffectDesc("ShroudOfFlame2", fx_shroud_of_flame2, 0, -1), //116
 	EffectDesc("AnimalRage", fx_animal_rage, 0, -1), //117 - berserk?
 	EffectDesc("TurnUndead2", fx_turn_undead2, 0, -1), //118 iwd2
-	EffectDesc("VitriolicSphere", fx_vitriolic_sphere, EFFECT_DICED, -1), //119
+	EffectDesc("VitriolicSphere", fx_vitriolic_sphere, EFFECT_NO_LEVEL_CHECK, -1), //119
 	EffectDesc("SuppressHP", fx_suppress_hp, 0, -1), //11a -- some stat???
 	EffectDesc("MaceOfDisruption", fx_mace_of_disruption, 0, -1), //11c
 	EffectDesc("CutScene", fx_cutscene, EFFECT_NO_ACTOR, -1), //121
@@ -727,7 +727,7 @@ static int fx_burning_blood2(Scriptable* Owner, Actor* target, Effect* fx)
 	}
 
 	//this effect doesn't use Parameter1 to modify damage, it is a counter instead
-	target->Damage(DICE_ROLL(0), damage, Owner, MOD_ADDITIVE, fx->IsVariable, fx->SavingThrowType);
+	target->Damage(EffectQueue::RollDamage(fx, target), damage, Owner, MOD_ADDITIVE, fx->IsVariable, fx->SavingThrowType);
 	STAT_SET(IE_CHECKFORBERSERK, 1);
 	return FX_APPLIED;
 }
@@ -1708,17 +1708,35 @@ static int fx_turn_undead3(Scriptable* /*Owner*/, Actor* target, Effect* /*fx*/)
 static int fx_vitriolic_sphere(Scriptable* Owner, Actor* target, Effect* fx)
 {
 	// print("fx_vitriolic_sphere(%2d): Damage %d", fx->Opcode, fx->Parameter1);
-	//timing
-	if (core->GetGame()->GameTime % 6) {
+	// Parameter4 is the time of the next strike
+	ieDword time = core->GetGame()->GameTime;
+	if (time < fx->Parameter4) {
 		return FX_APPLIED;
 	}
-	target->Damage(fx->Parameter1, DAMAGE_ACID, Owner, MOD_ADDITIVE, fx->IsVariable, fx->SavingThrowType);
-	fx->DiceThrown -= 2;
-	if ((signed) fx->DiceThrown < 1) {
+	const bool third = core->HasFeature(GFFlags::RULES_3ED);
+	// the second strike of iwd comes a bit sooner
+	fx->Parameter4 = time + (fx->Parameter4 || third ? 120 : 110);
+
+	const auto strike = [&](int dice, int divisor) {
+		int damage = target->LuckyRoll(dice, fx->DiceSides, 0, LR_NEGATIVE) / divisor;
+		target->Damage(damage, DAMAGE_ACID, Owner, MOD_ADDITIVE, fx->IsVariable, fx->SavingThrowType);
+	};
+
+	// it goes on, two dice weaker each time, until a saving throw succeeds
+	int dice = int(fx->DiceThrown);
+	bool saved;
+	if (third) {
+		saved = target->GetSavingThrow(4, 0, fx); // reflex
+		strike(dice, saved ? 2 : 1);
+	} else {
+		saved = target->GetSavingThrow(0, 0, fx); // spell
+		strike((dice + 1) / 2, 1);
+		if (!saved) strike(std::max(1, dice / 2), 1);
+	}
+	if (saved || dice <= 2) {
 		return FX_NOT_APPLIED;
 	}
-	//also damage people nearby?
-	ApplyDamageNearby(Owner, target, fx, DAMAGE_ACID);
+	fx->DiceThrown = dice - 2;
 	return FX_APPLIED;
 }
 
@@ -2944,12 +2962,10 @@ static int fx_cleave(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 		int weaponRange = target->GetWeaponRange(target->usedLeftHand);
 		if (enemy && WithinPersonalRange(enemy, target, weaponRange)) {
 			target->attackcount = fx->Parameter1;
-			target->Timers.lastAttack = 0;
-			target->Timers.nextAttack = core->GetGame()->GameTime;
 			target->FaceTarget(enemy);
 			target->objects.LastTarget = target->objects.LastSeen;
 			target->objects.LastTargetPersistent = target->objects.LastSeen;
-			target->PerformAttack(core->GetGame()->GameTime);
+			target->MakeAttack();
 
 			// ~Cleave feat adds another level %d attack.~
 			// uses the max tohit bonus (tested), but game always displayed "level 1"
@@ -3088,7 +3104,7 @@ static int fx_call_lightning(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 	fx->Parameter1--;
 
 	//calculate victim (an opponent of target)
-	Actor* victim = map->GetRandomEnemySeen(target);
+	Actor* victim = map->GetEnemyForLightning(target);
 	if (!victim) {
 		displaymsg->DisplayConstantStringName(HCStrings::LightningDissipate, GUIColors::WHITE, target);
 		return ret;

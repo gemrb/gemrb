@@ -503,8 +503,8 @@ static EffectDesc effectnames[] = {
 	EffectDesc("Cure:Silence", fx_cure_silenced_state, 0, -1),
 	EffectDesc("Cure:Sleep", fx_cure_sleep_state, 0, -1),
 	EffectDesc("Cure:Stun", fx_cure_stun_state, 0, -1),
-	EffectDesc("CurrentHPModifier", fx_current_hp_modifier, EFFECT_DICED, -1),
-	EffectDesc("Damage", fx_damage, EFFECT_DICED, -1),
+	EffectDesc("CurrentHPModifier", fx_current_hp_modifier, EFFECT_DICED | EFFECT_LUCK_RAISES, -1),
+	EffectDesc("Damage", fx_damage, EFFECT_DICED | EFFECT_LUCK_LOWERS, -1),
 	EffectDesc("DamageAnimation", fx_damage_animation, 0, -1),
 	EffectDesc("DamageBonusModifier", fx_damage_bonus_modifier, 0, -1),
 	EffectDesc("DamageBonusModifier2", fx_damage_bonus_modifier2, 0, -1), // 49 (iwd, ee)
@@ -592,7 +592,7 @@ static EffectDesc effectnames[] = {
 	EffectDesc("MagicResistanceModifier", fx_magic_resistance_modifier, 0, -1),
 	EffectDesc("MakeUnselectable", fx_crash, 0, -1),
 	EffectDesc("MassRaiseDead", fx_mass_raise_dead, EFFECT_NO_ACTOR, -1),
-	EffectDesc("MaximumHPModifier", fx_maximum_hp_modifier, EFFECT_DICED | EFFECT_SPECIAL_UNDO, -1),
+	EffectDesc("MaximumHPModifier", fx_maximum_hp_modifier, EFFECT_DICED | EFFECT_LUCK_RAISES | EFFECT_SPECIAL_UNDO, -1),
 	EffectDesc("Maze", fx_maze, 0, -1),
 	EffectDesc("MeleeDamageModifier", fx_melee_damage_modifier, 0, -1),
 	EffectDesc("MeleeHitModifier", fx_melee_to_hit_modifier, 0, -1),
@@ -2215,6 +2215,24 @@ int fx_set_silenced_state(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 	return FX_PERMANENT;
 }
 
+// pst: a purple glow and some letters above the head
+static void ShowSleep(Actor* target)
+{
+	static const ResRef letters = "I001ZZZZ";
+	if (!target->HasVVCCell(letters)) {
+		auto sca = gamedata->GetScriptedAnimation(letters, false);
+		if (!sca) return;
+		sca->SetBlend();
+		sca->SetEffectOwned(true);
+		target->AddVVCell(std::move(sca));
+	}
+	auto range = target->GetVVCCells(letters);
+	for (; range.first != range.second; ++range.first) {
+		range.first->second->active = true;
+	}
+	target->SetColorMod(0xff, RGBModifier::ADD, -1, Color(50, 0, 50, 0));
+}
+
 // 0x27 State:Helpless, State:Sleep
 // this effect sets both bits, but 'awaken' only removes the sleep bit
 int fx_set_unconscious_state(Scriptable* Owner, Actor* target, Effect* fx)
@@ -2229,7 +2247,10 @@ int fx_set_unconscious_state(Scriptable* Owner, Actor* target, Effect* fx)
 		return FX_NOT_APPLIED;
 	}
 
-	if (fx->FirstApply) {
+	if (core->HasFeature(GFFlags::PST_STATE_FLAGS)) {
+		// they stay on their feet, permanent sleep isn't shown at all
+		if (fx->TimingMode != FX_DURATION_INSTANT_PERMANENT) ShowSleep(target);
+	} else if (fx->FirstApply) {
 		target->ApplyEffectCopy(fx, fx_animation_stance_ref, Owner, 0, IE_ANI_SLEEP);
 		auto standUp = EffectQueue::CreateEffect(fx_animation_stance_ref, 0, IE_ANI_GET_UP, FX_DURATION_DELAY_LIMITED);
 		standUp->Duration = (fx->Duration - core->GetGame()->GameTime) / core->Time.defaultTicksPerSec;
@@ -2277,8 +2298,7 @@ int fx_set_slowed_state(Scriptable* /*Owner*/, Actor* target, Effect* /*fx*/)
 	} else {
 		STATE_SET(STATE_SLOWED);
 		target->AddPortraitIcon(PI::SLOWED);
-		// halve apr and speed
-		STAT_MUL(IE_NUMBEROFATTACKS, 50);
+		// halve the speed; Actor::GetNumberOfAttacks does it with the apr
 		if (core->HasFeature(GFFlags::RULES_3ED)) target->NewStat(IE_MOVEMENTRATE, 50, MOD_PERCENT);
 		STAT_SUB(IE_MENTALSPEED, 2);
 	}
@@ -8534,7 +8554,7 @@ int fx_static_charge(Scriptable* Owner, Actor* target, Effect* fx)
 	// this effect is targeted on the caster, so we need to manually find a damage target
 	const Map* map = target->GetCurrentArea();
 	if (!map) return FX_APPLIED;
-	Actor* victim = map->GetRandomEnemySeen(target);
+	Actor* victim = map->GetEnemyForLightning(target);
 	if (!victim) {
 		displaymsg->DisplayConstantStringName(HCStrings::StaticDissipate, GUIColors::WHITE, target);
 		return FX_APPLIED;
@@ -8556,8 +8576,13 @@ int fx_static_charge(Scriptable* Owner, Actor* target, Effect* fx)
 		return ret;
 	}
 
-	// how style
-	victim->Damage(DICE_ROLL(0), DAMAGE_ELECTRICITY, Owner, MOD_ADDITIVE, fx->SavingThrowType);
+	// how style: half of the dice, and the other half if the saving throw (with a bonus of 2) fails
+	const auto strike = [&](int dice) {
+		victim->Damage(victim->LuckyRoll(dice, fx->DiceSides, 0, LR_NEGATIVE), DAMAGE_ELECTRICITY, Owner, MOD_ADDITIVE, 0, fx->SavingThrowType);
+	};
+	const int dice = int(fx->DiceThrown);
+	strike((dice + 1) / 2);
+	if (!victim->GetSavingThrow(0, 2, fx) && dice > 1) strike(dice / 2);
 	return ret;
 }
 

@@ -87,12 +87,13 @@ enum class ProjectileState {
 #define PEF_WANDERING 0x200000 //random movement (no real path)
 #define PEF_CYCLE     0x400000 //random cycle
 #define PEF_RGB       0x800000 //rgb pulse on hit
-#define PEF_TOUCH     0x1000000 //successful to hit roll needed
+// 0x1000000 is unused
 #define PEF_NOTIDS    0x2000000 //negate IDS check
 #define PEF_NOTIDS2   0x4000000 //negate secondary IDS check
 #define PEF_BOTH      0x8000000 //both IDS check must succeed
 #define PEF_DELAY     0x10000000 //delay payload until travel projectile cycle ends
 #define PEF_LIMITPATH 0x20000000 //PEF_CONTINUE projectiles end at the target (lance of disruption)
+#define PEF_STILL     0x40000000 //everybody stands still from its launch until a second after the last explosion (blade storm)
 
 //projectile area flags
 #define PAF_VISIBLE    1 //the travel projectile is visible until explosion; CPROJECTILEAREAFILEFORMAT_FLAGS_CENTERBAM
@@ -159,6 +160,11 @@ enum class ProjectileState {
 #define APF_SLOW 1048576
 // just a few filler pieces, each starts again at another place when its animation is over (example: iwd ice storm)
 #define APF_WANDER 2097152
+// each explosion is a ring of SpreadCount pieces that stay where they are (example: pst blade storm)
+// tileCoord.x is the radius of the first ring, tileCoord.y the distance to the next one
+// the first SpreadExtra explosions and the last one have no ring, the center animation is played with the first and the last one
+// without pieces it's only a delayed strike (example: pst blacksphere, SpreadOpacity belongs to the center animation then)
+#define APF_RINGS 4194304
 
 struct ConeShape {
 	int minDeg = 0;
@@ -224,7 +230,7 @@ struct ProjectileExtension {
 	Point tileCoord;
 	ieByte SpreadOpacity; // 0: blended
 	ieByte SpreadCount; // how many pieces wander about at once (APF_WANDER), 0: 6 to 16
-	ieByte SpreadExtra; // and up to this many more by chance
+	ieByte SpreadExtra; // and up to this many more by chance (see also APF_RINGS)
 	Gem_Polygon wall;
 };
 
@@ -260,6 +266,7 @@ public:
 	ResRef failureSpell;
 	ResRef successSpell;
 	ieWord StayTime = 0; // for how many ticks an animation with a beginning, a repeating middle and an end is there
+	ieWord THAC0 = 0; // if set, everybody has to be hit by an attack roll first
 	////// gap
 	TravelData travelData;
 	ResRef BAMRes1;
@@ -329,6 +336,7 @@ public:
 	void SetCaster(ieDword t, int level);
 	ieDword GetCaster() const;
 	bool FailedIDS(const Actor* target) const;
+	bool Missed(const Actor* target) const;
 	bool IsWaitingForTrigger() const;
 	void SetState(ProjectileState newState) { state = newState; };
 	void SetTarget(ieDword t, bool fake);
@@ -454,6 +462,7 @@ private:
 	void DrawChildren(const Region& screen, BlitFlags flags);
 	void InitExplodingPhase1() const;
 	void SpawnConeTiles();
+	void SpawnRing(int radius);
 	void SpawnChildren();
 	void SpawnChild(const ResRef& bam, size_t idx, size_t count, int apFlags, bool firstExplosion);
 	void SetupChild(Projectile& child) const;

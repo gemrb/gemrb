@@ -706,7 +706,14 @@ static inline bool CheckLevel(const Actor* target, Effect* fx)
 		if (fx->IsVariable) {
 			fx->DiceThrown += fx->CasterLevel;
 		}
-		fx->Parameter1 = DICE_ROLL((signed) fx->Parameter1);
+		int flags = Opcodes[fx->Opcode].Flags;
+		if (flags & EFFECT_LUCK_LOWERS) {
+			fx->Parameter1 = EffectQueue::RollDamage(fx, target, (signed) fx->Parameter1);
+		} else if (flags & EFFECT_LUCK_RAISES) {
+			fx->Parameter1 = EffectQueue::RollHealing(fx, target, (signed) fx->Parameter1);
+		} else {
+			fx->Parameter1 = DICE_ROLL((signed) fx->Parameter1);
+		}
 		//this is a hack for PST style diced effects
 		if (core->HasFeature(GFFlags::SAVE_FOR_HALF)) {
 			if (!fx->Resource.IsEmpty() && !fx->Resource.BeginsWith("NEG")) {
@@ -1721,6 +1728,25 @@ void EffectQueue::DispelEffects(const Effect* dispeller, ieDword level)
 	}
 }
 
+static int RollWithLuck(const Effect* fx, const Actor* target, int adjustment, ieDword flags)
+{
+	// luck changes only dice, never a fixed amount
+	if (!target || int(fx->DiceThrown) < 1 || int(fx->DiceSides) < 1) {
+		return DICE_ROLL(adjustment);
+	}
+	return target->LuckyRoll(fx->DiceThrown, fx->DiceSides, adjustment, flags);
+}
+
+int EffectQueue::RollDamage(const Effect* fx, const Actor* target, int adjustment)
+{
+	return RollWithLuck(fx, target, adjustment, LR_NEGATIVE);
+}
+
+int EffectQueue::RollHealing(const Effect* fx, const Actor* target, int adjustment)
+{
+	return RollWithLuck(fx, target, adjustment, 0);
+}
+
 bool EffectQueue::RollDispelChance(ieDword casterLevel, ieDword level)
 {
 	// 50% base chance of success; always at least 1% chance of failure or success
@@ -1971,13 +1997,14 @@ int EffectQueue::BonusForParam2(EffectRef& effectReference, ieDword param2) cons
 	return BonusForParam2(effectReference.opcode, param2);
 }
 
-int EffectQueue::MaxParam1(ieDword opcode, bool positive) const
+int EffectQueue::MaxParam1(ieDword opcode, bool positive, int param2) const
 {
 	int max = 0;
 	ieDwordSigned param1 = 0;
 	for (const auto& fx : effects) {
 		MATCH_OPCODE()
 		MATCH_LIVE_FX()
+		if (param2 != -1 && fx.Parameter2 != ieDword(param2)) continue;
 
 		param1 = signed(fx.Parameter1);
 		if ((positive && param1 > max) || (!positive && param1 < max)) {
@@ -1987,13 +2014,13 @@ int EffectQueue::MaxParam1(ieDword opcode, bool positive) const
 	return max;
 }
 
-int EffectQueue::MaxParam1(EffectRef& effectReference, bool positive) const
+int EffectQueue::MaxParam1(EffectRef& effectReference, bool positive, int param2) const
 {
 	Globals::ResolveEffectRef(effectReference);
 	if (effectReference.opcode < 0) {
 		return 0;
 	}
-	return MaxParam1(effectReference.opcode, positive);
+	return MaxParam1(effectReference.opcode, positive, param2);
 }
 
 bool EffectQueue::WeaponImmunity(ieDword opcode, int enchantment, ieDword weapontype) const

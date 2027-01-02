@@ -629,6 +629,7 @@ void ScriptedAnimation::Draw(const Region& vp, Color tint, BlitFlags flags) cons
 
 	if (flags & BlitFlags::COLOR_MOD) {
 		ShaderTint(Tint, tint); // this tint is expected to already have the global tint applied
+		if (Fade) tint.a = uint8_t(tint.a * Tint.a / 255);
 	}
 
 	Point p(Pos.x - vp.x + XOffset, Pos.y - vp.y - ZOffset + YOffset);
@@ -728,7 +729,7 @@ void ScriptedAnimation::SetFade(ieByte initial, int speed)
 {
 	Tint = Color(255, 255, 255, initial);
 	Fade = speed;
-	Transparency |= BlitFlags::COLOR_MOD;
+	Transparency |= IE_VVC_TINT;
 }
 
 void ScriptedAnimation::GetPaletteCopy()

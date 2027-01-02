@@ -477,6 +477,8 @@ int GameData::GetRacialTHAC0Bonus(ieDword proficiency, const std::string& raceNa
 		return 0;
 	}
 
+	// the table uses stat numbers, but the proficiencies of the older games start at 0
+	if (proficiency < IE_PROFICIENCYBASTARDSWORD) proficiency += IE_PROFICIENCYBASTARDSWORD;
 	return raceTHAC0Bonus->QueryFieldSigned<int>(fmt::to_string(proficiency), raceName);
 }
 
@@ -994,6 +996,62 @@ const std::vector<ItemUseType>& GameData::GetItemUse()
 	}
 
 	return itemUse;
+}
+
+// The originals have a picture for each number of attacks per round, with a row for each speed factor and a column for
+// each tick. Every attack starts with a colour of its own and is made at the red pixel. Teal is a swing just for show.
+const CombatRound& GameData::GetCombatRound(size_t attacks, size_t speed, ieDword animID)
+{
+	static const std::array<Color, 5> attackColors {
+		Color(0, 0xff, 0, 0xff),
+		Color(0xff, 0xff, 0, 0xff),
+		Color(0, 0, 0xff, 0xff),
+		Color(0xff, 0, 0xff, 0xff),
+		Color(0, 0xff, 0xff, 0xff)
+	};
+	static const Color rollColor(0xff, 0, 0, 0xff);
+	static const Color flourishColor(0, 0x80, 0x80, 0xff);
+	static constexpr size_t speedFactors = 11; // the height of the pictures
+
+	attacks = Clamp<size_t>(attacks, 1, attackColors.size());
+	speed = std::min(speed, speedFactors - 1);
+	auto& rounds = combatRounds[{ animID, attacks }];
+	if (!rounds.empty()) return rounds[speed];
+
+	// some animations have pictures of their own, but not for all numbers of attacks
+	// TODO: the EEs list them in the ini files of the animations (combat_round_0 etc.)
+	ResRef name;
+	const AutoTable pictures = LoadTable("rndanims", true);
+	if (pictures) {
+		const TableMgr::index_t row = pictures->GetRowIndex(fmt::format("{:#06X}", animID));
+		if (row != TableMgr::npos) name.Format("{}{}", pictures->QueryField(row, 0), attacks);
+	}
+	if (name.IsEmpty() || !Exists(name, IE_BMP_CLASS_ID, true)) name.Format("RNDBASE{}", attacks);
+
+	const ResourceHolder<ImageMgr> im = GetResourceHolder<ImageMgr>(name, true);
+	const Holder<Sprite2D> picture = im ? im->GetSprite2D() : nullptr;
+	const size_t roundSize = core->Time.attack_round_size;
+	rounds.resize(speedFactors);
+	for (size_t y = 0; y < speedFactors; y++) {
+		auto& round = rounds[y].attacks;
+		// without a picture they are spread evenly
+		for (size_t i = 0; !picture && i < attacks; i++) {
+			const size_t swing = roundSize * 9 * (y + 10 * i) / (100 * attacks);
+			round.push_back({ ieByte(i + 1), ieWord(swing), ieWord(swing + roundSize * 6 / 100) });
+		}
+		for (int x = 0; picture && x < picture->Frame.w; x++) {
+			const Color pixel = picture->GetPixel(Point(x, int(y)));
+			const auto color = std::find(attackColors.begin(), attackColors.end(), pixel);
+			if (color != attackColors.end()) {
+				round.push_back({ ieByte(color - attackColors.begin() + 1), ieWord(x), ieWord(x) });
+			} else if (pixel == rollColor && !round.empty()) {
+				round.back().roll = ieWord(x);
+			} else if (pixel == flourishColor) {
+				rounds[y].flourishes.push_back(ieWord(x));
+			}
+		}
+	}
+	return rounds[speed];
 }
 
 int GameData::GetMiscRule(const TableMgr::key_t& rowName)

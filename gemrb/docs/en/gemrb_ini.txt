@@ -182,6 +182,13 @@ Toggles use of area customisation scripts. Used to implement the PST
 random modron mazes.
 
 
+ArmedMeleeBonus = <bool>
+- - - - - - - - - - - -
+Set to 1 if melee weapons have +4 to hit and +4 damage against those who have
+bare hands, except for monks, or a ranged weapon (BG2). The penalty for shooting
+at close quarters then reaches one square of the search map further.
+
+
 AutomapINI = <bool>
 - - - - - - - - - -
 If set to 1, automap entries will be done PST style.
@@ -391,6 +398,12 @@ Toggles whether the game has separate spell lists. Used in iwd2 for the
 wider selection of spell books/types.
 
 
+HasteDoublesAPR = <bool>
+- - - - - - - - - - - - -
+Set to 1 if haste doubles the number of attacks (BG1, IWD). Otherwise it adds
+one, and only improved haste doubles them (BG2).
+
+
 HasUsePointFlag = <bool>
 - - - - - - - - - - - - -
 Detail about how infopoints react when used (iwd2).
@@ -468,6 +481,12 @@ LevelslotPerClass = <bool>
 - - - - - - - - - - - - - -
 Toggles whether the game expects separate stats for class levels. All but
 IWD2 have to share only 3.
+
+
+LimitedLuck = <bool>
+- - - - - - - - - -
+Set to 1 if luck can't make an attack roll higher than 20 or lower than 1 (all but
+BG1 and PST).
 
 
 LowerLabelText = <bool>

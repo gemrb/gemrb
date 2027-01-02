@@ -425,6 +425,19 @@ bool Projectile::FailedIDS(const Actor* target) const
 	return fail;
 }
 
+// pst's Blade Storm has to hit like a weapon. It has a THAC0 of its own, but the luck of its caster counts.
+bool Projectile::Missed(const Actor* target) const
+{
+	if (!THAC0) return false;
+
+	const int roll = core->Roll(1, 20, 0);
+	if (roll == 1 || roll == 20) return roll == 1;
+
+	const Actor* caster = area->GetActorByGlobalID(Caster);
+	const int luck = caster ? signed(caster->GetStat(IE_LUCK)) : 0;
+	return roll + luck + target->AC.GetTotal() < THAC0;
+}
+
 void Projectile::Payload()
 {
 	if (Shake) {
@@ -476,7 +489,7 @@ void Projectile::Payload()
 		Owner = target;
 	}
 	// apply this spell on target when the projectile fails
-	if (FailedIDS(target) && !target->TouchAttack(this)) {
+	if (FailedIDS(target) || Missed(target)) {
 		if (!failureSpell.IsEmpty()) {
 			if (Target) {
 				core->ApplySpell(failureSpell, target, Owner, Level);
@@ -1274,7 +1287,7 @@ void Projectile::SecondaryTarget()
 		}
 
 		//IDS targeting for area projectiles
-		if (FailedIDS(actor)) {
+		if (FailedIDS(actor) || Missed(actor)) {
 			continue;
 		}
 
@@ -1378,10 +1391,12 @@ void Projectile::Update()
 		return;
 	}
 
-	const Game* game = core->GetGame();
+	Game* game = core->GetGame();
 	if (game && game->IsTimestopActive() && !(travelData.flags & TravelData::PTF_TIMELESS)) {
 		return;
 	}
+
+	if (game && ExtFlags & PEF_STILL) game->StopAllAction(game->GameTime + core->Time.defaultTicksPerSec);
 
 	// recreate path if target has moved
 	if (Target) {
@@ -1637,6 +1652,14 @@ void Projectile::InitExplodingPhase1() const
 		vvc->SetOrientation(Orientation);
 	}
 
+	if (Extension->APFlags & APF_RINGS) {
+		// a bit faster than the usual 15 frames per second
+		vvc->FrameRate = 20;
+		for (const auto& anim : vvc->anims) {
+			if (anim) anim->fps = vvc->FrameRate;
+		}
+	}
+
 	vvc->SetPos(Pos);
 	// iwdee provides some womoon.vvc; if it doesn't work, perhaps limit the following modifications to only bam vefs
 	if (ExtFlags & PEF_WALL) {
@@ -1646,7 +1669,13 @@ void Projectile::InitExplodingPhase1() const
 		vvc->PlayOnce();
 	}
 
-	if (!(Extension->APFlags & APF_OPAQUE)) vvc->SetBlend();
+	if (Extension->APFlags & APF_RINGS && Extension->SpreadOpacity) {
+		// it lies on the ground and fades out
+		vvc->SetFade(Extension->SpreadOpacity, 4);
+		vvc->MoveBehind();
+	} else if (!(Extension->APFlags & APF_OPAQUE)) {
+		vvc->SetBlend();
+	}
 	area->AddVVCell(std::move(vef));
 
 	// bg2 comet has the explosion split into two vvcs, with just a starting cycle difference
@@ -1898,6 +1927,34 @@ void Projectile::SpawnChild(const ResRef& bam, size_t idx, size_t count, int apF
 	children.push_back(std::move(*pro));
 }
 
+void Projectile::SpawnRing(int radius)
+{
+	int pieces = Extension->SpreadCount;
+	for (int i = 0; i < pieces; ++i) {
+		auto pro = server->CreateDefaultProjectile((unsigned int) ~0);
+		pro->BAMRes1 = Extension->Spread;
+		pro->SetEffects(EffectQueue());
+		// one cycle for each direction from south over west to north, the east is mirrored
+		pro->Seq1 = ieByte(std::min(i, pieces - i));
+		pro->SetDelay(Extension->Delay + 1);
+		pro->SFlags &= ~PSF_FLYING;
+
+		float_t angle = 2 * M_PI * i / pieces;
+		Point pos = Pos + Point(int(std::lround(-radius * std::sin(angle))), int(std::lround(radius * std::cos(angle) * 3 / 4)));
+		pro->MoveTo(area, pos);
+		pro->SetTarget(pos);
+		pro->Update();
+
+		Animation& anim = pro->travelData.anim[pro->Orientation];
+		if (!anim) return;
+		if (pro->Seq1 != i) anim.MirrorAnimation(BlitFlags::MIRRORX);
+		// it is over when the next ring appears
+		anim.flags |= Animation::Flags::Once;
+		anim.fps = float(anim.GetFrameCount() * core->Time.defaultTicksPerSec) / (Extension->Delay + 1);
+		children.push_back(std::move(*pro));
+	}
+}
+
 // the cones of bg1 are made of rows with 1, 2, 3 ... copies of the animation side by side
 void Projectile::SpawnConeTiles()
 {
@@ -2036,8 +2093,13 @@ ProjectileState Projectile::GetNextExplosionState()
 	//In trapskul.pro it isn't set, yet it has a secondary (invisible) projectile
 	//All area effects are created by secondary projectiles
 
+	// the explosions before the first ring and after the last one are only needed to keep the time
+	bool rings = Extension->APFlags & APF_RINGS;
+	int ring = rings ? CalculateExplosionCount() - 1 - extensionExplosionCount - Extension->SpreadExtra : 0;
+
 	//the secondary projectile will target everyone in the area of effect
-	SecondaryTarget();
+	// (several rings are still a single strike)
+	if (ring == 0) SecondaryTarget();
 
 	if (Shake) {
 		core->timer.SetScreenShake(Point(Shake, Shake), Shake);
@@ -2049,7 +2111,7 @@ ProjectileState Projectile::GetNextExplosionState()
 	//won't be doing anything (any effect of PAF_SECONDARY?)
 
 	//remove PAF_SECONDARY if it is buggy, but that will break the 'HOLD' projectile
-	if ((Extension->AFlags & PAF_SECONDARY) && Extension->FragProjIdx) {
+	if ((Extension->AFlags & PAF_SECONDARY) && Extension->FragProjIdx && (!rings || state == ProjectileState::EXPLODING)) {
 		if (Extension->APFlags & APF_TILED) {
 			SpawnFragments(Extension);
 		} else {
@@ -2070,7 +2132,14 @@ ProjectileState Projectile::GetNextExplosionState()
 		core->GetAudioPlayback().Play(Extension->AreaSound, AudioPreset::Spatial, SFXChannel::Missile, Pos);
 	}
 
-	if (Extension->Spread) {
+	if (rings) {
+		children.clear();
+		if (!extensionExplosionCount) {
+			if (Extension->SpreadCount) InitExplodingPhase1();
+		} else if (ring >= 0) {
+			SpawnRing(Extension->tileCoord.x + ring * Extension->tileCoord.y);
+		}
+	} else if (Extension->Spread) {
 		SpawnChildren();
 	}
 	if (Extension->APFlags & APF_WANDER && !duration) {

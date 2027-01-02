@@ -64,10 +64,10 @@ static EffectDesc effectnames[] = {
 	EffectDesc("MultipleVVC", fx_multiple_vvc, EFFECT_NO_ACTOR, -1), //c5
 	EffectDesc("Overlay", fx_overlay, 0, -1), //c9
 	EffectDesc("PlayBAM1", fx_play_bam_blended, 0, -1), //bb
-	EffectDesc("PlayBAM2", fx_play_bam_not_blended, 0, -1), //bc
-	EffectDesc("PlayBAM3", fx_play_bam_not_blended, 0, -1), //bd
-	EffectDesc("PlayBAM4", fx_play_bam_not_blended, 0, -1), //be
-	EffectDesc("PlayBAM5", fx_play_bam_not_blended, 0, -1), //bf
+	EffectDesc("PlayBAM2", fx_play_bam_not_blended, EFFECT_NO_LEVEL_CHECK, -1), //bc
+	EffectDesc("PlayBAM3", fx_play_bam_not_blended, EFFECT_NO_LEVEL_CHECK, -1), //bd
+	EffectDesc("PlayBAM4", fx_play_bam_not_blended, EFFECT_NO_LEVEL_CHECK, -1), //be
+	EffectDesc("PlayBAM5", fx_play_bam_not_blended, EFFECT_NO_LEVEL_CHECK, -1), //bf
 	EffectDesc("Prayer", fx_prayer, 0, -1), //cc
 	EffectDesc("RetreatFrom", fx_retreat_from, 0, -1), //6e
 	EffectDesc("SetStatus", fx_set_status, 0, -1), //ba
@@ -75,7 +75,7 @@ static EffectDesc effectnames[] = {
 	EffectDesc("SpecialEffect", fx_special_effect, 0, -1), //c4
 	EffectDesc("StopAllAction", fx_stop_all_action, EFFECT_NO_ACTOR, -1), //cf
 	EffectDesc("TintScreen", fx_tint_screen, EFFECT_NO_ACTOR, -1), //c3
-	EffectDesc("TransferHP", fx_transfer_hp, EFFECT_DICED, -1), //c0
+	EffectDesc("TransferHP", fx_transfer_hp, EFFECT_DICED | EFFECT_LUCK_RAISES, -1), //c0
 	EffectDesc(nullptr, nullptr, 0, 0),
 };
 
@@ -247,10 +247,10 @@ int fx_play_bam_not_blended(Scriptable* Owner, Actor* target, Effect* fx)
 			break;
 		case 0x200000: //this is an insane combo
 			sca->SetBlend(); //per pixel transparency
-			sca->SetFade((ieByte) fx->Parameter1, fx->DiceSides); //per surface transparency
+			sca->SetFade(ieByte(255 - fx->Parameter1), fx->DiceSides); //per surface transparency
 			break;
 		case 0x100000: //per surface transparency
-			sca->SetFade((ieByte) fx->Parameter1, fx->DiceSides);
+			sca->SetFade(ieByte(255 - fx->Parameter1), fx->DiceSides);
 			break;
 		default:
 			if (fx->Parameter1) {
@@ -381,8 +381,9 @@ int fx_flash_screen(Scriptable* /*Owner*/, Actor* /*target*/, Effect* fx)
 	const unsigned char* bytes = (const unsigned char*) &fx->Parameter1;
 	Color c(bytes[0], bytes[1], bytes[2], 0xff);
 	core->GetWindowManager()->FadeColor = c;
-	//this needs to be at least 2 for any effect
-	core->timer.SetFadeFromColor(2);
+	// a single tick, the game goes on meanwhile
+	core->timer.SetFadeToColor(1, 1, false);
+	core->timer.SetFadeFromColor(1, 1, false);
 	return FX_NOT_APPLIED;
 }
 
@@ -561,7 +562,14 @@ int fx_tint_screen(Scriptable* /*Owner*/, Actor* /*target*/, Effect* fx)
 		case 8: // no effect
 			return FX_NOT_APPLIED;
 		case 9: // very fast light to black shift and back / Instant inverted 'RGB Colour' for the duration of the effect
-			core->GetWindowManager()->FadeColor = ColorBlack;
+			// still transparent, or it would be black until the first step
+			core->GetWindowManager()->FadeColor = Color(0, 0, 0, 0);
+			// gemrb extension: IsVariable is the duration of each of the two fades in ticks, the game goes on meanwhile
+			if (fx->IsVariable) {
+				core->timer.SetFadeToColor(fx->IsVariable, 1, false);
+				core->timer.SetFadeFromColor(fx->IsVariable, 1, false);
+				return FX_NOT_APPLIED;
+			}
 			core->timer.SetFadeToColor(core->Time.defaultTicksPerSec / 2);
 			core->timer.SetFadeFromColor(core->Time.defaultTicksPerSec / 2);
 			return FX_NOT_APPLIED;
@@ -687,7 +695,8 @@ int fx_change_background(Scriptable* /*Owner*/, Actor* /*target*/, Effect* fx)
 	// print("fx_change_background(%2d): Par2: %d", fx->Opcode, fx->Parameter2);
 	Map* map = core->GetGame()->GetCurrentArea();
 	if (map) {
-		map->SetBackground(fx->Resource, fx->Duration);
+		// gemrb extension: Parameter1 is the duration in ticks, when the effect itself is delayed
+		map->SetBackground(fx->Resource, fx->Parameter1 ? core->GetGame()->GameTime + fx->Parameter1 : fx->Duration);
 	}
 	return FX_NOT_APPLIED;
 }
@@ -1161,14 +1170,13 @@ int fx_embalm(Scriptable* /*Owner*/, Actor* target, Effect* fx)
 }
 
 //0xcf fx_stop_all_action
-// FIXME: supposedly was (closer to) cutscene mode; recheck with spwi308 or any other users
+// everybody stands still, but effects and projectiles go on (tasha's unbearable laughter)
 int fx_stop_all_action(Scriptable* /*Owner*/, Actor* /*target*/, Effect* fx)
 {
-	if (fx->Parameter2) {
-		core->GetGame()->TimeStop(nullptr, 0);
-	} else {
-		core->GetGame()->TimeStop(nullptr, 0xffffffff);
-	}
+	Game* game = core->GetGame();
+	// a second effect with Parameter2 set ends it
+	// ... but don't wait for it forever, its owner could be gone
+	game->StopAllAction(fx->Parameter2 ? 0 : game->GameTime + 10 * core->Time.defaultTicksPerSec);
 	return FX_NOT_APPLIED;
 }
 

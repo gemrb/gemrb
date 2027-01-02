@@ -158,8 +158,9 @@ Item* ITMImporter::GetItem(Item* s)
 	str->Read(&s->WeaProf, 1); //bg2 specific
 
 	//hack for non bg2 weapon proficiencies
+	s->OldWeaProf = GetProficiency(s->ItemType);
 	if (!s->WeaProf) {
-		s->WeaProf = GetProficiency(s->ItemType);
+		s->WeaProf = s->OldWeaProf;
 	}
 
 	str->Read(&s->MinCharisma, 1);

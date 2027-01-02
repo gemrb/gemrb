@@ -24,6 +24,7 @@
 #include "SrcMgr.h"
 #include "TableMgr.h"
 
+#include <array>
 #include <map>
 #include <vector>
 
@@ -79,14 +80,25 @@ enum class WS : uint16_t {
 enum class WSB : uint16_t {
 	DamageRight,
 	DamageLeft,
-	THAC0Left,
 	THAC0Right,
+	THAC0Left,
 	ACBase,
 	ACMissile,
 	Speed,
 	CriticalRoll,
 
 	count
+};
+
+// what happens when in a combat round, in ticks since its start
+struct CombatRound {
+	struct Attack {
+		ieByte number; // which one it is, starting with 1
+		ieWord swing; // the start of its animation
+		ieWord roll; // the attack itself
+	};
+	std::vector<Attack> attacks;
+	std::vector<ieWord> flourishes; // swings that are just for show
 };
 
 // item usability array
@@ -214,6 +226,7 @@ public:
 	int GetMonkBonus(int bonusType, int level, const Actor* actor = nullptr);
 	int GetWeaponStyleBonus(WS style, int stars, WSB bonusType);
 	int GetWSpecialBonus(int bonusType, int stars);
+	const CombatRound& GetCombatRound(size_t attacks, size_t speed, ieDword animID);
 	const std::vector<int>& GetBonusSpells(int ability);
 	ieByte GetItemAnimation(const ResRef& itemRef);
 	const std::vector<ItemUseType>& GetItemUse();
@@ -251,6 +264,7 @@ private:
 	int stepTime = 0;
 	int TextScreenSpeed = 0;
 	Size weaponStyleAPRBonusMax {};
+	std::map<std::pair<ieDword, size_t>, std::vector<CombatRound>> combatRounds; // by animation and number of attacks, then by speed factor
 	ResRefMap<ieByte> itemAnims;
 	std::vector<ItemUseType> itemUse;
 
