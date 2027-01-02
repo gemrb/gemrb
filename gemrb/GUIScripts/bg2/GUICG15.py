@@ -23,7 +23,8 @@ LISTSIZE = 11
 def DisplayRaces():
 	global TopIndex
 
-	TopIndex=GemRB.GetVar("TopIndex")
+	TopIndex = GemRB.GetVar("TopIndex")
+	Chosen = GemRB.GetVar("HatedRace")
 	for i in range(LISTSIZE):
 		Button = RaceWindow.GetControl(i+6)
 		Val = RaceTable.GetValue(i+TopIndex,0)
@@ -34,7 +35,14 @@ def DisplayRaces():
 			Button.SetText(Val)
 			Button.SetDisabled(False)
 			Button.OnPress (RacePress)
-			Button.SetVarAssoc("HatedRace",RaceTable.GetValue(i+TopIndex,1) )
+			Button.SetVarAssoc("HatedRace",RaceTable.GetValue(i+TopIndex,1))
+
+	# associating a button also selects its race, so restore the player's choice
+	for i in range(LISTSIZE):
+		Button = RaceWindow.GetControl(i+6)
+		if not Button.Flags & IE_GUI_VIEW_DISABLED:
+			Button.SetState(IE_GUI_BUTTON_SELECTED if Button.Value == Chosen else IE_GUI_BUTTON_ENABLED)
+	GemRB.SetVar("HatedRace", Chosen)
 	return
 
 def OnLoad():
