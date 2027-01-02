@@ -16,6 +16,7 @@
 #include "Logging/Logging.h"
 #include "Scriptable/Actor.h"
 #include "Scriptable/PCStatStruct.h"
+#include "Scriptable/SoundFolder.h"
 #include "Streams/SlicedStream.h"
 
 #include <cassert>
@@ -561,6 +562,7 @@ void GAMImporter::GetPCStats(PCStatsStruct& ps, bool extended)
 		ieVariable soundFolder;
 		str->ReadVariable(soundFolder);
 		ps.SoundFolder = StringFromTLK(soundFolder);
+		ResolveSoundFolder(ps);
 	}
 
 	//iwd2 has some PC only stats that the player can set (this can be done via a guiscript interface)

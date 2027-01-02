@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include "InterfaceConfig.h"
 #include "Streams/FileStream.h"
 #include "Strings/StringConversion.h"
 #include "System/VFS.h"
@@ -78,6 +79,21 @@ TEST(VFSTest, FileExists)
 	EXPECT_TRUE(FileExists(PathJoin(baseDir, "file_äöü.txt")));
 	EXPECT_TRUE(FileExists(PathJoin(baseDir, "FILE_ÄÖÜ.TXT")));
 	EXPECT_FALSE(FileExists(PathJoin(baseDir, "na")));
+}
+
+TEST(VFSTest, IWD2GameIniPath)
+{
+	CoreSettings cfg;
+	cfg.GamePath = PathJoin("tests", "resources", "VFS", "gog");
+	const auto root = PathJoin(cfg.GamePath, "Party.ini");
+	const auto support = PathJoin(cfg.GamePath, "__support", "app", "Party.ini");
+	ASSERT_TRUE(FileExists(support));
+	EXPECT_EQ(cfg.GameIniPath("Party.ini"), root);
+
+	cfg.GameType = "iwd2";
+	EXPECT_EQ(cfg.GameIniPath("Party.ini"), support);
+	EXPECT_EQ(cfg.GameIniPath("Keymap.ini"), PathJoin(cfg.GamePath, "Keymap.ini"));
+	EXPECT_EQ(cfg.GameIniPath("missing.ini"), PathJoin(cfg.GamePath, "missing.ini"));
 }
 
 TEST(VFSTest, PathAppendPlainPath)

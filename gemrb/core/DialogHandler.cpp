@@ -200,7 +200,7 @@ static Color DialogOptionTint(ieStrRef strRef, const std::unordered_set<ieStrRef
 	return ColorWhite; // unchanged
 }
 
-static int GetDialogOptions(const Holder<DialogState> ds, std::vector<SelectOption>& options, Scriptable* target, const std::unordered_set<ieStrRef>* spoken)
+static int GetDialogOptions(const Holder<DialogState> ds, const Actor& speaker, std::vector<SelectOption>& options, Scriptable* target, const std::unordered_set<ieStrRef>* spoken)
 {
 	int idx = 0;
 	// first looking for a 'continue' opportunity, the order is descending (a la IE)
@@ -227,8 +227,8 @@ static int GetDialogOptions(const Holder<DialogState> ds, std::vector<SelectOpti
 			core->GetGameControl()->SetDialogueFlags(DF_OPENCONTINUEWINDOW, BitOp::OR);
 			break;
 		} else {
-			ieStrRef strRef = ds->transitions[x]->textStrRef;
-			options.emplace_back(x, core->GetString(strRef), DialogOptionTint(strRef, spoken));
+			const auto& reply = *ds->transitions[x];
+			options.emplace_back(x, core->GetString(reply.GetReplyStrRef(speaker)), DialogOptionTint(reply.textStrRef, spoken));
 		}
 	}
 
@@ -275,7 +275,7 @@ int DialogHandler::DialogChooseTransition(unsigned int choose, Scriptable*& targ
 		spokenChoices[dlg->resRef].insert(tr->textStrRef);
 		//allow_zero is for PST (deionarra's text)
 		ta->AppendText(u"\n");
-		displaymsg->DisplayStringName(tr->textStrRef, GUIColors::DIALOGPARTY, speaker, STRING_FLAGS::SOUND | STRING_FLAGS::SPEECH | STRING_FLAGS::ALLOW_ZERO);
+		displaymsg->DisplayStringName(tr->GetReplyStrRef(*speaker), GUIColors::DIALOGPARTY, speaker, STRING_FLAGS::SOUND | STRING_FLAGS::SPEECH | STRING_FLAGS::ALLOW_ZERO);
 	}
 	target->ImmediateEvent();
 	target->ProcessActions(); // run the action queue now
@@ -452,7 +452,7 @@ bool DialogHandler::DialogChoose(unsigned int choose)
 	}
 
 	std::vector<SelectOption> dialogOptions;
-	int idx = GetDialogOptions(ds, dialogOptions, target, SpokenChoices());
+	int idx = GetDialogOptions(ds, *speaker, dialogOptions, target, SpokenChoices());
 	String tmp;
 	ta->SetColor(displaymsg->GetSpeakerColor(tmp, speaker), TextArea::COLOR_SELECTED);
 	ta->SetSelectOptions(dialogOptions, true);

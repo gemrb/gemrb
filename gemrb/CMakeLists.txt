@@ -212,7 +212,9 @@ IF (BUILD_TESTING)
     tests/core/GameScript/Test_ParseText.cpp
     tests/core/Test_BucketPriorityQueue.cpp
     tests/core/Test_CharAnimations.cpp
+    tests/core/Test_Character.cpp
     tests/core/Test_EventMgr.cpp
+    tests/core/Test_Font.cpp
     tests/core/Test_Game.cpp
     tests/core/Test_GlobalTimer.cpp
     tests/core/Test_Map.cpp
@@ -232,7 +234,15 @@ IF (BUILD_TESTING)
   )
 
   target_compile_definitions(Test_gemrb_core PRIVATE _USE_MATH_DEFINES)
-  TARGET_LINK_LIBRARIES(Test_gemrb_core GTest::gtest GTest::gtest_main gemrb_core ${Iconv_LIBRARY})
+  TARGET_LINK_LIBRARIES(Test_gemrb_core GTest::gtest GTest::gtest_main)
+  IF (STATIC_LINK AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # LiveGameTest starts an engine. Keep the static plugin registrations
+    # just as we do for the executable.
+    TARGET_LINK_LIBRARIES(Test_gemrb_core ${CMAKE_DL_LIBS} Threads::Threads
+      -Wl,--whole-archive gemrb_core ${plugins} -Wl,--no-whole-archive ${Iconv_LIBRARY})
+  ELSE()
+    TARGET_LINK_LIBRARIES(Test_gemrb_core gemrb_core ${Iconv_LIBRARY})
+  ENDIF()
   IF (WIN32)
     TARGET_LINK_LIBRARIES(Test_gemrb_core shlwapi)
   ENDIF()

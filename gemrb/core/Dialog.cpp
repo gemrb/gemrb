@@ -4,14 +4,30 @@
 
 #include "Dialog.h"
 
+#include "ie_stats.h"
+
+#include "Interface.h"
 #include "RNG.h"
 
 #include "GameScript/GameScript.h"
+#include "Scriptable/Actor.h"
 #include "Scriptable/Scriptable.h"
 
 namespace GemRB {
 
 enum BlitFlags : uint32_t;
+
+ieStrRef DialogTransition::GetReplyStrRef(const Actor& speaker) const
+{
+	// Custom strings and biographies belong to the main table's override.
+	if (textStrRef >= ieStrRef::OVERRIDE_START || (textStrRef >= ieStrRef::BIO_START && textStrRef <= ieStrRef::BIO_END)) {
+		return textStrRef;
+	}
+	if (core->strings2 && core->HasFeature(GFFlags::RULES_3ED) && speaker.GetStat(IE_SEX) == SEX_FEMALE) {
+		return textStrRef | ieStrRef::ALTREF;
+	}
+	return textStrRef;
+}
 
 Holder<DialogState> Dialog::GetState(unsigned int index) const
 {

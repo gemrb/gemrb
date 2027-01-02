@@ -439,7 +439,7 @@ Interface::Interface(CoreSettings&& cfg)
 		tmp = INIConfig;
 		INIConfig = std::move(gemrbINI);
 	} else {
-		ini_path = PathJoin(config.GamePath, INIConfig);
+		ini_path = config.GameIniPath(INIConfig);
 		Log(MESSAGE, "Core", "Loading original game options from {}", ini_path);
 	}
 	if (!InitializeVarsWithINI(ini_path)) {
@@ -511,13 +511,15 @@ Interface::Interface(CoreSettings&& cfg)
 			ThrowException("Cannot find Dialog.tlk.");
 		}
 	}
-	strings->Open(fs);
+	if (!strings->Open(fs)) {
+		ThrowException("Cannot read Dialog.tlk.");
+	}
 
-	// does the language use an extra tlk?
-	if (strings->HasAltTLK()) {
+	// Polish IWD2 ships both tables with language ID zero.
+	strpath = PathJoin(config.GamePath, "dialogf.tlk");
+	if (strings->HasAltTLK() || (HasFeature(GFFlags::RULES_3ED) && FileExists(strpath))) {
 		strings2 = MakePluginHolder<StringMgr>(IE_TLK_CLASS_ID);
 		Log(MESSAGE, "Core", "Loading DialogF.tlk file...");
-		strpath = PathJoin(config.GamePath, "dialogf.tlk");
 		fs = FileStream::OpenFile(strpath);
 		if (!fs) {
 			// try EE-style paths
@@ -528,8 +530,8 @@ Interface::Interface(CoreSettings&& cfg)
 			Log(ERROR, "Core", "Cannot find DialogF.tlk. Let us know which translation you are using.");
 			Log(ERROR, "Core", "Falling back to main TLK file, so female text may be wrong!");
 			strings2 = strings;
-		} else {
-			strings2->Open(fs);
+		} else if (!strings2->Open(fs)) {
+			strings2 = strings;
 		}
 	}
 
@@ -572,7 +574,7 @@ Interface::Interface(CoreSettings&& cfg)
 	if (HasFeature(GFFlags::HAS_PARTY_INI)) {
 		Log(MESSAGE, "Core", "Loading precreated teams setup...");
 		INIparty = MakePluginHolder<DataFileMgr>(IE_INI_CLASS_ID);
-		path_t tINIparty = PathJoin(config.GamePath, "Party.ini");
+		path_t tINIparty = config.GameIniPath("Party.ini");
 		fs = FileStream::OpenFile(tINIparty);
 
 		if (!fs || !INIparty->Open(std::unique_ptr<DataStream> { fs })) {
@@ -1368,7 +1370,7 @@ String Interface::GetString(ieStrRef strref, STRING_FLAGS options) const
 	}
 
 	if (strings2 && strref != ieStrRef::INVALID && bool(strref & ieStrRef::ALTREF)) {
-		return strings2->GetString(strref, flags | options);
+		return strings2->GetString(strref & ~ieStrRef::ALTREF, flags | options);
 	} else {
 		return strings->GetString(strref, flags | options);
 	}
@@ -1625,6 +1627,16 @@ bool Interface::LoadEncoding()
 
 	DataStream* inifile = gamedata->GetResourceStream(config.Encoding, IE_INI_CLASS_ID, true);
 	if (!inifile) {
+		// The Polish IWD2 TLKs have language ID zero. The configuration
+		// utility's Language.ini still identifies the Windows character set.
+		if (config.Encoding == "default" && HasFeature(GFFlags::RULES_3ED)) {
+			auto language = MakePluginHolder<DataFileMgr>(IE_INI_CLASS_ID);
+			std::unique_ptr<DataStream> file(FileStream::OpenFile(PathJoin(config.GamePath, "Language.ini")));
+			if (file && language->Open(std::move(file)) && language->GetKeyAsInt("Config", "CharSet", 0) == 238) {
+				TLKEncoding.encoding = "CP1250";
+				return true;
+			}
+		}
 		return false;
 	}
 

@@ -30,6 +30,7 @@ namespace GemRB {
 #define IE_DLG_QUEST_GROUP 0x4000 // this is a GemRB extension
 
 class Action;
+class Actor;
 class Condition;
 class Scriptable;
 
@@ -41,6 +42,8 @@ struct DialogTransition {
 	std::vector<Holder<Action>> actions;
 	ResRef Dialog;
 	ieDword stateIndex;
+
+	GEM_EXPORT ieStrRef GetReplyStrRef(const Actor& speaker) const;
 };
 
 struct DialogState {

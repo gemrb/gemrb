@@ -5,7 +5,11 @@
 #include "BAMFontManager.h"
 
 #include "BAMImporter.h"
+#include "Interface.h"
 #include "Sprite2D.h"
+
+#include <algorithm>
+#include <cstring>
 
 using namespace GemRB;
 
@@ -31,18 +35,68 @@ bool BAMFontManager::Import(DataStream* stream)
 	return bamImp->Open(stream);
 }
 
+enum class GlyphMapping {
+	Indexed,
+	Numeric,
+	Windows1250
+};
+
+static GlyphMapping GetGlyphMapping(const AnimationFactory& af, bool stateFont)
+{
+	if (af.GetCycleCount() <= 1) return GlyphMapping::Numeric;
+	if (stateFont) return GlyphMapping::Indexed;
+
+	const char* encoding = core->TLKEncoding.encoding.c_str();
+	if (stricmp(encoding, "CP1250") == 0 || stricmp(encoding, "WINDOWS-1250") == 0) {
+		return GlyphMapping::Windows1250;
+	}
+	return GlyphMapping::Indexed;
+}
+
+static ieWord GlyphCharacter(GlyphMapping mapping, ieWord cycle, ieWord frame)
+{
+	if (mapping == GlyphMapping::Numeric) return frame + '0';
+	const ieWord chr = ((frame << 8) | (cycle & 0x00ff)) + 1;
+	if (mapping != GlyphMapping::Windows1250 || chr < 0x80) return chr;
+
+	// Skip the five undefined bytes in Windows-1250.
+	const char byte = static_cast<char>(chr);
+	if (std::strchr("\x81\x83\x88\x90\x98", byte)) return 0;
+	const String decoded = StringFromTLK(StringView(&byte, 1));
+	return decoded.empty() ? 0 : decoded.front();
+}
+
+static void AddGlyphs(const AnimationFactory& af, Font& font, GlyphMapping mapping)
+{
+	// A single-byte font uses only frame zero of cycles 0 through 254.
+	const bool singleByte = mapping == GlyphMapping::Windows1250;
+	const auto cycles = singleByte ? std::min<ieWord>(af.GetCycleCount(), 255) : af.GetCycleCount();
+	std::map<const Sprite2D*, ieWord> glyphs;
+	for (ieWord cycle = 0; cycle < cycles; ++cycle) {
+		const auto frames = singleByte ? std::min<ieWord>(af.GetCycleSize(cycle), 1) : af.GetCycleSize(cycle);
+		for (ieWord frame = 0; frame < frames; ++frame) {
+			const auto chr = GlyphCharacter(mapping, cycle, frame);
+			if (singleByte && !chr) continue;
+			auto sprite = af.GetFrame(frame, cycle);
+			assert(sprite);
+
+			// Different cycles can share the same glyph.
+			const auto entry = glyphs.emplace(sprite.get(), chr);
+			if (entry.second) {
+				font.CreateGlyphForCharSprite(chr, sprite);
+			} else {
+				font.CreateAliasForChar(entry.first->second, chr);
+			}
+		}
+	}
+}
+
 Holder<Font> BAMFontManager::GetFont(unsigned short /*ptSize*/, FontStyle /*style*/, bool background)
 {
 	auto af = bamImp->GetAnimationFactory(resRef, false); // released by BAMFont
-	// FIXME: this test only exists to let the minimal test pass
-	// we should maybe instead use a *valid* font for such a "test"
-	if (af->GetFrame(0) == nullptr) {
-		return nullptr;
-	}
+	if (!af || !af->GetFrame(0)) return nullptr;
 
-	if (af->GetFrameCount() == 0) return NULL; // the minimal test will explode without this...
-	bool isNumeric = (af->GetCycleCount() <= 1);
-
+	const auto mapping = GetGlyphMapping(*af, isStateFont);
 
 	if (isStateFont) {
 		// Hack to work around original data where the "top row icons" have inverted x and y positions (ie level up icon)
@@ -64,7 +118,7 @@ Holder<Font> BAMFontManager::GetFont(unsigned short /*ptSize*/, FontStyle /*styl
 	// but it is harmless to use them the same way
 	ieWord baseLine = 0;
 	ieWord lineHeight = 0;
-	if (isNumeric) {
+	if (mapping == GlyphMapping::Numeric) {
 		baseLine = 0;
 		lineHeight = af->GetFrame(0)->Frame.h;
 	} else {
@@ -75,31 +129,7 @@ Holder<Font> BAMFontManager::GetFont(unsigned short /*ptSize*/, FontStyle /*styl
 	auto pal = af->GetFrameWithoutCycle(0)->GetPalette();
 	auto fnt = MakeHolder<Font>(std::move(pal), lineHeight, baseLine, background);
 
-	std::map<Sprite2D*, ieWord> tmp;
-	for (ieWord cycle = 0; cycle < af->GetCycleCount(); cycle++) {
-		for (ieWord frame = 0; frame < af->GetCycleSize(cycle); frame++) {
-			Holder<Sprite2D> spr = af->GetFrame(frame, cycle);
-			assert(spr);
-
-			ieWord chr = '\0';
-			if (isNumeric) {
-				chr = frame + '0';
-			} else {
-				chr = ((frame << 8) | (cycle & 0x00ff)) + 1;
-			}
-			Sprite2D* key = spr.get();
-			auto i = tmp.find(key);
-			if (i != tmp.end()) {
-				// optimization for when glyphs are shared between cycles
-				// just alias the existing character
-				// this is very useful for chopping out huge chunks of unused character ranges
-				fnt->CreateAliasForChar(i->second, chr);
-			} else {
-				fnt->CreateGlyphForCharSprite(chr, spr);
-				tmp[key] = chr;
-			}
-		}
-	}
+	AddGlyphs(*af, *fnt, mapping);
 
 	return fnt;
 }
