@@ -31,7 +31,6 @@ from GUIDefines import *
 def InitOptionsWindow (Window):
 	"""Open main options window (peacock tail)"""
 
-	GemRB.GamePause (1, 1)
 	TrySavingConfiguration ()
 
 	Container.CloseContainerWindow ()
@@ -82,8 +81,8 @@ def InitOptionsWindow (Window):
 
 	return
 
-ToggleOptionsWindow = GUICommonWindows.CreateTopWinLoader(0, "GUIOPT", GUICommonWindows.ToggleWindow, InitOptionsWindow)
-OpenOptionsWindow = GUICommonWindows.CreateTopWinLoader(0, "GUIOPT", GUICommonWindows.OpenWindowOnce, InitOptionsWindow)
+ToggleOptionsWindow = GUICommonWindows.CreateTopWinLoader(0, "GUIOPT", GUICommonWindows.ToggleWindow, InitOptionsWindow, None, True)
+OpenOptionsWindow = GUICommonWindows.CreateTopWinLoader(0, "GUIOPT", GUICommonWindows.OpenWindowOnce, InitOptionsWindow, None, True)
 	
 def TrySavingConfiguration():
 	if not GemRB.SaveConfig():
