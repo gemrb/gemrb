@@ -4343,7 +4343,7 @@ static void ChunkActor(Actor* actor)
 
 	// hide the actor, so it visually goes away immediately
 	// Hide() is most probably too severe, since it would interfere with script running
-	actor->appearance = 0;
+	actor->SetBaseBit(IE_STATE_ID, CFGCache.stateInvisible, true);
 
 	// not fully correct #128, but close enough
 	// shattering ice or stone
