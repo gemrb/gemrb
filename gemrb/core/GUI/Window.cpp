@@ -376,7 +376,9 @@ void Window::DispatchMouseMotion(View* target, const MouseEvent& me)
 		// tracking will eat this event
 		if (me.buttonStates) {
 			trackingView->MouseDrag(me);
-			if (trackingView == target && drag == nullptr) {
+			// don't require the cursor to still be over the tracking view:
+			// a fast flick can leave it within a single motion event
+			if (drag == nullptr) {
 				drag = trackingView->DragOperation();
 			}
 		} else {
@@ -410,6 +412,11 @@ void Window::DispatchMouseUp(View* target, const MouseEvent& me, unsigned short 
 	if (drag && drag->dragView != target && target->AcceptsDragOperation(*drag)) {
 		drag->dropView = target;
 		target->CompleteDragOperation(*drag);
+	} else if (drag && drag->dragView != target && core->GetDraggedItem()) {
+		// an item is being dragged to a view that isn't paired with the source
+		// (eg. inventory slot -> ground slot or portrait): let the view under
+		// the cursor decide what to do with it instead of sending it back
+		target->MouseUp(me, mod);
 	} else if (trackingView) {
 		if (trackingView == target || trackingView->TracksMouseDown()) {
 			trackingView->MouseUp(me, mod);

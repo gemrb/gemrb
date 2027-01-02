@@ -204,11 +204,17 @@ bool Control::IsDictBound() const noexcept
 	return !VarName.IsEmpty();
 }
 
+bool Control::IsActionTimerRunning() const
+{
+	// one-shot timers stop by themselves
+	return actionTimer && actionTimer->IsRunning();
+}
+
 void Control::ClearActionTimer()
 {
 	if (actionTimer) {
 		actionTimer->Invalidate();
-		actionTimer = NULL;
+		actionTimer = nullptr;
 	}
 }
 
@@ -228,12 +234,12 @@ void Control::StartActionTimer(const ControlEventHandler& action, tick_t delay)
 	};
 	// always start the timer with ActionRepeatDelay
 	// this way we have consistent behavior for the initial delay prior to switching to a faster delay
-	actionTimer = &core->SetTimer(h, delay ? delay : ActionRepeatDelay);
+	actionTimer = core->SetTimer(h, delay ? delay : ActionRepeatDelay);
 }
 
 View::UniqueDragOp Control::DragOperation()
 {
-	if (actionTimer) {
+	if (IsActionTimerRunning()) {
 		return nullptr;
 	}
 
@@ -245,7 +251,7 @@ View::UniqueDragOp Control::DragOperation()
 			return actions[key](this);
 		};
 
-		actionTimer = &core->SetTimer(h, 0, 0);
+		actionTimer = core->SetTimer(h, 0, 0);
 	}
 	return std::make_unique<ControlDragOp>(this);
 }
@@ -276,6 +282,10 @@ bool Control::OnMouseUp(const MouseEvent& me, unsigned short mod)
 	if (SupportsAction(key)) {
 		PerformAction(key);
 		ClearActionTimer();
+	} else if (mod & GEM_MOD_ALT) {
+		// alt is commonly held down to highlight things in the game area,
+		// so don't let it swallow clicks that have no alt-specific handler
+		Control::OnMouseUp(me, mod & ~GEM_MOD_ALT);
 	} else if (me.repeats > 1) {
 		// also try a single-click in case there is no doubleclick handler
 		// and there is never a triple+ click handler
@@ -314,7 +324,7 @@ bool Control::OnTouchDown(const TouchEvent& /*te*/, unsigned short /*mod*/)
 
 bool Control::OnTouchUp(const TouchEvent& te, unsigned short mod)
 {
-	if (actionTimer) {
+	if (IsActionTimerRunning()) {
 		// touch up before timer triggered
 		// send the touch down+up events
 		ClearActionTimer();
@@ -336,7 +346,7 @@ bool Control::OnKeyPress(const KeyboardEvent& key, unsigned short mod)
 
 void Control::HandleTouchActionTimer()
 {
-	if (!actionTimer) {
+	if (!IsActionTimerRunning()) {
 		return;
 	}
 

@@ -464,8 +464,8 @@ void TextArea::AppendText(String text)
 			EventHandler h = [this, lines]() {
 				TrimHistory(lines);
 			};
-			assert(historyTimer == NULL);
-			historyTimer = &core->SetTimer(h, 500);
+			assert(historyTimer == nullptr);
+			historyTimer = core->SetTimer(h, 500);
 		}
 	}
 

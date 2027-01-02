@@ -26,6 +26,8 @@
 #include "exports.h"
 #include "globals.h"
 
+#include "Holder.h"
+
 #include "GUI/EventMgr.h"
 #include "GUI/View.h"
 
@@ -138,7 +140,7 @@ public:
 	virtual void SetFocus();
 	bool IsFocused() const;
 
-	bool TracksMouseDown() const override { return bool(actionTimer); }
+	bool TracksMouseDown() const override { return IsActionTimerRunning(); }
 
 	UniqueDragOp DragOperation() override;
 	bool AcceptsDragOperation(const DragOp&) const override;
@@ -204,6 +206,7 @@ protected:
 
 	bool OnKeyPress(const KeyboardEvent& /*Key*/, unsigned short /*Mod*/) override;
 
+	bool IsActionTimerRunning() const;
 	void ClearActionTimer();
 	void StartActionTimer(const ControlEventHandler& action, tick_t delay = 0);
 
@@ -212,7 +215,7 @@ private:
 	// otherwise action fires on input release up only
 	tick_t repeatDelay = 0;
 	std::map<ActionKey, ControlEventHandler> actions;
-	Timer* actionTimer = nullptr;
+	Holder<Timer> actionTimer;
 
 	/** the value of the control to add to the variable */
 	value_t Value = INVALID_VALUE;

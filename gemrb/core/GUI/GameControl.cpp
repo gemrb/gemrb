@@ -2372,11 +2372,19 @@ bool GameControl::OnMouseUp(const MouseEvent& me, unsigned short Mod)
 	// handle movement/travel, but not if we just opened the float window
 	// or if it doesn't make sense due to the location
 	bool saneCursor = lastCursor != IE_CURSOR_BLOCKED && lastCursor != IE_CURSOR_NORMAL && lastCursor != IE_CURSOR_TALK;
+	bool formation = lastCursor != IE_CURSOR_TRAVEL;
+	if (isFormationRotation && me.button == GEM_MB_MENU) {
+		// the cursor reflects where the drag ended, which only sets the facing;
+		// the destination is the point where it started, so judge that one instead
+		const Map* map = core->GetGame()->GetCurrentArea();
+		saneCursor = map && map->GetCursor(p) != IE_CURSOR_BLOCKED;
+		formation = true;
+	}
 	if ((!core->HasFeature(GFFlags::HAS_FLOAT_MENU) || me.button != GEM_MB_MENU) && saneCursor) {
 		// pst has different mod keys
 		int modKey = GEM_MOD_SHIFT;
 		if (core->HasFeature(GFFlags::HAS_FLOAT_MENU)) modKey = GEM_MOD_CTRL;
-		CommandSelectedMovement(p, lastCursor != IE_CURSOR_TRAVEL, Mod & modKey, tryToRun);
+		CommandSelectedMovement(p, formation, Mod & modKey, tryToRun);
 	}
 	ClearMouseState();
 	return true;
